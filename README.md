@@ -1,94 +1,53 @@
-# Nabil Fatih's portfolio
+# Nabil Fatih’s studio
 
-The source for [nabilfatih.com](https://nabilfatih.com), a small portfolio focused on product engineering, full-stack systems, and applied AI work.
-
-## Architecture
-
-This repository is a Bun and Turborepo monorepo:
-
-- `apps/www` contains the production TanStack Start application, prerendered to static files, and the Alchemy stack that deploys it to Cloudflare.
-- `packages/design-system` contains the shared shadcn Base UI components and Nakafa theme system.
-- `packages/typescript-config` contains shared strict TypeScript settings.
-
-The app uses TanStack Start, Vite, React 19, Tailwind CSS 4, shadcn, Base UI, Hugeicons, EvilCharts, Recharts, MDX, Effect, Vitest, Biome, and Ultracite.
-
-Portfolio copy lives in `apps/www/src/content` as local MDX. Route files in `apps/www/src/routes` provide metadata and layout only. Custom MDX components live in `apps/www/src/components/mdx`, and `registry.tsx` there provides the shared component registry. Keep measured evidence in typed modules so prose can reference verified values without duplicating them.
-
-Every page is a static file. The build also writes the social images and reads the GitHub contribution data, which `apps/www/src/content/contributions.json` keeps, so the site has no server, no server functions, and no runtime data fetching. A route must never add a server function or a loader that needs a server, because nothing answers it in production.
+[nabilfatih.com](https://nabilfatih.com) is an illustrated portfolio. The screen opens [selected work](https://nabilfatih.com/work), the board tells [my story](https://nabilfatih.com/story), and the envelope opens [contact details](https://nabilfatih.com/contact). A [printable CV](https://nabilfatih.com/resume) collects the public work and education record.
 
 ## Local development
 
-Requirements:
+Use Node.js 24 and Bun 1.4.5 from the repository root.
 
-- Node.js 24
-- Bun 1.4.4
-
-Install dependencies and start the app:
-
-```bash
-bun install
+```sh
+bun install --frozen-lockfile
 bun run dev
 ```
 
-The portfolio runs at [http://localhost:3100](http://localhost:3100). Port 3000 is intentionally not used.
+Open [the local studio](http://127.0.0.1:3100). The first run draws the artwork before starting Vite. Rerun `bun run --filter www art` after changing the illustration or its source content.
 
-## Quality checks
+## How the room works
 
-```bash
-bun run check
-bun run react-doctor
+- `apps/www/src/app.ts` defines a native Effect UI component. Its model owns the route, time, weather and interactions. The scoped mount in `src/world/mount.ts` owns browser listeners, the camera, frame callbacks, and opt-in Web Audio.
+- `apps/www/art` draws geometry, textures, faces and lettering with TypeScript and SVG paths. Sharp rasterises the layers and two responsive first-frame pictures at build time. The camera uses depth-dependent transforms. The desk equipment uses a pinhole projection in metres. The character uses articulated cutouts, and the water and weather use canvas.
+- `apps/www/src/content` provides the public facts and links. `scripts/prepare.ts` in the same app generates artwork, Markdown, the sitemap, redirects and response headers. Vite fingerprints the assets and Effect UI prerenders every page. The first frame and normal navigation work before hydration.
+- `apps/www/src/routes.ts` lists public URLs and legacy redirects. Each page has an HTML version and a Markdown equivalent. Production also supports `Accept: text/markdown` through Cloudflare Transform Rules. The full index is at [llms.txt](https://nabilfatih.com/llms.txt).
+- `repos/effect` is the read-only source tree for the installed Effect release. The application imports its dependencies from the workspace installation.
+
+## Checks
+
+```sh
 bun run security:audit
-bun run shadcn:diff
+bun run check
+(cd apps/www && bun run playwright install --only-shell chromium firefox webkit)
+bun run test:browser
 ```
 
-`bun run check` runs linting, type checks, tests, and a production build across the workspace. The build fails when a listed page is missing or incomplete.
+The standard check verifies filenames, the upstream source tree, lint, Effect diagnostics, types, unit tests and the generated site. The browser suite uses the production build on a temporary loopback port and runs one browser at a time. Set `PORTFOLIO_TEST_URL` to test an existing deployment. Run `bun run agent-docs` against production after a release.
 
-`bun run react-doctor` runs React Doctor against the web app. Agent-friendly routes are available at `/llms.txt`, `/llms-full.txt`, and matching `.md` routes for every public content page. In production, a Cloudflare Transform Rule on the zone also answers each matching HTML page with its Markdown when a request sends `Accept: text/markdown`. `bun run agent-docs` validates the live site with AFDocs, and the deploy workflow runs it after every deploy.
+The scene supports drag, pinch, wheel, arrows, Page Up, Page Down, Home, Escape, plus and minus. The compass opens room controls. The camera hides them for an unobstructed view. Motion respects the system preference and the pause button. Sound starts only after activation and uses no recordings or microphone access.
 
-The Markdown and text files are generated from the same MDX before development and production builds. Run this command after changing content when you need to inspect them directly:
+## Cloudflare
 
-```bash
-bun run --filter www generate:docs
-```
+`apps/www/alchemy.run.ts` uses Alchemy’s `Website.EffectUI` in static mode. Cloudflare serves only the generated files. The production zone, apex and www redirect stay with the existing portfolio stack and its dedicated state store. Other stages do not claim the public domain.
 
-Do not edit generated files in `apps/www/public` by hand.
+An operator with the project’s Cloudflare profile can inspect a plan, then deploy when authorised.
 
-To refresh dependencies and the lockfile:
-
-```bash
-bun run bump-deps
-```
-
-## Security
-
-The portfolio has no required environment variables, user input, authentication, or private runtime data. Response headers restrict framing, browser permissions, referrers, content types, and content sources.
-
-Response headers live in `apps/www/public/_headers`. The Content Security Policy permits inline scripts and styles because the static pages carry their hydration data and theme bootstrap inline, and a static file cannot use a per-request nonce. It allows no remote script sources.
-
-## Deployment
-
-Alchemy deploys the site to Cloudflare, as it deploys Nakafa. `apps/www/alchemy.run.ts` is the stack, and `apps/www/deploy` holds its stage rules and the `nabilfatih.com` zone resources.
-
-The site is a `Website.StaticSite` with no `main`, so Alchemy uploads no Worker code and Cloudflare's asset layer answers every request. Static asset requests are free and unlimited on every plan, so traffic costs nothing. Do not add `main`, `script`, `runWorkerFirst`, or Workers Cache, and do not switch to `Website.Vite`, which would run the server bundle as a Worker: each of these turns free requests into billed ones.
-
-Connect Cloudflare once, then deploy production:
-
-From `apps/www`:
-
-```bash
-bun run alchemy profile edit --add Cloudflare
-```
-
-Then, from the repository root:
-
-```bash
+```sh
+bun run --filter www plan
 bun run deploy:prod
+bun run agent-docs
 ```
 
-`bun run --filter www plan` shows the changes without applying them. Every deploy rebuilds the site, so it also refreshes the GitHub contribution data.
+The production workflow can also deploy a main push or a manual dispatch when `DEPLOY_ENABLED` is true and the repository has `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Never commit credentials or local state.
 
-The Deploy workflow runs on every push to `main` and once a day. It needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets and the `DEPLOY_ENABLED` variable set to `true`, and skips itself without them.
+## Credits and rights
 
-## License
-
-All rights reserved.
+[Allo](https://allo.joshpuckett.me/) by Josh Puckett is self-hosted as a Latin subset of version 1.2.4 with variable weight. The interface and the illustrated lettering use the same file. [Hugeicons Free](https://hugeicons.com/) supplies the icon paths. Both licences are in `apps/www/public/font`. Original illustration, writing and code are all rights reserved. Third-party packages and vendored source retain their own licences.

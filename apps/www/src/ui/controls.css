@@ -22,6 +22,12 @@
   padding: 5px;
   color: var(--ivory);
 }
+/* Keep controls on independent surfaces above the moving illustration. */
+.main-nav,
+.dock {
+  isolation: isolate;
+  transform: translateZ(0);
+}
 .main-nav,
 .glass {
   display: inline-flex;

@@ -450,7 +450,7 @@ export const Explore = Mount.makeStream(
         // responsive room still until a visitor enters the studio.
         const entered = yield* Latch.make(model.route._tag === "Studio");
         yield* entered.await.pipe(
-          Effect.andThen(() => develop(node)),
+          Effect.andThen(() => develop(node, studio.controller.signal)),
           Effect.tap(() => Effect.sync(studio.scene.developed)),
           Effect.catchTag("LayerUnavailable", () =>
             Effect.sync(() => {

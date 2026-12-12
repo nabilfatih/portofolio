@@ -161,6 +161,7 @@ export const Stage = (h: H, m: Model) =>
       m.route._tag === "Studio" && !m.clock && !m.help ? undefined : ""
     )
     .children(
+      h.canvas.class("surface").attr("aria-hidden", "true"),
       h.div.class("world").children(
         h.div.class("lens").children(
           h.div

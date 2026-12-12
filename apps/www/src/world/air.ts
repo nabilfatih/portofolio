@@ -1,4 +1,5 @@
 import { find, paint } from "./elements.ts";
+import { compactRenderer } from "./raster.ts";
 import { surf } from "./waves.ts";
 import type { Climate } from "./weather.ts";
 import { seasonOf, sunlight } from "./weather.ts";
@@ -109,10 +110,36 @@ function birds(ctx: CanvasRenderingContext2D, t: number) {
 
 export function atmosphere(root: HTMLElement, thunder: () => void) {
   const glass = root.querySelector<HTMLCanvasElement>("canvas.weather");
-  const ctx = glass?.getContext("2d");
-  const sea = root
-    .querySelector<HTMLCanvasElement>("canvas.ripples")
-    ?.getContext("2d");
+  const compact = compactRenderer();
+  const prepare = (
+    canvas: HTMLCanvasElement | null,
+    width: number,
+    height: number
+  ) => {
+    if (!canvas) {
+      return;
+    }
+    if (compact) {
+      canvas.width = Math.round(width * 0.56);
+      canvas.height = Math.round(height * 0.56);
+    }
+    const context = canvas.getContext("2d", { willReadFrequently: compact });
+    context?.setTransform(
+      canvas.width / width,
+      0,
+      0,
+      canvas.height / height,
+      0,
+      0
+    );
+    return context;
+  };
+  const ctx = prepare(glass, 993, 657);
+  const sea = prepare(
+    root.querySelector<HTMLCanvasElement>("canvas.ripples"),
+    993,
+    242
+  );
   const night = paint(root, "night");
   const morning = find(root, ".morning");
   const midday = find(root, ".midday");
@@ -191,7 +218,7 @@ export function atmosphere(root: HTMLElement, thunder: () => void) {
       thunder();
     }
     surface.fillStyle = `rgba(230,240,255,${intensity * 0.65})`;
-    surface.fillRect(0, 0, surface.canvas.width, surface.canvas.height);
+    surface.fillRect(0, 0, 993, 657);
     surface.strokeStyle = `rgba(250,248,255,${intensity})`;
     surface.lineWidth = 3.5;
     surface.beginPath();
@@ -210,13 +237,13 @@ export function atmosphere(root: HTMLElement, thunder: () => void) {
       return;
     }
     const t = elapsed / 1000;
-    ctx.clearRect(0, 0, glass.width, glass.height);
+    ctx.clearRect(0, 0, 993, 657);
     if (climate.weather === "Clouds" || climate.weather === "Storm") {
       ctx.fillStyle =
         climate.weather === "Storm"
           ? "rgba(13,17,50,.41)"
           : "rgba(89,101,142,.17)";
-      ctx.fillRect(0, 0, glass.width, glass.height);
+      ctx.fillRect(0, 0, 993, 657);
     }
     if (sea) {
       surf(sea, t, solar);
@@ -232,7 +259,7 @@ export function atmosphere(root: HTMLElement, thunder: () => void) {
     ship.style.transform = `translateY(${Math.sin(t * 1.85) * 1.8}%) rotate(${Math.sin(t * 1.4) * 1.6}deg)`;
   }
   function tick(now: number) {
-    elapsed += last ? Math.min(now - last, 50) : 0;
+    elapsed += last ? Math.min(now - last, 120) : 0;
     last = now;
     paintAir();
     frame = requestAnimationFrame(tick);

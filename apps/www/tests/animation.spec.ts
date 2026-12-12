@@ -1,0 +1,199 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { shapes } from "../src/world/layout.ts";
+import { clearDesk, fromBedMs, toBedMs } from "../src/world/pose.ts";
+
+const room = (page: Page) => page.locator(".viewport[data-developed]");
+
+async function enter(page: Page) {
+  await page.clock.install({ time: "2026-03-26T06:24:00Z" });
+  await page.goto("/");
+  await expect(room(page)).toBeAttached();
+  await page.clock.pauseAt("2026-03-26T06:25:00Z");
+}
+
+const activate = (page: Page, selector: string) =>
+  page.locator(selector).evaluate((element: HTMLElement) => element.click());
+
+test.afterEach(async ({ page }) => {
+  expect(await page.pageErrors()).toEqual([]);
+});
+
+test("clears the rear edge of the desk before the wrists pass behind it", async ({
+  page,
+}) => {
+  await enter(page);
+  await activate(page, ".hit-bed");
+  await page.clock.runFor(Math.round(clearDesk * toBedMs) - 11);
+  const arms = page.locator(".sleeves");
+  await expect(arms).toHaveCSS("z-index", "6");
+  // Probe the ink contour at the fingertips, palms and elbow. The
+  // transparent corners of a rotated texture extend past the actual hand.
+  // Markers inherit every live ancestor transformation, including camera zoom.
+  const clearance = () =>
+    page.evaluate(
+      (boxes) => {
+        const table = document
+          .querySelector(".p-table")
+          ?.getBoundingClientRect();
+        if (!table) {
+          throw new Error("Missing desk");
+        }
+        const scale = table.width / boxes.table[2];
+        const gap = (
+          name: "farHand" | "nearHand" | "forearm",
+          u: number,
+          v: number
+        ) => {
+          const part = document.querySelector(`.p-${name}`);
+          if (!part) {
+            throw new Error("Missing arm segment");
+          }
+          const [left, top, w, h] = boxes[name];
+          const marker = document.createElement("i");
+          marker.style.cssText = `position:absolute;left:${(100 * (u - left)) / w}%;top:${(100 * (v - top)) / h}%;width:0;height:0`;
+          part.append(marker);
+          const point = marker.getBoundingClientRect();
+          marker.remove();
+          const x = (point.left - table.left) / scale + boxes.table[0];
+          const y = (point.top - table.top) / scale + boxes.table[1];
+          // The desk's rear edge runs from (-268,605) to (1426,733).
+          return 605 + (128 * (x + 268)) / 1694 - y;
+        };
+        return [
+          gap("farHand", 580, 736),
+          gap("farHand", 598, 750),
+          gap("farHand", 617, 754),
+          gap("farHand", 641, 755),
+          gap("farHand", 668, 758),
+          gap("farHand", 702, 751),
+          gap("nearHand", 733, 791),
+          gap("nearHand", 751, 809),
+          gap("nearHand", 769, 827),
+          gap("nearHand", 836, 830),
+          gap("nearHand", 921, 815),
+          gap("forearm", 1095, 826),
+          gap("forearm", 1144, 817),
+        ];
+      },
+      {
+        table: shapes.table,
+        farHand: shapes.farHand,
+        nearHand: shapes.nearHand,
+        forearm: shapes.forearm,
+      }
+    );
+  const first = await clearance();
+  await page.clock.runFor(32);
+  await expect(arms).toHaveCSS("z-index", "2");
+  const second = await clearance();
+  expect(Math.min(...first, ...second)).toBeGreaterThan(0);
+  await page.clock.runFor(toBedMs);
+  await activate(page, ".wake");
+  await page.clock.runFor(Math.round((1 - clearDesk) * fromBedMs) - 13);
+  await expect(arms).toHaveCSS("z-index", "2");
+  const third = await clearance();
+  await page.clock.runFor(32);
+  await expect(arms).toHaveCSS("z-index", "6");
+  expect(Math.min(...third, ...(await clearance()))).toBeGreaterThan(0);
+});
+
+test("keeps the compact surface in step with touch targets and stops drawing on pause", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "deviceMemory", { get: () => 3 });
+    Object.defineProperty(navigator, "hardwareConcurrency", { get: () => 4 });
+  });
+  await enter(page);
+  await expect(room(page)).toHaveAttribute("data-raster", "");
+  const sample = () =>
+    page.locator("canvas.surface").evaluate((screen: HTMLCanvasElement) => {
+      const context = screen.getContext("2d");
+      if (!context) {
+        throw new Error("Missing compositor");
+      }
+      const { data } = context.getImageData(0, 0, screen.width, screen.height);
+      let color = 0;
+      for (let i = 0; i < data.length; i += 320) {
+        color += data[i] ?? 0;
+      }
+      return color;
+    });
+  const atDesk = await sample();
+  expect(atDesk).toBeGreaterThan(100_000);
+  await activate(page, ".hit-bed");
+  await page.clock.runFor(toBedMs + 100);
+  await expect(page.locator("main")).not.toHaveAttribute("data-walking", "");
+  await expect(page.locator(".hit-bed")).toBeInViewport();
+  const atBed = await sample();
+  expect(Math.abs(atDesk - atBed)).toBeGreaterThan(1500);
+  await activate(page, '[aria-label="Pause motion"]');
+  await page.clock.runFor(900);
+  const paused = await sample();
+  await page.clock.runFor(600);
+  expect(await sample()).toBe(paused);
+  await activate(page, ".wake");
+  await page.clock.runFor(64);
+  expect(await sample()).not.toBe(paused);
+  await expect(page.locator(".hit-head")).toBeInViewport();
+});
+
+test("shows the visitor’s clock and lighting even while the application script is offline", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime("2026-08-03T20:12:00Z");
+  await page.route("**/assets/index-*.js", (route) => route.abort());
+  await page.goto("/");
+  const values = await page.evaluate(() => {
+    const clock = document.querySelector(".clock-toggle span");
+    if (!clock) {
+      throw new Error("Clock missing");
+    }
+    const hour = new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).format();
+    return {
+      hour: Number(hour),
+      time: getComputedStyle(clock, "::before").content,
+      expected: new Intl.DateTimeFormat("en-GB", {
+        hourCycle: "h23",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(),
+      light: document.documentElement.dataset.light,
+    };
+  });
+  expect(values.time).toContain(values.expected);
+  if (values.hour <= 4 || values.hour > 18) {
+    expect(values.light).toBe("night");
+  }
+  if (values.hour >= 8 && values.hour < 16) {
+    expect(values.light).toBe("day");
+  }
+  await expect(page.locator(".first-frame")).toBeVisible();
+  await expect(page.locator(".first-dial")).toBeVisible();
+  await expect(page.locator(".poster-studio img")).toBeVisible();
+});
+
+test("handles a second route while a previous panel is sliding away", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(room(page)).toBeAttached();
+  const visit = async (name: string) => {
+    await activate(page, `.main-nav a[href="/${name}"]`);
+    await expect(page).toHaveURL(`/${name}`);
+    await expect(page.locator(".reading")).toHaveCount(1);
+    await activate(page, ".close-page");
+    await expect(page).toHaveURL("/");
+  };
+  await visit("story");
+  await visit("work");
+  await visit("contact");
+  await visit("story");
+  await expect(page.locator(".reading")).toHaveCount(0);
+  await expect(room(page)).not.toHaveAttribute("inert", "");
+});

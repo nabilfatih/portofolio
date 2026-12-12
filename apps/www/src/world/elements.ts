@@ -2,6 +2,7 @@ import { Effect, Schema } from "effect";
 import { art as source } from "#www/src/images";
 import type { Plate } from "./layout.ts";
 import { compactScale, shapes } from "./layout.ts";
+import { compactRenderer, surface } from "./raster.ts";
 
 export function find(root: HTMLElement, selector: string): HTMLElement {
   const item = root.querySelector<HTMLElement>(selector);
@@ -57,7 +58,8 @@ function compactDisplay() {
 /** Load in a bounded Effect scope. Never expose a partly assembled room.
  * An interrupted request keeps the first frame and normal portfolio links. */
 export const develop = Effect.fn("scene.develop")(function* (
-  root: HTMLElement
+  root: HTMLElement,
+  signal: AbortSignal
 ) {
   const viewport = find(root, ".viewport");
   const poster = viewport.querySelector<HTMLImageElement>(".poster-studio img");
@@ -80,8 +82,18 @@ export const develop = Effect.fn("scene.develop")(function* (
     { concurrency: 10 }
   );
   yield* nextPaint;
-  for (const { name, image } of images) {
-    paint(viewport, name).style.backgroundImage = `url("${image.src}")`;
+  const combined =
+    compact &&
+    compactRenderer() &&
+    surface(
+      viewport,
+      new Map(images.map(({ name, image }) => [name, image])),
+      signal
+    );
+  if (!combined) {
+    for (const { name, image } of images) {
+      paint(viewport, name).style.backgroundImage = `url("${image.src}")`;
+    }
   }
   viewport.dataset.developed = compact ? "compact" : "full";
 });

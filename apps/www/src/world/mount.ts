@@ -1,4 +1,4 @@
-import { Clock, Effect, Queue, Stream } from "effect";
+import { Clock, Effect, Latch, Queue, Random, Stream } from "effect";
 import { Mount } from "effect/ui";
 import { Message, Model } from "#www/src/state";
 import { actor } from "./actor.ts";
@@ -38,7 +38,9 @@ function utilities(root: HTMLElement, send: Send, signal: AbortSignal) {
     },
     { signal }
   );
-  root.toggleAttribute("data-fullscreen", document.fullscreenEnabled);
+  if (!document.fullscreenEnabled) {
+    send(Message.ChangedFullscreen({ active: null }));
+  }
   root.addEventListener(
     "click",
     (event) => {
@@ -87,20 +89,20 @@ function utilities(root: HTMLElement, send: Send, signal: AbortSignal) {
 function direct(
   root: HTMLElement,
   initial: Model,
+  random: Random.Random,
   send: Send,
   signal: AbortSignal
 ) {
   const stage = find(root, ".viewport");
   const camera = viewfinder(root, stage);
   const preference = matchMedia("(prefers-reduced-motion: reduce)");
-  const character = actor(root);
+  const character = actor(root, random);
   const sound = soundscape(() => send(Message.BlockedAudio()));
   const air = atmosphere(root, sound.thunder);
   let state = initial;
   let ready = false;
   let following = false;
   let reduced = preference.matches;
-  let blinking = 0;
   let typing = 0;
 
   const sleep = bedMotion(root, (progress) => {
@@ -213,23 +215,16 @@ function direct(
         break;
     }
   }
-  function blink(delay: number) {
-    clearTimeout(blinking);
-    if (
-      reduced ||
-      state.sleeping ||
-      document.hidden ||
-      state.route._tag !== "Studio"
-    ) {
-      return;
+  function respond(model: Model, previous: Model) {
+    if (model.interaction !== previous.interaction) {
+      interact(model.object);
     }
-    blinking = window.setTimeout(() => {
-      character.blink(true);
-      blinking = window.setTimeout(() => {
-        character.blink(false);
-        blink(delay === 4670 ? 3220 : 4670);
-      }, 122);
-    }, delay);
+    if (model.audioBlocked && !previous.audioBlocked) {
+      notify("Sound is unavailable in this browser");
+    }
+    if (model.catAwake !== previous.catAwake) {
+      sound.note(model.catAwake ? 349 : 247, 0.56);
+    }
   }
   function play() {
     reduced = preference.matches || state.paused;
@@ -237,8 +232,7 @@ function direct(
     root.toggleAttribute("data-still", reduced || !active);
     camera.reduce(reduced);
     character.update(state, reduced);
-    character.blink(false);
-    blink(3890);
+    character.attention(ready && active && !reduced && !state.sleeping);
     air.change(state.climate, ready && !reduced && active);
     sound.set(state.sound && !document.hidden, state.climate.weather);
   }
@@ -329,7 +323,7 @@ function direct(
       return;
     }
     notify("Tap or press Esc to show controls");
-    if (!previous.help) {
+    if (!(previous.help || model.sleeping)) {
       camera.reset();
     }
   }
@@ -359,6 +353,9 @@ function direct(
   return {
     developed: () => {
       ready = true;
+      if (state.sleeping) {
+        sleep.move(true, reduced);
+      }
       play();
     },
     change: (model: Model) => {
@@ -371,24 +368,21 @@ function direct(
       ) {
         framePage();
       }
-      if (model.interaction !== previous.interaction) {
-        interact(model.object);
-      }
+      respond(model, previous);
       if (model.sleeping !== previous.sleeping) {
         following = true;
-        sleep.move(model.sleeping, reduced || !ready);
+        if (ready) {
+          sleep.move(model.sleeping, reduced);
+        }
       }
-      if (model.catAwake !== previous.catAwake) {
-        sound.note(model.catAwake ? 349 : 247, 0.56);
-      }
-      if (previous.paused !== model.paused && model.paused) {
+      if (ready && !previous.paused && model.paused) {
         sleep.move(model.sleeping, true);
       }
       focusAfterNavigation(model, previous);
       play();
     },
     close: () => {
-      clearTimeout(blinking);
+      character.attention(false);
       clearTimeout(typing);
       camera.close();
       sleep.close();
@@ -407,10 +401,11 @@ export const Explore = Mount.makeStream(
         const send: Send = (message) => {
           Queue.offerUnsafe(queue, message);
         };
+        const random = yield* Random.Random;
         const studio = yield* Effect.acquireRelease(
           Effect.sync(() => {
             const controller = new AbortController();
-            const scene = direct(node, model, send, controller.signal);
+            const scene = direct(node, model, random, send, controller.signal);
             return { scene, controller };
           }),
           (resource) =>
@@ -419,7 +414,11 @@ export const Explore = Mount.makeStream(
               resource.scene.close();
             })
         );
-        yield* develop(node).pipe(
+        // A shared deep link opens on the published document. Keep the
+        // responsive room still until a visitor enters the studio.
+        const entered = yield* Latch.make(model.route._tag === "Studio");
+        yield* entered.await.pipe(
+          Effect.andThen(() => develop(node)),
           Effect.tap(() => Effect.sync(studio.scene.developed)),
           Effect.catchTag("LayerUnavailable", () =>
             Effect.sync(() => {
@@ -435,7 +434,12 @@ export const Explore = Mount.makeStream(
           })
         );
         yield* Stream.runForEach(changes, (next) =>
-          Effect.sync(() => studio.scene.change(next.model))
+          Effect.sync(() => {
+            if (next.model.route._tag === "Studio") {
+              entered.openUnsafe();
+            }
+            studio.scene.change(next.model);
+          })
         ).pipe(Effect.forkScoped);
       })
     )

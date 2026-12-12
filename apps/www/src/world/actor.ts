@@ -1,9 +1,10 @@
+import type { Random } from "effect";
 import type { Model } from "#www/src/state";
 import { expressions } from "#www/src/state";
 import { find, paint } from "./elements.ts";
 import { clamp } from "./weather.ts";
 
-export function actor(root: HTMLElement) {
+export function actor(root: HTMLElement, random: Random.Random) {
   const eyes = paint(root, "features");
   const head = find(root, ".head");
   const hair = find(root, ".hairline");
@@ -20,6 +21,9 @@ export function actor(root: HTMLElement) {
   let walking = false;
   let focus = false;
   let activeCat = false;
+  let attending = false;
+  let eyeTimer = 0;
+  let lastPointer = 0;
 
   function direction() {
     if (walking) {
@@ -44,6 +48,50 @@ export function actor(root: HTMLElement) {
     head.style.transform = `translate3d(${lean / 9}%,${nod / 6.5}%,0) rotate(${lean}deg)`;
     hair.style.transform = `translate(${lean * 0.064}%,${nod * 0.18}%) rotate(${lean * -0.32}deg)`;
   }
+  function reopen() {
+    blink = false;
+    if (performance.now() - lastPointer > 3900 && !walking && !sleeping) {
+      const choice = random.nextDoubleUnsafe();
+      if (choice < 0.53) {
+        gaze = -0.84;
+        pitch = 1.8;
+      } else {
+        gaze = choice > 0.78 ? 0.76 : 0;
+        pitch = 0;
+      }
+    }
+    draw();
+    nextBlink();
+  }
+  function nextBlink() {
+    // Look away briefly between tasks. A moving pointer always takes priority.
+    eyeTimer = window.setTimeout(
+      () => {
+        blink = true;
+        draw();
+        eyeTimer = window.setTimeout(
+          reopen,
+          94 + random.nextDoubleUnsafe() * 43
+        );
+      },
+      2490 + random.nextDoubleUnsafe() * 2780
+    );
+  }
+  function attention(enabled: boolean) {
+    if (attending === enabled) {
+      return;
+    }
+    attending = enabled;
+    if (enabled) {
+      nextBlink();
+      return;
+    }
+    clearTimeout(eyeTimer);
+    blink = false;
+    gaze = 0;
+    pitch = 0;
+    draw();
+  }
   function update(m: Model, reduced: boolean) {
     pose = m.expression;
     still = reduced;
@@ -64,10 +112,12 @@ export function actor(root: HTMLElement) {
   }
   return {
     update,
+    attention,
     look: (x: number, y: number) => {
       if (still || sleeping || walking) {
         return;
       }
+      lastPointer = performance.now();
       gaze = clamp(x * 1.65, -1, 1);
       pitch = clamp(y, -1, 1);
       draw();
@@ -80,10 +130,6 @@ export function actor(root: HTMLElement) {
         walking = moving;
         draw();
       }
-    },
-    blink: (value: boolean) => {
-      blink = value;
-      draw();
     },
     type: (value: boolean) => {
       focus = value;

@@ -8,7 +8,6 @@ import type { Bounds, Plate } from "#www/src/world/layout";
 import { compactScale, shapes, world } from "#www/src/world/layout";
 import { handsAt } from "./board.ts";
 import { cover } from "./books.ts";
-import { symbols } from "./icons.ts";
 import { move, random, rect, star, svg } from "./ink.ts";
 import { flecks } from "./material.ts";
 import { hidden, plates } from "./plates.ts";
@@ -30,10 +29,10 @@ const encode = <A>(name: string, run: () => Promise<A>) =>
 const image = (box: Bounds, content: string, scale = 1) =>
   sharp(Buffer.from(svg(box, content, scale)));
 
-const save = (name: string, pixels: Sharp, quality = 82) =>
+const save = (name: string, pixels: Sharp, quality = 82, alphaQuality = 85) =>
   encode(name, () =>
     pixels
-      .webp({ quality, effort: 5, alphaQuality: 85, smartSubsample: true })
+      .webp({ quality, effort: 5, alphaQuality, smartSubsample: true })
       .toFile(`generated/art/${name}.webp`)
   );
 
@@ -50,6 +49,7 @@ const sharpPlates = new Set<Plate>([
   "laptop",
   "nearSleeve",
   "farSleeve",
+  "farForearm",
   "forearm",
   "nearHand",
   "farHand",
@@ -70,10 +70,16 @@ const raster = Effect.fn("art.raster")(function* (name: Plate) {
   const bitmap = yield* encode(name, () =>
     image(box, content, oversample).png().toBuffer()
   );
+  // Light is diffuse. Reserve high quality alpha for contour lines,
+  // lettering and articulated joints that people can inspect up close.
+  const diffuse = name === "rays" || name === "glints" || name === "sun";
+  const alpha = diffuse ? 59 : 85;
   if (name !== "features") {
     yield* save(
       name,
-      sharp(bitmap).resize(Math.round(w * scale), Math.round(h * scale))
+      sharp(bitmap).resize(Math.round(w * scale), Math.round(h * scale)),
+      diffuse ? 61 : 82,
+      alpha
     );
   }
   const compact = compactScale[name];
@@ -81,7 +87,8 @@ const raster = Effect.fn("art.raster")(function* (name: Plate) {
     yield* save(
       `${name}-lite`,
       sharp(bitmap).resize(Math.round(w * compact), Math.round(h * compact)),
-      74
+      diffuse ? 57 : 74,
+      alpha
     );
   }
   if (hidden.has(name)) {
@@ -144,14 +151,14 @@ const expressionsSheet = Effect.fn("art.expressions")(function* () {
 
 const details = Effect.fn("art.details")(function* () {
   for (const [id, draw] of Object.entries(posters)) {
-    yield* save(`work-${id}`, image([0, 0, 400, 245], draw(), 2.4), 87);
+    const master = image([0, 0, 400, 245], draw(), 2.4);
+    yield* save(`work-${id}`, master.clone(), 85);
+    yield* save(`print-${id}`, master.resize(400, 245), 80);
   }
   for (const m of milestones) {
-    yield* save(
-      `story-${m.key}`,
-      image([0, 0, 200, 136], postcard(m.key), 2.6),
-      92
-    );
+    const master = image([0, 0, 200, 136], postcard(m.key), 1.65);
+    yield* save(`story-${m.key}`, master.clone(), 86);
+    yield* save(`card-${m.key}`, master.resize(166), 80);
   }
   for (const b of books) {
     yield* save(
@@ -167,8 +174,8 @@ const details = Effect.fn("art.details")(function* () {
       rect(0, 0, 314, 262, "#ae643f") +
         flecks("grain", 6925, "#472130", "#ffda8f", 1927) +
         rect(0, 0, 314, 262, "url(#grain)")
-    ),
-    77
+    ).resize(251),
+    61
   );
   const icon =
     rect(0, 0, 400, 400, "#ffbf6a", 90) +
@@ -184,14 +191,15 @@ const details = Effect.fn("art.details")(function* () {
   // Static, seamless print grain. A separate small tile avoids baking
   // high-frequency noise into every large compressed colour plane.
   const pick = random(12_495);
-  const texture = Buffer.alloc(144 * 144);
+  const side = 96;
+  const texture = Buffer.alloc(side * side);
   for (let i = 0; i < texture.length; i += 1) {
     texture[i] = Math.round(255 * pick());
   }
   yield* save(
     "paper",
-    sharp(texture, { raw: { width: 144, height: 144, channels: 1 } }),
-    74
+    sharp(texture, { raw: { width: side, height: side, channels: 1 } }),
+    42
   );
 });
 
@@ -284,11 +292,37 @@ const firstFrame = Effect.fn("art.firstFrame")(function* (frames: Frame[]) {
   );
 });
 
+function inventory(items: readonly Plate[]) {
+  return [
+    ...items.map((name) => `${name}.webp`),
+    ...Object.keys(compactScale).map((name) => `${name}-lite.webp`),
+    ...Object.keys(posters).flatMap((name) => [
+      `work-${name}.webp`,
+      `print-${name}.webp`,
+    ]),
+    ...books.map((book) => `book-${book.cover}.webp`),
+    ...milestones.flatMap((moment) => [
+      `story-${moment.key}.webp`,
+      `card-${moment.key}.webp`,
+    ]),
+    ...["horizon", "studio"].flatMap((name) => [
+      `${name}.webp`,
+      `${name}-mid.webp`,
+      `${name}-small.webp`,
+      `${name}-small.avif`,
+    ]),
+    "cork.webp",
+    "paper.webp",
+    "apple.png",
+    "studio.jpg",
+    "overview.webp",
+  ];
+}
+
 export const render = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   yield* fs.remove("generated/art", { recursive: true, force: true });
   yield* fs.makeDirectory("generated/art", { recursive: true });
-  yield* fs.writeFileString("generated/art/icons.svg", symbols());
   // Rasterising all layers at once can exhaust memory on a small builder.
   const concurrency = Math.min(2, sharp.concurrency());
   sharp.concurrency(concurrency);
@@ -299,18 +333,18 @@ export const render = Effect.gen(function* () {
   yield* expressionsSheet();
   yield* details();
   const files = yield* fs.readDirectory("generated/art");
-  const count =
-    items.length +
-    Object.keys(compactScale).length +
-    Object.keys(posters).length +
-    books.length +
-    milestones.length +
-    14;
-  if (files.length !== count) {
+  const expected = inventory(items);
+  const missing = expected.filter((file) => !files.includes(file));
+  const extra = files.filter((file) => !expected.includes(file));
+  if (
+    missing.length ||
+    extra.length ||
+    new Set(expected).size !== expected.length
+  ) {
     return yield* new ArtError({
       plate: "inventory",
       cause: new Error(
-        `Expected ${count} art files, found ${files.length}. Check for duplicate names.`
+        `Check duplicate drawing names. Missing files: ${missing.join(", ")}. Unexpected files: ${extra.join(", ")}.`
       ),
     });
   }

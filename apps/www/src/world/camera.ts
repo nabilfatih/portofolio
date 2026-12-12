@@ -169,6 +169,27 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
   let aimX = 0;
   let aimY = 0;
 
+  // Anchors keep the same apparent size while their parent moves with
+  // the lens. Fit the label on entry and at rest, never on every frame.
+  function caption(hit: Element | null) {
+    const label = hit?.querySelector<HTMLElement>(".hint");
+    const pin = label?.parentElement;
+    if (!(pin && label)) {
+      return;
+    }
+    const box = pin.getBoundingClientRect();
+    const width = label.offsetWidth;
+    const height = label.offsetHeight;
+    const x = box.left + label.offsetLeft;
+    const y = box.top + label.offsetTop;
+    const left = clamp(x, 12, w - width - 12);
+    const nav = parent.querySelector(".main-nav")?.getBoundingClientRect();
+    const top = nav && left + width > nav.left - 8 ? nav.bottom + 8 : 10;
+    const bottom = h - height - 90;
+    const above = clamp(y, top, bottom);
+    label.style.translate = `${Math.round(left - x)}px ${Math.round(above - y)}px`;
+  }
+
   const draw = () => {
     const { x, y, zoom } = actual;
     const dx = 960 - x;
@@ -223,17 +244,24 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
       frame = requestAnimationFrame(tick);
     }
     draw();
+    if (close) {
+      caption(viewport.querySelector(".hit:focus-visible, .hit:hover"));
+    }
   }
 
   function go(destination: Camera, instant = false, follow = false) {
     response = follow ? 43 : 105;
     desired = destination;
     current = contain(desired, w, h, base);
-    parent.toggleAttribute(
-      "data-moved",
+    const moved =
       current.zoom > 1.01 ||
-        Math.abs(current.x - 960) + Math.abs(current.y - 540) > 16
-    );
+      Math.abs(current.x - 960) + Math.abs(current.y - 540) > 16;
+    parent.toggleAttribute("data-moved", moved);
+    // Keep the side scenery on screen while the camera is travelling back
+    // from a deep link, even when the live layers are still in flight.
+    if (moved && !viewport.hasAttribute("data-developed")) {
+      viewport.setAttribute("data-extended", "");
+    }
     if (instant || fixed) {
       actual = current;
       draw();
@@ -255,6 +283,7 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
 
   return {
     go,
+    caption,
     aspect: () => w / h,
     reset: () => {
       position = 0;

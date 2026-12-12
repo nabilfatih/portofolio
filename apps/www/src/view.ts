@@ -1,4 +1,5 @@
 import type { Html } from "effect/ui/html";
+import { descriptions } from "#www/src/content/copy";
 import { identity } from "#www/src/content/story";
 import { Routes } from "#www/src/routes";
 import type { Model } from "#www/src/state";
@@ -159,14 +160,16 @@ function Dock(h: H, m: Model) {
           m.paused ? "play" : "pause",
           Message.ToggledPause()
         ),
-        h.button
-          .class("tool", "wide")
-          .attrs({
-            type: "button",
-            "aria-label": m.fullscreen ? "Exit full screen" : "Full screen",
-            "data-expand": "",
-          })
-          .children(Icon(h, m.fullscreen ? "shrink" : "expand", 18))
+        m.fullscreen === null
+          ? tool(h, "Hide controls", "camera", Message.ToggledView())
+          : h.button
+              .class("tool")
+              .attrs({
+                type: "button",
+                "aria-label": m.fullscreen ? "Exit full screen" : "Full screen",
+                "data-expand": "",
+              })
+              .children(Icon(h, m.fullscreen ? "shrink" : "expand", 18))
       )
     );
 }
@@ -183,20 +186,24 @@ export const Studio = (h: H, model: Model) =>
     .onMount(Explore({ model }))
     .children(
       // Stable siblings hold the live DOM refs for the lifetime of the mount.
+      h.div
+        .key("content")
+        .children(
+          model.route._tag === "Studio" &&
+            h.div
+              .class("sr")
+              .children(
+                h.h1(identity.fullName, " · ", identity.title),
+                h.p(descriptions.Studio.description)
+              ),
+          Reading(h, model)
+        ),
       Navigation(h, model),
       Stage(h, model),
       h.div
         .key("status")
         .class("status")
-        .attrs({ role: "status", "aria-live": "polite" })
-        .children(
-          model.audioBlocked ? "Audio is unavailable in this browser." : ""
-        ),
-      model.route._tag === "Studio" &&
-        h.h1
-          .key("identity")
-          .class("sr")
-          .children(identity.fullName, " · ", identity.title),
+        .attrs({ role: "status", "aria-live": "polite" }),
       model.route._tag === "Studio" && Dock(h, model),
       model.clean &&
         h.button
@@ -204,6 +211,5 @@ export const Studio = (h: H, model: Model) =>
           .class("restore", "glass")
           .attr("type", "button")
           .on("click", Message.ToggledView())
-          .children("Show controls"),
-      Reading(h, model)
+          .children("Show controls")
     );

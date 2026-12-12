@@ -155,6 +155,15 @@ export function controls({ stage, read, send, camera, signal, gaze }: Input) {
     { passive: false, signal }
   );
   stage.addEventListener(
+    "pointerover",
+    (event) => {
+      if (event.pointerType === "mouse" && event.target instanceof Element) {
+        camera.caption(event.target.closest(".hit"));
+      }
+    },
+    { signal }
+  );
+  stage.addEventListener(
     "focusin",
     (event) => {
       if (
@@ -162,6 +171,7 @@ export function controls({ stage, read, send, camera, signal, gaze }: Input) {
         event.target.matches(".hit:focus-visible")
       ) {
         camera.focus(event.target);
+        camera.caption(event.target);
       }
     },
     { signal }

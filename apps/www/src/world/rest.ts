@@ -40,10 +40,15 @@ export function poseAt(t: number) {
   const walking = t > 0.21 && t < 0.59;
   const step = Math.sin(clamp((t - 0.21) / 0.38) * Math.PI * 4);
   const blend = walking ? ratio : smooth(ratio);
+  const tilt = mix(a.tilt, b.tilt, blend) + step * 1.6;
+  // The knees lift toward the camera on the turn and relax under the sheet.
+  const bend = 34 * smooth((t - 0.58) / 0.17) - 15 * smooth((t - 0.82) / 0.15);
   return {
     x: mix(a.x, b.x, blend),
     y: mix(a.y, b.y, blend) - Math.abs(step) * 9,
-    tilt: mix(a.tilt, b.tilt, blend) + step * 1.6,
+    tilt,
+    hipAngle: (78 - tilt) * smooth((t - 0.58) / 0.24),
+    legProjection: Math.cos((bend * Math.PI) / 180),
     size: mix(a.size, b.size, blend),
     step,
     reach: smooth((t - 0.018) / 0.148),
@@ -72,7 +77,10 @@ export function bedMotion(root: HTMLElement, frame: (time: number) => void) {
   const person = find(root, ".actor");
   const limbs = find(root, ".sleeves");
   const chair = paint(root, "seat");
-  const trousers = paint(root, "trousers");
+  const stride = find(root, ".stride");
+  const hips = find(root, ".hips");
+  const farLeg = paint(root, "farLeg");
+  const nearLeg = paint(root, "nearLeg");
   const jacket = paint(root, "jacket");
   const blanket = paint(root, "duvet");
   const tucked = paint(root, "tucked");
@@ -80,7 +88,7 @@ export function bedMotion(root: HTMLElement, frame: (time: number) => void) {
   const fold = paint(root, "lip");
   const cushion = paint(root, "cushion");
   const shadow = paint(root, "shadow");
-  const cable = paint(root, "cans");
+  const headphones = paint(root, "cans");
   const upper = find(root, ".near-arm");
   const lowerArm = find(root, ".elbow");
   const farArm = find(root, ".far-arm");
@@ -92,26 +100,47 @@ export function bedMotion(root: HTMLElement, frame: (time: number) => void) {
   let animation = 0;
   let last = 0;
   function show(t: number) {
-    const { x, y, tilt, size, step, reach, lower, tuck, settle } = poseAt(t);
+    const {
+      x,
+      y,
+      tilt,
+      size,
+      step,
+      hipAngle,
+      legProjection,
+      reach,
+      lower,
+      tuck,
+      settle,
+    } = poseAt(t);
     const transform = `translate3d(${(x - 946) / 24}%,${(y - 420) / 13.2}%,0) rotate(${tilt}deg) scale(${size})`;
     person.style.transform = transform;
     limbs.style.transform = transform;
     // The wrists pass over the rear edge before being lowered behind it.
     limbs.style.zIndex = t < 0.175 ? "6" : "2";
     jacket.style.opacity = String(smooth((t - 0.115) / 0.06));
-    trousers.style.opacity = String(smooth((t - 0.13) / 0.05));
-    trousers.style.transform = `rotate(${step * -5 - 22 * settle}deg)`;
+    // The aisle runs behind the mattress. Pivot at the hips to swing
+    // both feet up as the weight transfers from the floor to the bed.
+    stride.style.transform = transform;
+    stride.style.opacity = String(smooth((t - 0.13) / 0.05));
+    hips.style.rotate = `${hipAngle}deg`;
+    hips.style.scale = `1 ${legProjection}`;
+    farLeg.style.rotate = `${step * -12}deg`;
+    nearLeg.style.rotate = `${step * 12}deg`;
     shadow.style.opacity = String(1 - reach);
     chair.style.transform = `translate3d(${-reach * 23}%,${reach * 3}%,0) rotate(${-reach * 4}deg)`;
-    cable.style.opacity = String(1 - smooth((t - 0.68) / 0.13));
+    headphones.style.transform = `translateY(${tuck * 12}%)`;
     // Raise the wrists first, then unbend at the elbow once the arms
     // have cleared the tabletop. Shoulder and elbow pivots stay fixed.
     upper.style.rotate = `${-9 * reach + step * 8 + 8 * tuck}deg`;
     lowerArm.style.rotate = `${13 * reach - 82 * lower + 16 * tuck}deg`;
-    farArm.style.rotate = `${-19 * reach - step * 9 - 38 * tuck}deg`;
-    farWrist.style.rotate = `${5 * reach - 58 * lower + 45 * tuck}deg`;
-    forearm.style.scale = `1 ${1 + 1.61 * lower}`;
-    farWrist.style.translate = `0 ${lower * 118}%`;
+    farArm.style.rotate = `${-12 * reach - step * 10 - 41 * tuck}deg`;
+    farWrist.style.rotate = `${5 * reach - 66 * lower + 40 * tuck}deg`;
+    // The wrist sits at (702, 731). Its distance from the elbow grows
+    // by 90 scene units per unit of foreshortening.
+    const extension = 1.62 * lower;
+    forearm.style.scale = `1 ${1 + extension}`;
+    farWrist.style.translate = `0 ${(90 * extension * 100) / 112}%`;
     const push = Math.sin(settle * Math.PI) * 0.066;
     blanket.style.transform = `translateY(${-settle * 2}%) scaleY(${1 + settle * 0.095 + push})`;
     const sink = smooth((t - 0.88) / 0.08);

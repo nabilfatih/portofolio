@@ -169,6 +169,7 @@ export function atmosphere(root: HTMLElement, thunder: () => void) {
     lamplight.style.opacity = climate.lamp
       ? String(0.07 + nightfall * 0.72 + overcast * 0.42)
       : "0";
+    root.dataset.lamp = String(climate.lamp);
     root.dataset.weather = climate.weather;
     root.dataset.season = seasonOf(climate.date);
     root.dataset.night = String(nightfall > 0.65);

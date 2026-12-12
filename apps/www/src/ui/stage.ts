@@ -59,7 +59,7 @@ function TargetLink(h: H, t: Target) {
         .attr("type", "button")
         .attr("aria-pressed", t.pressed === undefined ? undefined : pressed)
         .on("click", t.message ?? Message.Touched({ object: "reset" }));
-  const [x, y] = t.point ?? [0.5, 0.5];
+  const [x, y] = t.point ?? [0.5, 0];
   return hit
     .key(t.id)
     .class("hit", `hit-${t.id}`)
@@ -81,7 +81,6 @@ function Actor(h: H) {
   return h.div
     .class("plane", "actor")
     .children(
-      Layer(h, "trousers"),
       Layer(h, "jacket"),
       Layer(h, "body"),
       Layer(h, "cans"),
@@ -208,6 +207,13 @@ export const Stage = (h: H, m: Model) =>
                   Layer(h, "ivy")
                 ),
               h.div.class("plane", "rig").children(
+                h.div
+                  .class("plane", "stride")
+                  .children(
+                    h.div
+                      .class("plane", "hips")
+                      .children(Layer(h, "farLeg"), Layer(h, "nearLeg"))
+                  ),
                 Layer(h, "bed"),
                 Layer(h, "pillows"),
                 Layer(h, "cushion"),
@@ -216,9 +222,7 @@ export const Stage = (h: H, m: Model) =>
                 Layer(h, "lip"),
                 Layer(h, "tucked"),
                 Layer(h, "duvet"),
-                h.div
-                  .class("plane", "decoration")
-                  .children(Layer(h, "lamp"), Layer(h, "bulb")),
+                Layer(h, "lamp"),
                 h.div
                   .class("plane", "desk")
                   .children(
@@ -253,6 +257,7 @@ export const Stage = (h: H, m: Model) =>
               ),
               h.div.class("plane", "light"),
               h.div.class("plane", "lamplight"),
+              Layer(h, "bulb"),
               Layer(h, "rays"),
               Layer(h, "foliage"),
               Layer(h, "leaves")

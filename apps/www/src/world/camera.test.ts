@@ -108,6 +108,35 @@ describe("nap and return", () => {
       }
     }
   });
+  it("turns the feet onto the mattress without crossing the footboard", () => {
+    // The leg pivots are 435 units below the face. Both soles are 565
+    // units farther along the legs, foreshortened as the knees lift.
+    for (let frame = 192; frame <= 320; frame += 1) {
+      const p = poseAt(frame / 320);
+      const torso = (p.tilt * Math.PI) / 180;
+      const legs = ((p.tilt + p.hipAngle) * Math.PI) / 180;
+      const shin = 565 * p.legProjection;
+      for (const x of [-219, 116]) {
+        const left =
+          p.x +
+          p.size *
+            (-435 * Math.sin(torso) +
+              x * Math.cos(legs) -
+              shin * Math.sin(legs));
+        const top =
+          p.y +
+          p.size *
+            (435 * Math.cos(torso) +
+              x * Math.sin(legs) +
+              shin * Math.cos(legs));
+        expect(left).toBeGreaterThan(1270);
+        if (frame >= 260) {
+          expect(top).toBeGreaterThan(628);
+          expect(top).toBeLessThan(830);
+        }
+      }
+    }
+  });
   it("brings the cheek to the pillow with a small compression and rebound", () => {
     const landing = poseAt(0.958);
     const rest = poseAt(1);

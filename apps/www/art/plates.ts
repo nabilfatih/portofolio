@@ -31,7 +31,7 @@ import { night, sunbeam } from "./light.ts";
 import { faceBase, features, fringe, strands, tuft } from "./portrait.ts";
 import { curtain, room } from "./room.ts";
 import { coffee, envelope, notes } from "./stationery.ts";
-import { pants, shirtHem } from "./travel.ts";
+import { farLeg, nearLeg, shirtHem } from "./travel.ts";
 
 // In paint order. Each plate has its own local definitions and can be
 // rasterised alone. The interactive rig keeps the same stacking order.
@@ -58,7 +58,8 @@ export const plates = {
   pillows,
   cushion,
   seat: chair,
-  trousers: pants,
+  farLeg,
+  nearLeg,
   jacket: shirtHem,
   body: torso,
   cans: headphones,
@@ -99,7 +100,8 @@ export const plates = {
 
 export const hidden = new Set<Plate>([
   "night",
-  "trousers",
+  "farLeg",
+  "nearLeg",
   "jacket",
   "catAwake",
   "cushion",

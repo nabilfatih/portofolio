@@ -199,7 +199,7 @@ export function shadeLamp() {
       0.96,
       0.2
     ) +
-    gradient("lamp-base", ["#fa8232", "#ffc064", "#ff980e"], 1, 0) +
+    gradient("lamp-base", ["#48252d", "#8d5944", "#4b2929"], 1, 0) +
     line("M0 -223V-88", ink, 8) +
     rect(-14, -111, 28, 44, "#ad6140", 6, ink, 4) +
     rect(-30, -92, 60, 32, "#743533", 10, ink, 4.6) +
@@ -228,14 +228,18 @@ export function shadeLamp() {
         line("M75 -70Q106 -28 115 18", "#ffcd76", 6)
     ) +
     oval(0, 24, 124, 23, "#834130", ink, 5.6) +
-    oval(0, 26, 114, 17, paint("lamp-base"), "#ffcd72", 3.4) +
+    oval(0, 26, 114, 17, paint("lamp-base"), "#bf7347", 3.4) +
     rect(-19, 12, 38, 33, "#643330", 8, ink, 4) +
-    path("M-16 32Q-50 77 0 87Q50 77 16 32Z", "#fbb64c", "#6b3b38", 3.8)
+    path("M-16 32Q-50 77 0 87Q50 77 16 32Z", "#e6c6a5", "#57343a", 3.8) +
+    line("M-9 35L-5 56L0 49L6 56L10 35", "#ae8162", 2.3)
   );
 }
 
 export function bulbGlow() {
   return (
+    gradient("lamp-lit", ["#fa8232", "#ffc064", "#ff980e"], 1, 0) +
+    oval(0, 26, 114, 17, paint("lamp-lit"), "#ffcd72", 3.4) +
+    rect(-19, 12, 38, 33, "#643330", 8, ink, 4) +
     glow("photon", "#ffbd22", 0.85) +
     dot(0, 57, 159, paint("photon")) +
     path("M-15 33Q-47 76 0 84Q48 76 15 33Z", "#fffabb", "#ffda61", 2.7) +

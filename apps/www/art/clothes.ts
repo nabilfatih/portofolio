@@ -196,7 +196,7 @@ function tee() {
 
 function leftPanel() {
   const silhouette =
-    "M865 492Q807 505 770 532Q741 562 733 625L710 762L802 807L872 825L864 706Q849 595 865 492Z";
+    "M865 492Q807 505 770 532Q746 562 757 625Q776 700 773 775L802 807L872 825L864 706Q849 595 865 492Z";
   return (
     path(silhouette, paint("far"), edge, 5.5) +
     clip(
@@ -236,7 +236,7 @@ function leftPanel() {
 
 function rightPanel() {
   const silhouette =
-    "M1013 487Q1034 503 1095 522L1141 545L1173 738L1131 882L932 867Q933 801 939 753L963 643L984 578Z";
+    "M1013 487Q1034 503 1095 522L1141 545Q1116 668 1128 738L1118 882L932 867Q933 801 939 753L963 643L984 578Z";
   return (
     path(silhouette, paint("plaid"), edge, 5.5) +
     clip(

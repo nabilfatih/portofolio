@@ -98,6 +98,32 @@ test("clears the rear edge of the desk before the wrists pass behind it", async 
   expect(Math.min(...third, ...(await clearance()))).toBeGreaterThan(0);
 });
 
+test("pauses the walk and the camera together without skipping to the pillow", async ({
+  page,
+}) => {
+  await enter(page);
+  const position = () =>
+    page.evaluate(() => {
+      const read = (selector: string) =>
+        document.querySelector<HTMLElement>(selector)?.style.transform;
+      return [read(".actor"), read(".lens")];
+    });
+  await activate(page, ".hit-bed");
+  await page.clock.runFor(1312);
+  const walking = await position();
+  await activate(page, '[aria-label="Pause motion"]');
+  await page.clock.runFor(800);
+  expect(await position()).toEqual(walking);
+  await expect(page.locator("main")).toHaveAttribute("data-walking", "");
+  await activate(page, '[aria-label="Resume motion"]');
+  await page.clock.runFor(160);
+  expect(await position()).not.toEqual(walking);
+  await expect(page.locator("main")).toHaveAttribute("data-walking", "");
+  await page.clock.runFor(toBedMs - 1312);
+  await expect(page.locator("main")).not.toHaveAttribute("data-walking", "");
+  await expect(page.locator(".p-tucked")).toHaveCSS("opacity", "1");
+});
+
 test("keeps the compact surface in step with touch targets and stops drawing on pause", async ({
   page,
 }) => {

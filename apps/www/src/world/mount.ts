@@ -284,7 +284,7 @@ function direct(
       }
     }
     camera.reduce(reduced);
-    sleep.visibility(!document.hidden);
+    sleep.run(!(document.hidden || reduced));
     character.update(state, reduced);
     character.attention(ready && active && !reduced && !state.sleeping);
     air.change(state.climate, ready && !reduced && active);
@@ -434,9 +434,6 @@ function direct(
         if (ready) {
           sleep.move(model.sleeping, reduced);
         }
-      }
-      if (ready && !previous.paused && model.paused) {
-        sleep.move(model.sleeping, true);
       }
       focusAfterNavigation(model, previous);
       play();

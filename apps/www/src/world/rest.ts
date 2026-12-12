@@ -142,18 +142,24 @@ export function bedMotion(root: HTMLElement, frame: (time: number) => void) {
     show(elapsed);
   };
 
+  function stop() {
+    cancelAnimationFrame(animation);
+    animation = 0;
+    last = 0;
+  }
+
   return {
-    visibility: (visible: boolean) => {
-      if (!visible) {
-        last = 0;
+    run: (enabled: boolean) => {
+      if (!enabled) {
+        stop();
+      } else if (!animation && elapsed !== target) {
+        animation = requestAnimationFrame(tick);
       }
     },
     move: (asleep: boolean, reduced: boolean) => {
       target = asleep ? 1 : 0;
       if (reduced) {
-        cancelAnimationFrame(animation);
-        animation = 0;
-        last = 0;
+        stop();
         elapsed = target;
         direction = asleep ? 1 : -1;
         show(target);
@@ -162,6 +168,6 @@ export function bedMotion(root: HTMLElement, frame: (time: number) => void) {
         animation = requestAnimationFrame(tick);
       }
     },
-    close: () => cancelAnimationFrame(animation),
+    close: stop,
   };
 }

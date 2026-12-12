@@ -15,7 +15,9 @@ export const expressions = Schema.Literals([
   "Wonder",
   "Focus",
 ]);
-// The final rows are driven by eyelids and rest, not by a visitor click.
+// The outer columns turn the eyes and nose together toward the bed or desk.
+export const faceColumns = [-8, -6, -4, -2, 0, 2, 4, 6, 8] as const;
+// The final rows follow the eyelids and the weight of the head on the pillow.
 export const faceRows = [
   ...expressions.literals,
   "Blink",

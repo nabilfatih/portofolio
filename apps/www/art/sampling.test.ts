@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import sharp from "sharp";
-import { faceRows } from "#www/src/state";
+import { faceColumns, faceRows } from "#www/src/state";
 import type { Bounds } from "#www/src/world/layout";
 import { shapes } from "#www/src/world/layout";
 import { favourites } from "./books.ts";
@@ -64,8 +64,11 @@ describe("detail at full zoom", () => {
         "forearm",
         "nearHand",
         "farHand",
+        "nearPalm",
+        "farPalm",
         "restHand",
-        "jacket",
+        "pocket",
+        "placket",
         "farLeg",
         "farCalf",
         "nearLeg",
@@ -87,7 +90,7 @@ describe("detail at full zoom", () => {
   it.effect("keeps every gaze and expression inside its atlas cell", () =>
     Effect.gen(function* () {
       for (const pose of faceRows) {
-        for (const x of [-6, -4, -2, 0, 2, 4, 6]) {
+        for (const x of faceColumns) {
           const ink = features(pose, x, pose === "Focus" ? 3 : 0);
           expect(yield* contour(shapes.features, ink)).toBeGreaterThanOrEqual(
             6

@@ -6,6 +6,7 @@ import {
   forearm,
   nearHand,
   nearSleeve,
+  relaxedHand,
 } from "./arms.ts";
 import {
   bed,
@@ -19,7 +20,7 @@ import {
 import { board, clockBase } from "./board.ts";
 import { bookcase, favourites, greenery, tendrils, trail } from "./books.ts";
 import { cat, catHead, leftEar, rightEar, tail } from "./cat.ts";
-import { chair, headphones, torso } from "./clothes.ts";
+import { chair, headphones, pocket } from "./clothes.ts";
 import {
   beach,
   clouds,
@@ -47,7 +48,14 @@ import {
 } from "./portrait.ts";
 import { curtain, room } from "./room.ts";
 import { coffee, envelope, notes } from "./stationery.ts";
-import { farCalf, farLeg, nearCalf, nearLeg, shirtHem } from "./travel.ts";
+import {
+  farCalf,
+  farLeg,
+  nearCalf,
+  nearLeg,
+  placket,
+  torso,
+} from "./travel.ts";
 
 // In paint order. Each plate has its own local definitions and can be
 // rasterised alone. The interactive rig keeps the same stacking order.
@@ -83,8 +91,9 @@ export const plates = {
   farLeg,
   nearCalf,
   nearLeg,
-  jacket: shirtHem,
   body: torso,
+  placket,
+  pocket,
   cans: headphones,
   profile,
   portrait: faceBase,
@@ -106,8 +115,10 @@ export const plates = {
   farForearm,
   farSleeve,
   farHand,
+  farPalm: () => relaxedHand(false),
   forearm,
   nearHand,
+  nearPalm: () => relaxedHand(true),
   nearSleeve,
   cup: coffee,
   notes,
@@ -129,7 +140,8 @@ export const hidden = new Set<Plate>([
   "farLeg",
   "nearCalf",
   "nearLeg",
-  "jacket",
+  "nearPalm",
+  "farPalm",
   "catAwake",
   "cushion",
   "lip",

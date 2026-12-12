@@ -3,7 +3,7 @@ import type { OverlayOptions, Sharp } from "sharp";
 import sharp from "sharp";
 import { books } from "#www/src/content/books";
 import { milestones } from "#www/src/content/story";
-import { faceRows } from "#www/src/state";
+import { faceColumns, faceRows } from "#www/src/state";
 import type { Bounds, Plate } from "#www/src/world/layout";
 import { shapes, world } from "#www/src/world/layout";
 import { handsAt } from "./board.ts";
@@ -107,7 +107,7 @@ const drawLayer = Effect.fn("art.layer")(function* (name: Plate) {
 function expressionsSheet() {
   const [x, y, w, h] = shapes.features;
   const rows = faceRows;
-  const gaze = [-6, -4, -2, 0, 2, 4, 6];
+  const gaze = faceColumns;
   const cells = rows.flatMap((mood, row) =>
     gaze.map((dx, column) =>
       move(

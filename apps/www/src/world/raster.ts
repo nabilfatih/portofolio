@@ -106,10 +106,10 @@ function piece(node: Element, images: Images, focus: Focus) {
   const order = number(s.zIndex) || 0;
   const sort = (left: Piece, right: Piece) => left.order - right.order;
   children.sort(sort);
-  // Only the sleeves change stacking level when the wrists clear the desk.
-  const sleeves = node.classList.contains("rig")
-    ? children.find((child) => child.sleeves)
-    : undefined;
+  // Each arm can pass in front of the desk or behind the turning chest.
+  const arms = node.classList.contains("rig")
+    ? children.filter((child) => child.sleeves)
+    : [];
   const draw: Draw = (ctx) => {
     const alpha = Number(s.opacity);
     if (!alpha) {
@@ -119,12 +119,16 @@ function piece(node: Element, images: Images, focus: Focus) {
     ctx.globalAlpha *= alpha;
     transform(ctx, s, b);
     paint?.(ctx);
-    if (sleeves) {
-      const layer = number(sleeves.style.zIndex);
-      if (layer !== sleeves.order) {
-        sleeves.order = layer;
-        children.sort(sort);
+    let reorder = false;
+    for (const arm of arms) {
+      const layer = number(arm.style.zIndex);
+      if (layer !== arm.order) {
+        arm.order = layer;
+        reorder = true;
       }
+    }
+    if (reorder) {
+      children.sort(sort);
     }
     for (const child of children) {
       child.draw(ctx);

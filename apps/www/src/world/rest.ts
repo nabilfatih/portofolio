@@ -1,8 +1,9 @@
+import { arm } from "./arms.ts";
 import type { Camera } from "./camera.ts";
 import { home, interpolate, mix, views } from "./camera.ts";
 import { find, paint } from "./elements.ts";
 import { shapes } from "./layout.ts";
-import { clearDesk, fromBedMs, poseAt, toBedMs } from "./pose.ts";
+import { fromBedMs, poseAt, toBedMs } from "./pose.ts";
 import { clamp, smooth } from "./weather.ts";
 
 export function sleepingCamera(
@@ -34,11 +35,13 @@ export function bedMotion(
 ) {
   const person = find(root, ".actor");
   const chest = paint(root, "body");
+  const placket = paint(root, "placket");
   const neck = find(root, ".neck");
   const face = paint(root, "features");
   const jaw = paint(root, "portrait");
   const fringe = find(root, ".hairline");
-  const limbs = find(root, ".sleeves");
+  const leftArm = arm(root, false);
+  const rightArm = arm(root, true);
   const chair = paint(root, "seat");
   const legs = find(root, ".stride");
   const hips = find(root, ".hips");
@@ -46,7 +49,7 @@ export function bedMotion(
   const nearLeg = find(root, ".near-step");
   const farCalf = paint(root, "farCalf");
   const nearCalf = paint(root, "nearCalf");
-  const jacket = paint(root, "jacket");
+  const pocket = paint(root, "pocket");
   const blanket = paint(root, "duvet");
   const tucked = paint(root, "tucked");
   const pillow = paint(root, "pillows");
@@ -55,19 +58,12 @@ export function bedMotion(
   const cushion = paint(root, "cushion");
   const shadow = paint(root, "shadow");
   const headphones = paint(root, "cans");
-  const upper = find(root, ".near-arm");
-  const lowerArm = find(root, ".elbow");
-  const farArm = find(root, ".far-arm");
-  const farElbow = find(root, ".far-elbow");
-  const nearWrist = paint(root, "nearHand");
-  const farWrist = paint(root, "farHand");
-  const forearm = paint(root, "farForearm");
-
   let elapsed = 0;
   let target = 0;
   let animation = 0;
   let last = 0;
   let direction = 1;
+  let velocity = 1;
   function show(t: number) {
     const p = poseAt(t, direction);
     const {
@@ -75,10 +71,10 @@ export function bedMotion(
       y,
       tilt,
       size,
-      width,
+      standing,
+      facing,
       step,
       sway,
-      stride,
       turn,
       swing,
       sit,
@@ -88,57 +84,40 @@ export function bedMotion(
       balance,
       returning,
       reach,
-      lower,
       tuck,
       settle,
     } = p;
-    const transform = `translate3d(${(x - 946) / 24}%,${(y - 420) / 13.2}%,0) rotate(${tilt}deg) scale(${size * width},${size})`;
+    const transform = `translate3d(${(x - 946) / 24}%,${(y - 420) / 13.2}%,0) rotate(${tilt}deg) scale(${size})`;
     person.style.transform = transform;
-    limbs.style.transform = transform;
     // The bridge of the nose describes a wider arc than the jaw and ears.
     // Keep the head balanced over the neck as the shoulders rotate away.
-    const facing = direction * turn;
-    const chestTurn = facing * lower;
-    chest.style.transform = `translateX(${(chestTurn * 23 + swing * 5) / 6.4}%) scaleX(${1 - Math.abs(chestTurn) * 0.12}) skewY(${swing * -1.7}deg)`;
+    const upright = smooth((t - 0.123) / 0.181);
+    const chestTurn = facing * upright;
+    const seam = upright * 17 + chestTurn * 38 - swing * 8;
+    placket.style.transform = `translateX(${(100 * seam) / shapes.placket[2]}%) skewY(${swing * -1.3}deg)`;
+    // A sewn pocket wraps around the side seam as it nears the silhouette.
+    const wrap = Math.max(0, chestTurn);
+    pocket.style.transform = `translateX(${(100 * (seam * 0.81 - 6 * wrap)) / shapes.pocket[2]}%) scaleX(${1 - 0.46 * wrap}) skewY(${-4 * chestTurn - swing * 1.3}deg)`;
+    chest.style.transform = `skewX(${swing * 0.96}deg)`;
     const lean = nod * -3.4 - brace * 3.2 - 12 * pushOff - 2 * balance;
     const roll =
-      lean + 2.4 * facing - tilt * (turn * 0.79 + brace * 0.37) - swing * 0.84;
-    const glance = facing * (returning * -14 + 31) + step * 1.4;
-    const flex = nod * 6 + settle * 3.8 + brace * 4 + 8 * pushOff;
-    neck.style.transform = `translate3d(${(facing * 12 - 10 * pushOff + brace * (5 - returning * 9)) / 24}%,${flex / 13.2}%,0) scaleX(${(1 - turn * 0.065) / width}) rotate(${roll}deg)`;
-    jaw.style.transform = `translateX(${(100 * glance * 0.38) / shapes.portrait[2]}%) scaleX(${1 - turn * 0.055})`;
+      lean - 1.4 * facing - tilt * (turn * 0.79 + brace * 0.37) - swing * 0.84;
+    const glance = facing * (43 - returning * 19) + step * 1.3;
+    const flex =
+      nod * 6 + settle * 3.8 + brace * 4 + 8 * pushOff - 2 * standing;
+    neck.style.transform = `translate3d(${(facing * 16 - 10 * pushOff + brace * (5 - returning * 9)) / 24}%,${flex / 13.2}%,0) scale(${1 - 0.172 * standing}) rotate(${roll}deg)`;
+    jaw.style.transform = `translateX(${(100 * glance * 0.37) / shapes.portrait[2]}%) skewX(${facing * 4.7}deg) scaleX(${1 - turn * 0.046})`;
     face.style.transform = `translate(${(100 * glance) / shapes.features[2]}%,${((nod * 4 + brace * 2 + 5 * pushOff) * 100) / shapes.features[3]}%) scaleX(${1 - turn * 0.176})`;
-    fringe.style.translate = `${(glance * 0.7) / 24}% ${-0.28 * turn - swing * 0.086}%`;
+    fringe.style.translate = `${(glance * 0.59) / 24}% ${-0.28 * turn - swing * 0.086}%`;
 
     strideFrame(p, transform);
-    limbs.style.zIndex = t < clearDesk ? "6" : "2";
-    jacket.style.opacity = String(smooth((t - 0.115) / 0.06));
+    leftArm(t, p, transform);
+    rightArm(t, p, transform);
     legs.style.opacity = String(smooth((t - 0.13) / 0.05));
     shadow.style.opacity = String(1 - reach);
     const rollBack = smooth((t - 0.085) / 0.192);
     chair.style.transform = `translate3d(${-rollBack * 23}%,${rollBack * 3}%,0) rotate(${-rollBack * 4 + 0.7 * Math.sin(rollBack * Math.PI)}deg)`;
-    headphones.style.transform = `translate(${chestTurn * 6.6 - swing * 1.47}%,${tuck * 9 + Math.abs(sway) * 0.87 + nod * 1.8}%) rotate(${-sway * 2.3 + brace * 2.6}deg)`;
-
-    // The near arm reaches to support the trunk, the far hand gathers
-    // the cover. Each elbow carries its wrist as one connected segment.
-    const counter = 10 * swing + 2.6 * step;
-    farArm.style.scale = `1 ${1 + stride * (0.14 - returning * 0.055)}`;
-    upper.style.scale = `1 ${1 - 0.11 * stride + 0.04 * returning * stride}`;
-    upper.style.translate = `${(-sway * 5 - 2 * turn) / 24}% ${(-sway * 4 + 8 * pushOff) / 13.2}%`;
-    farArm.style.translate = `${(sway * 4 + 5 * turn) / 24}% ${(sway * 4 + 4 * turn) / 13.2}%`;
-    const relax = 0.5 - 0.5 * Math.cos(Math.PI * lower);
-    upper.style.rotate = `${-7.5 * reach + 14.4 * relax - counter - 25 * brace - 8 * pushOff - 6 * tuck}deg`;
-    lowerArm.style.scale = `${1 - 0.05 * stride} 1`;
-    lowerArm.style.rotate = `${9 * nod + 17 * reach - 103 * lower + 5 * step - (19 - 23 * returning) * stride + 21 * brace + 34 * tuck + 13 * pushOff}deg`;
-    nearWrist.style.rotate = `${-3 * reach + 7 * lower + 5 * swing - 19 * brace + 8 * pushOff}deg`;
-    farArm.style.rotate = `${-12 * reach - 13 * lower + counter - 31 * tuck - 11 * brace}deg`;
-    farElbow.style.rotate = `${-5 * reach + 6 * stride - 9 * swing + 10 * returning * brace - 22 * sit}deg`;
-    farWrist.style.scale = `${1 - 0.13 * stride} ${1 - 0.06 * stride}`;
-    nearWrist.style.scale = `${1 - 0.24 * stride} ${1 - 0.16 * stride}`;
-    farWrist.style.rotate = `${6 * reach - 54 * lower + 34 * tuck + 7 * step}deg`;
-    const extension = 0.98 * lower + 0.15 * stride - 0.24 * tuck;
-    forearm.style.scale = `1 ${1 + extension}`;
-    farWrist.style.translate = `0 ${(95 * extension * 100) / shapes.farHand[3]}%`;
+    headphones.style.transform = `translate(${(seam * 0.8) / 3.33}%,${tuck * 9 + Math.abs(sway) * 0.87 + nod * 1.8}%) rotate(${-sway * 2.3 + brace * 2.6}deg)`;
 
     const push = Math.sin(settle * Math.PI) * 0.05;
     const knees = smooth((t - 0.655) / 0.16);
@@ -161,8 +140,8 @@ export function bedMotion(
     legs.style.transform = transform;
     hips.style.rotate = `${p.hipAngle}deg`;
     hips.style.scale = `0.93 ${p.legProjection}`;
-    farLeg.style.rotate = `${p.step * -14 + 5 * p.sit}deg`;
-    nearLeg.style.rotate = `${p.step * 14 + 11 * p.sit}deg`;
+    farLeg.style.rotate = `${p.farThigh}deg`;
+    nearLeg.style.rotate = `${p.nearThigh}deg`;
     farCalf.style.rotate = `${p.farKnee}deg`;
     nearCalf.style.rotate = `${p.nearKnee}deg`;
   }
@@ -173,9 +152,12 @@ export function bedMotion(
     const travel = target ? 1 : -1;
     // Integrate the change of direction over the frame. Sampling the
     // end velocity instead would overshoot differently on slower phones.
-    const impulse = (direction - travel) * (1 - Math.exp(-delta / 71));
+    const impulse = (velocity - travel) * (1 - Math.exp(-delta / 71));
     const distance = delta * travel + impulse * 71;
-    direction -= impulse;
+    velocity -= impulse;
+    // On a second tap the feet brake first. The shoulders and face turn
+    // through the centre with a short follow-through of their own.
+    direction = mix(direction, velocity, 1 - Math.exp(-delta / 94));
     elapsed = clamp(elapsed + distance / (target ? toBedMs : fromBedMs));
     if (Math.abs(target - elapsed) < 0.0001) {
       elapsed = target;
@@ -207,9 +189,14 @@ export function bedMotion(
         stop();
         elapsed = target;
         direction = asleep ? 1 : -1;
+        velocity = direction;
         show(target);
       } else if (!animation) {
+        // Take ownership of the wrists before the first frame. Otherwise
+        // waking re-enables the keyboard animation for one refresh.
+        root.setAttribute("data-walking", "");
         direction = asleep ? 1 : -1;
+        velocity = direction;
         animation = requestAnimationFrame(tick);
       }
     },

@@ -170,7 +170,8 @@
   background-size: 100% 100%;
 }
 .stride,
-.p-jacket,
+.p-farPalm,
+.p-nearPalm,
 .p-night,
 .p-catAwake,
 .p-cushion,
@@ -193,12 +194,6 @@
 .p-tucked {
   z-index: 3;
   transform-origin: 75% 90%;
-}
-.p-farForearm {
-  transform-origin: 62.16216% 16.25%;
-}
-.far-elbow {
-  transform-origin: 40.916667% 58.030303%;
 }
 .far-step {
   transform-origin: 46.833333% 73.863636%;
@@ -259,28 +254,12 @@
 }
 .p-features {
   background-position: 50% 0;
-  background-size: 700% 700%;
   transform-origin: 49% 42%;
 }
 /* The eyes and mouth change independently of the moving head. Give the
    vector sheet its own paint surface at the current camera scale. */
 .viewport:not([data-raster]) .p-features {
   transform: translateZ(0);
-}
-.far-arm {
-  transform-origin: 44% 50.60606%;
-}
-.near-arm {
-  transform-origin: 53.95833% 50.454545%;
-}
-.elbow {
-  transform-origin: 55.583333% 67.272727%;
-}
-.p-farHand {
-  transform-origin: 77.777778% 68.75%;
-}
-.p-nearHand {
-  transform-origin: 65.034965% 48.951049%;
 }
 .p-catHead,
 .p-catAwake {
@@ -727,6 +706,8 @@
     animation: shirt 4.3s ease-in-out infinite;
   }
   .p-cans,
+  .p-placket,
+  .p-pocket,
   .head {
     animation: breath 4.3s ease-in-out -0.11s infinite;
   }
@@ -760,10 +741,13 @@
   }
   [data-still] .plane,
   [data-still] .paint,
-  [data-still] .steam i,
+  [data-still] .steam i {
+    animation-play-state: paused;
+  }
+  /* A paused typing transform would still hold the hand at the keyboard. */
   [data-walking] .sleeves .paint,
   [data-rest="true"] .sleeves .paint {
-    animation-play-state: paused;
+    animation: none;
   }
 }
 @keyframes palm {

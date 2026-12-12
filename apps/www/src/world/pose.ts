@@ -86,7 +86,10 @@ function walk(t: number, direction: number) {
   const gait = clamp((t - 0.222) / 0.395);
   const phase = gait * Math.PI * 4;
   const stride = smooth(gait * 6) * smooth((1 - gait) * 6);
-  const step = Math.sin(phase) * stride;
+  // The straight stance leg travels back at close to the pace of the hips.
+  // Its opposite knee flexes on the forward swing in either direction.
+  const advance = Math.cos(phase);
+  const step = Math.sin(phase) * (1 - 0.22 * advance * advance) * stride;
   const swing = Math.sin(phase - 0.48 * direction) * stride;
   const rise = 0.5 + 0.5 * Math.cos(phase * 2 - 0.42 * direction);
   return {
@@ -95,10 +98,12 @@ function walk(t: number, direction: number) {
     swing,
     sway: Math.sin(phase - 0.19) * stride,
     lift: rise * stride * 11,
-    nearKnee: smooth(Math.cos(phase) * direction) * stride,
-    farKnee: smooth(-Math.cos(phase) * direction) * stride,
+    nearKnee: smooth(-advance) * stride * direction,
+    farKnee: smooth(advance) * stride * direction,
   };
 }
+
+export type Pose = ReturnType<typeof poseAt>;
 
 export function poseAt(t: number, direction = 1) {
   const key = track(t);
@@ -157,9 +162,12 @@ export function poseAt(t: number, direction = 1) {
     sit,
     // The thighs move toward the foot of the bed first. The ankles
     // trail the knees until he has rolled onto his side.
-    nearKnee: 23 * nearKnee * direction - 36 * sit,
-    farKnee: 23 * farKnee * direction - 28 * sit,
-    width: Math.cos(((turn * 39 + 5.5 * sway) * Math.PI) / 180),
+    nearThigh: 14 * step - 13 * nearKnee + 11 * sit,
+    farThigh: -14 * step - 13 * farKnee + 5 * sit,
+    nearKnee: 25 * nearKnee - 36 * sit,
+    farKnee: 25 * farKnee - 28 * sit,
+    standing: smooth((t - 0.118) / 0.172) * smooth((0.923 - t) / 0.213),
+    facing: direction * turn,
     hipAngle: (74.5 + 3.5 * settle - tilt) * smooth((t - 0.58) / 0.24),
     legProjection: Math.cos((bend * Math.PI) / 180),
     reach: smooth((t - 0.037) / 0.16),

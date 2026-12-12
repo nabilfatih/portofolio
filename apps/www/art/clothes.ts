@@ -1,5 +1,4 @@
 import {
-  clip,
   dot,
   fade,
   gradient,
@@ -11,7 +10,6 @@ import {
   paint,
   path,
   pattern,
-  random,
   rect,
   repeat,
   star,
@@ -59,9 +57,6 @@ function flannel(id: string, transform: string) {
 export function stitching(d: string, color = "#ffd789", width = 1.5) {
   return `<path d="${d}" stroke="${color}" stroke-width="${width}" stroke-dasharray="4 5" fill="none"/>`;
 }
-
-const fold = "#492138";
-const edge = "#281b25";
 
 export function cloth() {
   return (
@@ -138,180 +133,44 @@ function seat() {
   );
 }
 
-function collar() {
+export function teePrint() {
   return (
     path(
-      "M837 506L877 459L977 463L1031 488L1060 516L997 578L925 605L851 553Z",
-      "#4d2a35",
-      ink,
-      5
+      "M-24 0Q-10 -25 0 -29L6 -11L24 -28L21 -2Q37 27 3 28Q-27 28 -24 0Z",
+      "#413244",
+      "#542c2c",
+      1.5
     ) +
-    path(
-      "M900 431L988 429Q985 483 1006 497L1016 523L984 561L920 571L857 532L873 510Q902 496 900 431Z",
-      "#e6854e",
-      ink,
-      5
-    ) +
-    path(
-      "M899 449L987 448L989 481Q969 504 945 512Q930 515 914 505L895 496L877 515L892 488Z",
-      "#aa4735"
-    ) +
-    path(
-      "M896 476L896 499L879 519L911 535L923 544L886 537L865 528L889 502Z",
-      "#ce603b"
-    ) +
-    line("M981 459Q981 485 987 492L1003 506", "#ffc465", 4) +
-    path(
-      "M987 477Q983 514 953 540Q977 530 991 521L1007 508Q992 499 987 477Z",
-      "#ffb858"
-    ) +
-    line(
-      "M884 517Q899 520 910 527M942 530Q962 521 977 518M990 508L981 522",
-      "#aa4735",
-      2.6
-    )
+    dot(-12, 4, 3, "#ffe4aa") +
+    dot(11, 4, 3, "#ffe4aa") +
+    line("M-8 12Q-4 17 0 12Q5 17 9 12", "#ffe4aa", 2.5)
   );
 }
 
-function tee() {
+export function pocket() {
   return (
-    gradient("tee", ["#a77465", "#f7dfb3", "#ffe7b5"], 0.85, 0.28) +
+    cloth() +
     path(
-      "M844 497Q881 539 923 541Q969 544 1006 500L1066 677L1019 854L960 881Q917 901 861 884L816 848Z",
-      paint("tee"),
-      edge,
-      4
-    ) +
-    path(
-      "M833 582L914 649L879 648L936 735L916 680L968 724L944 792L817 812Z",
-      "#cf9e80"
-    ) +
-    path(
-      "M835 786L896 816L855 808L892 842L934 817L916 844L983 815L956 867L888 888L842 866Z",
-      "#e3b48b"
-    ) +
-    line(
-      "M846 793L873 811M905 861Q935 864 959 849M851 835L878 851",
-      "#b27658",
-      2.5
-    ) +
-    line("M855 528Q922 595 1006 522M875 678Q880 690 890 696", "#b5795c", 3.1) +
-    line("M869 525Q927 579 990 524", "#fff4d4", 3.6) +
-    stitching("M863 532Q926 585 994 529", "#ab7659", 1.8) +
-    move(
-      903,
-      680,
-      path(
-        "M-24 0Q-10 -25 0 -29L6 -11L24 -28L21 -2Q37 27 3 28Q-27 28 -24 0Z",
-        "#413244",
-        "#542c2c",
-        1.5
-      ) +
-        dot(-12, 4, 3, "#ffe4aa") +
-        dot(11, 4, 3, "#ffe4aa") +
-        line("M-8 12Q-4 17 0 12Q5 17 9 12", "#ffe4aa", 2.5),
-      10,
-      0.83
-    )
-  );
-}
-
-function leftPanel() {
-  const silhouette =
-    "M873 482Q828 492 801 523Q785 552 793 605L808 669L801 768L807 866Q828 880 864 883L864 694Q848 587 873 482Z";
-  return (
-    path(silhouette, paint("far"), edge, 5.5) +
-    clip(
-      "far-panel",
-      path(silhouette, ink),
-      rect(694, 480, 215, 420, paint("warmcloth")) +
-        fade(
-          0.54,
-          path(
-            "M761 527L845 616L807 600L840 639L828 674L816 649L831 728L852 810L667 797L709 531Z",
-            fold
-          )
-        ) +
-        line(
-          "M794 544Q829 565 836 592M781 625L801 682M854 640L869 810",
-          edge,
-          3.8
-        ) +
-        stitching("M854 604L865 871L784 858")
-    ) +
-    path(
-      "M873 482Q839 487 815 517L826 561L847 559L837 594L866 664Q857 573 881 525Z",
+      "M1002 622L1068 631L1061 708L1027 722L993 698Z",
       paint("sleeve"),
       ink,
-      4
+      3.8
     ) +
     fade(
-      0.42,
-      path(
-        "M864 494Q837 511 827 543L826 562L847 559L837 594L866 664Q857 573 881 525Z",
-        fold
-      )
-    ) +
-    line("M836 552L849 553L859 567", edge, 2.7)
-  );
-}
-
-function rightPanel() {
-  const silhouette =
-    "M1003 477Q1034 494 1068 516L1092 545Q1076 612 1079 660L1071 720L1082 813L1075 899Q1018 901 935 885Q932 815 943 752L962 634L981 559Z";
-  return (
-    path(silhouette, paint("plaid"), edge, 5.5) +
-    clip(
-      "near-panel",
-      path(silhouette, ink),
-      rect(913, 479, 271, 469, paint("warmcloth")) +
-        fade(
-          0.55,
-          path(
-            "M960 520L1026 561L1078 573L1044 630L1079 617L1043 656L1056 674L1036 724L1093 655L1089 757L1168 765L1208 916H899V727L1002 706L973 679L991 652L949 625Z",
-            fold
-          )
-        ) +
-        line(
-          "M1080 576Q1044 628 1052 684M1081 626L1061 642M1060 675L1080 648M966 661Q956 740 944 794",
-          "#642e2d",
-          3
-        ) +
-        stitching("M974 660Q959 740 951 794") +
-        path(
-          "M985 633L1050 644L1043 723L1010 737L976 714Z",
-          paint("sleeve"),
-          ink,
-          3.4
-        ) +
-        path(
-          "M985 633L1051 644L1049 658L1014 665L982 649Z",
-          paint("far"),
-          ink,
-          3
-        ) +
-        dot(1016, 655, 4.7, "#ffdc90", ink, 2) +
-        stitching("M988 646L1015 660L1046 654") +
-        dot(966, 696, 6.6, "#693436", ink, 1.9) +
-        line("M964 694L968 697M967 692L965 699", "#edb778", 1.5)
+      0.32,
+      path("M1001 649L1065 651L1063 670L1029 688L999 663Z", "#452237")
     ) +
     path(
-      "M999 481Q1029 491 1043 516L1035 565L1011 571L1023 589L956 674Q972 590 983 543Z",
+      "M1001 621L1069 630L1067 649L1029 658L998 642Z",
       paint("far"),
       ink,
-      4.8
+      3.2
     ) +
-    fade(
-      0.4,
-      path("M1000 486L1031 555L1002 574L1013 588L968 642L986 534Z", fold)
-    ) +
-    stitching("M1037 521L1031 561L1004 567L1016 590L967 652") +
-    line("M1002 484Q1024 489 1042 515L1037 557M1044 503L1071 518", "#ffd773", 6)
+    dot(1031, 647, 4.9, "#ffdc90", ink, 2.1) +
+    stitching(
+      "M1004 638L1029 653L1064 646M1002 651L999 695L1027 716L1055 704L1061 660"
+    )
   );
-}
-
-export function torso() {
-  return cloth() + collar() + tee() + leftPanel() + rightPanel();
 }
 
 function earpiece(angle: number, x: number, y: number, scale: number) {
@@ -359,12 +218,5 @@ export function headphones() {
     earpiece(18, 991, 561, 0.74) +
     line("M986 601Q960 659 968 707L981 745", ink, 4) +
     line("M987 602Q964 661 972 699", "#e49462", 1.3)
-  );
-}
-
-export function buttonLine(x: number, y: number) {
-  const pick = random(965);
-  return repeat(3, (i) =>
-    dot(x + pick(-2, 3), y + 22 * i, 4.4, "#ffe5a6", ink, 1.9)
   );
 }

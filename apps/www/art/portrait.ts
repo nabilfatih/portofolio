@@ -68,7 +68,27 @@ function cheeks() {
   );
 }
 
-function nose() {
+function nose(turn: number) {
+  if (turn) {
+    // The tip of the nose describes a longer arc than the bridge.
+    return group(
+      turn > 0 ? "translate(4 0)" : "translate(288 0) scale(-1 1)",
+      path(
+        "M139 181Q146 205 130 224Q123 233 137 239Q148 247 157 238Q174 230 164 221Q148 206 146 186Z",
+        "#e17b4b"
+      ) +
+        path(
+          "M145 190Q147 207 140 226Q149 232 159 226Q150 216 145 190Z",
+          "#ffd68a"
+        ) +
+        path(
+          "M153 207Q158 218 164 222Q171 228 162 233L154 238Q165 236 170 231Q174 225 166 221Z",
+          "#733333"
+        ) +
+        path("M128 233Q132 228 142 235Q134 232 129 236Z", cocoa) +
+        dot(155, 225, 2.4, "#ffeda1")
+    );
+  }
   return (
     path(
       "M139 176Q150 185 144 205Q142 218 132 228Q127 235 136 238L143 244L165 239Q156 250 140 248L125 239Q120 235 125 227L132 211Q137 193 130 186Z",
@@ -172,7 +192,13 @@ function iris(
 
 export type Expression = (typeof faceRows)[number];
 
-function eyes(pose: Expression, x: number, y: number, prefix: string) {
+function eyes(
+  pose: Expression,
+  x: number,
+  y: number,
+  prefix: string,
+  side: number
+) {
   const close = pose === "Blink" || pose === "Asleep";
   const wink = pose === "Wink";
   const lift = {
@@ -230,14 +256,27 @@ function eyes(pose: Expression, x: number, y: number, prefix: string) {
         line("M201 204Q217 204 224 193", cocoa, 1.8);
   return (
     gradient(`${prefix}iris`, ["#191520", "#462532", "#8c4527"], 0, 1) +
-    leftBrow +
-    rightBrow +
     group(
-      `translate(0 193) scale(1 ${openness}) translate(0 -193)`,
-      left + right
+      side < 0
+        ? "translate(107 0) scale(.66 1) translate(-100 0)"
+        : "translate(0 0)",
+      leftBrow +
+        group(`translate(0 193) scale(1 ${openness}) translate(0 -193)`, left) +
+        line("M79 181Q91 169 109 175", "#a34b38", 1.65) +
+        line("M88 212Q100 217 111 212", "#b3523f", 1.6)
     ) +
-    line("M79 181Q91 169 109 175M176 175Q195 162 215 172", "#a34b38", 1.65) +
-    line("M88 212Q100 217 111 212M192 210Q206 212 214 207", "#b3523f", 1.6) +
+    group(
+      side > 0
+        ? "translate(194 0) scale(.65 1) translate(-195 0)"
+        : "translate(0 0)",
+      rightBrow +
+        group(
+          `translate(0 193) scale(1 ${openness}) translate(0 -193)`,
+          right
+        ) +
+        line("M176 175Q195 162 215 172", "#a34b38", 1.65) +
+        line("M192 210Q206 212 214 207", "#b3523f", 1.6)
+    ) +
     (wink ? line("M217 203L226 200M220 207L225 206", "#ac4538", 1.6) : "")
   );
 }
@@ -322,13 +361,18 @@ export const features = (
   x = 0,
   y = 0,
   prefix = ""
-) =>
-  move(
+) => {
+  const turn = Math.abs(x) === 8 ? Math.sign(x) : 0;
+  const gaze = turn ? turn * 5 : x;
+  return move(
     ...headAnchor,
-    nose() + eyes(pose, x, y, prefix) + mouth(pose),
+    nose(turn) +
+      eyes(pose, gaze, y, prefix, turn) +
+      move(turn > 0 ? -12 : -7 * turn, 0, mouth(pose)),
     0,
     headScale
   );
+};
 export const portrait = (pose: Expression = "Smile", gazeX = 0, gazeY = 0) =>
   profile() +
   faceBase() +

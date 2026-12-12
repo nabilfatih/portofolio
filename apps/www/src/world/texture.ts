@@ -1,4 +1,4 @@
-import { faceRows } from "#www/src/state";
+import { faceColumns, faceRows } from "#www/src/state";
 import type { Draw, Size } from "./brush.ts";
 
 export interface Focus {
@@ -51,7 +51,7 @@ export function illustration(
   const tinted = node.matches(
     ".p-clouds,.p-water,.p-glints,.p-islands,.p-beach,.p-ivy,.p-trail,.p-tendrils,.p-palm,.p-fronds,.p-fan"
   );
-  const sw = image.naturalWidth / (face ? 7 : 1);
+  const sw = image.naturalWidth / (face ? faceColumns.length : 1);
   const sh = image.naturalHeight / (face ? faceRows.length : 1);
   const base = layer();
   const detail = layer();
@@ -74,7 +74,7 @@ export function illustration(
       last = key;
       if (face) {
         const [x = "0", y = "0"] = position.split(" ");
-        sx = sw * Math.round(number(x) * 0.06);
+        sx = sw * Math.round((number(x) * (faceColumns.length - 1)) / 100);
         sy = sh * Math.round((number(y) * (faceRows.length - 1)) / 100);
       }
       const size = node.classList.contains("p-room") ? 1_180_000 : 315_000;

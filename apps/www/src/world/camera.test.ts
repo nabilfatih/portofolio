@@ -103,10 +103,15 @@ describe("nap and return", () => {
   it("plants alternating legs and pushes from the pillow on the return", () => {
     const first = poseAt(0.222 + 0.395 * 0.25);
     const second = poseAt(0.222 + 0.395 * 0.5);
-    expect(first.farKnee).toBeGreaterThan(20);
-    expect(first.nearKnee).toBe(0);
-    expect(second.nearKnee).toBeGreaterThan(20);
-    expect(second.farKnee).toBe(0);
+    expect(first.nearKnee).toBeGreaterThan(20);
+    expect(first.nearThigh).toBeLessThan(-10);
+    expect(first.farKnee).toBe(0);
+    expect(second.farKnee).toBeGreaterThan(20);
+    expect(second.farThigh).toBeLessThan(-10);
+    expect(second.nearKnee).toBe(0);
+    const backwards = poseAt(0.222 + 0.395 * 0.25, -1);
+    expect(backwards.nearKnee).toBeLessThan(-20);
+    expect(backwards.nearThigh).toBeGreaterThan(10);
     // Head and chest rise sooner on waking. The two paths meet at both
     // endpoints, including after any number of changes of direction.
     expect(poseAt(0.88, -1).y).toBeLessThan(poseAt(0.88, 1).y - 18);

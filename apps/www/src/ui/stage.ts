@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html";
 import { art } from "#www/src/images";
 import type { Model } from "#www/src/state";
-import { Message } from "#www/src/state";
+import { faceColumns, faceRows, Message } from "#www/src/state";
 import { wallClock } from "#www/src/world/geometry";
 import type { Bounds, Plate } from "#www/src/world/layout";
 import { opening, placement, shapes } from "#www/src/world/layout";
@@ -11,9 +11,13 @@ import { targets } from "#www/src/world/targets";
 type H = Html.H<Message>;
 
 function Layer(h: H, name: Plate) {
+  const atlas =
+    name === "features"
+      ? `;background-size:${100 * faceColumns.length}% ${100 * faceRows.length}%`
+      : "";
   return h.div.class("paint", `p-${name}`).attrs({
     "data-plate": name,
-    style: placement(shapes[name]),
+    style: placement(shapes[name]) + atlas,
   });
 }
 
@@ -87,8 +91,9 @@ function Actor(h: H) {
   return h.div
     .class("plane", "actor")
     .children(
-      Layer(h, "jacket"),
       Layer(h, "body"),
+      Layer(h, "placket"),
+      Layer(h, "pocket"),
       Layer(h, "cans"),
       h.div
         .class("plane", "neck")
@@ -152,26 +157,14 @@ function Backdrop(h: H) {
   );
 }
 
-function Arms(h: H) {
+function Arm(h: H, near: boolean) {
   return h.div
-    .class("plane", "sleeves")
+    .class("plane", "sleeves", near ? "near-arm" : "far-arm")
     .children(
-      h.div
-        .class("plane", "far-arm")
-        .children(
-          h.div
-            .class("plane", "far-elbow")
-            .children(Layer(h, "farForearm"), Layer(h, "farHand")),
-          Layer(h, "farSleeve")
-        ),
-      h.div
-        .class("plane", "near-arm")
-        .children(
-          h.div
-            .class("plane", "elbow")
-            .children(Layer(h, "forearm"), Layer(h, "nearHand")),
-          Layer(h, "nearSleeve")
-        )
+      Layer(h, near ? "forearm" : "farForearm"),
+      Layer(h, near ? "nearHand" : "farHand"),
+      Layer(h, near ? "nearPalm" : "farPalm"),
+      Layer(h, near ? "nearSleeve" : "farSleeve")
     );
 }
 
@@ -291,7 +284,8 @@ export const Stage = (h: H, m: Model) =>
                     Layer(h, "keyboard"),
                     Layer(h, "shadow")
                   ),
-                Arms(h),
+                Arm(h, false),
+                Arm(h, true),
                 h.div.class("plane", "props").children(
                   Layer(h, "cup"),
                   Layer(h, "notes"),

@@ -1,8 +1,10 @@
 import type { Random } from "effect";
 import type { Model } from "#www/src/state";
-import { expressions, faceRows } from "#www/src/state";
+import { expressions, faceColumns, faceRows } from "#www/src/state";
 import { find, paint } from "./elements.ts";
 import { clamp, smooth } from "./weather.ts";
+
+const centre = (faceColumns.length - 1) / 2;
 
 export function actor(root: HTMLElement, random: Random.Random) {
   const eyes = paint(root, "features");
@@ -32,17 +34,17 @@ export function actor(root: HTMLElement, random: Random.Random) {
     if (walking) {
       return {
         row: 0,
-        column: 3 + strideGaze,
-        lean: 0.38 * strideGaze,
+        column: centre + strideGaze,
+        lean: 0.23 * strideGaze,
         nod: 1.4,
       };
     }
     if (focus || pose === "Focus") {
-      return { row: 3, column: 0, lean: -4, nod: 3 };
+      return { row: 3, column: 1, lean: -4, nod: 3 };
     }
     return {
       row: expressions.literals.indexOf(pose),
-      column: 3 + Math.round(gaze * 3),
+      column: centre + Math.round(gaze * (centre - 1)),
       lean: gaze * 2.7,
       nod: pitch,
     };
@@ -57,7 +59,7 @@ export function actor(root: HTMLElement, random: Random.Random) {
     } else if (blink === 2) {
       row = faceRows.indexOf("Blink");
     }
-    eyes.style.backgroundPosition = `${(target.column * 100) / 6}% ${(row * 100) / (faceRows.length - 1)}%`;
+    eyes.style.backgroundPosition = `${(target.column * 100) / (faceColumns.length - 1)}% ${(row * 100) / (faceRows.length - 1)}%`;
     const lean = still || sleeping ? 0 : target.lean;
     const nod = still || sleeping ? 0 : target.nod;
     head.style.transform = `translate3d(${lean / 9}%,${nod / 6.5}%,0) rotate(${lean}deg)`;
@@ -158,8 +160,8 @@ export function actor(root: HTMLElement, random: Random.Random) {
     rest: (t: number, direction: number) => {
       const closed = t > 0.928 - 0.031 * direction;
       const turn =
-        smooth((t - 0.029) / 0.11) * (1 - smooth((t - 0.555) / 0.168));
-      const glance = Math.round(3 * direction * turn);
+        smooth((t - 0.024) / 0.218) * (1 - smooth((t - 0.534) / 0.171));
+      const glance = Math.round(centre * direction * turn);
       const moving = t > 0.02 && !closed;
       const lowering = !closed && t > 0.874 - 0.011 * direction;
       if (

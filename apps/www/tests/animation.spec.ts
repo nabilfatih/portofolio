@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { Effect } from "effect";
 import type { Plate } from "../src/world/layout.ts";
 import { shapes } from "../src/world/layout.ts";
 import { clearDesk, fromBedMs, toBedMs } from "../src/world/pose.ts";
@@ -47,6 +48,7 @@ function trackInk(
       const positions = markers.map((marker) => {
         const point = marker.getBoundingClientRect();
         return {
+          scale,
           x: (point.left - bounds.left) / scale + anchor.box[0],
           y: (point.top - bounds.top) / scale + anchor.box[1],
         };
@@ -69,7 +71,7 @@ test("clears the rear edge of the desk before the wrists pass behind it", async 
   await enter(page);
   await activate(page, ".hit-bed");
   await page.clock.runFor(Math.round(clearDesk * toBedMs) - 11);
-  const arms = page.locator(".sleeves");
+  const arms = page.locator(".near-arm");
   await expect(arms).toHaveCSS("z-index", "6");
   const clearance = async () => {
     const points = await trackInk(page, "table", [
@@ -103,6 +105,81 @@ test("clears the rear edge of the desk before the wrists pass behind it", async 
   await page.clock.runFor(32);
   await expect(arms).toHaveCSS("z-index", "6");
   expect(Math.min(...third, ...(await clearance()))).toBeGreaterThan(0);
+});
+
+test("keeps the wrist joins, shoulder span and mattress contact through both turns", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await enter(page);
+  const check = async (progress: number) => {
+    const points = await trackInk(page, "bed", [
+      ["farForearm", 694, 741],
+      ["farHand", 694, 741],
+      ["farPalm", 694, 741],
+      ["forearm", 922, 790],
+      ["nearHand", 922, 790],
+      ["nearPalm", 922, 790],
+      // Outside edges of the rolled sleeves at the deltoid and of the hair.
+      ["farSleeve", 779, 523],
+      ["nearSleeve", 1095, 549],
+      ["hair", 856, 374],
+      ["hair", 1066, 374],
+    ]);
+    const distance = (a: number, b: number) => {
+      const first = points[a];
+      const last = points[b];
+      if (!(first && last)) {
+        throw new Error("Missing joint marker");
+      }
+      // Test the visible join in CSS pixels. WebKit rounds the positioning
+      // of independently composited layers to the device pixel grid.
+      return first.scale * Math.hypot(first.x - last.x, first.y - last.y);
+    };
+    for (const start of [0, 3]) {
+      expect(distance(start, start + 1)).toBeLessThan(0.75);
+      expect(distance(start, start + 2)).toBeLessThan(0.75);
+    }
+    if (progress >= 0.33 && progress <= 0.59) {
+      const ratio = distance(6, 7) / distance(8, 9);
+      expect(ratio).toBeGreaterThan(1.7);
+      expect(ratio).toBeLessThan(2.27);
+    }
+    if (progress === 0.75) {
+      expect(points[5]?.x).toBeCloseTo(1652, 0);
+      expect(points[5]?.y).toBeCloseTo(655, 0);
+    }
+  };
+  const phases = [
+    0.19, 0.235, 0.27, 0.315, 0.34, 0.39, 0.45, 0.48, 0.53, 0.57, 0.67, 0.75,
+    0.83,
+  ];
+  const travel = async (returning: boolean) => {
+    const duration = returning ? fromBedMs : toBedMs;
+    await activate(page, returning ? ".wake" : ".hit-bed");
+    if (returning) {
+      await check(1);
+    }
+    let elapsed = 0;
+    const order = returning ? phases.toReversed() : phases;
+    // The test clock must reach each phase in order, even while waking.
+    await Effect.runPromise(
+      Effect.forEach(
+        order,
+        (phase) =>
+          Effect.promise(async () => {
+            const time = Math.round(duration * (returning ? 1 - phase : phase));
+            await page.clock.runFor(time - elapsed);
+            elapsed = time;
+            await check(phase);
+          }),
+        { concurrency: 1, discard: true }
+      )
+    );
+    await page.clock.runFor(duration - elapsed + 64);
+  };
+  await travel(false);
+  await travel(true);
 });
 
 test("draws both heels behind the knees before lifting them onto the bed", async ({
@@ -482,7 +559,7 @@ test("reverses a half-complete turn without teleporting the camera or the wrists
   await page.clock.runFor(Math.round(toBedMs * 0.467));
   const places = () =>
     page.evaluate(() =>
-      [".p-portrait", ".p-nearHand", ".p-farHand", ".p-clock"].map(
+      [".p-portrait", ".p-nearPalm", ".p-farPalm", ".p-clock"].map(
         (selector) => {
           const item = document.querySelector(selector);
           if (!item) {
@@ -498,7 +575,7 @@ test("reverses a half-complete turn without teleporting the camera or the wrists
   const transforms = () =>
     page
       .locator(
-        ".lens,.actor,.neck,.sleeves,.near-arm,.far-arm,.elbow,.far-elbow,.p-nearHand,.p-farHand"
+        ".lens,.actor,.neck,.sleeves,.p-nearSleeve,.p-farSleeve,.p-nearPalm,.p-farPalm"
       )
       .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("style")));
   const first = await places();

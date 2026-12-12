@@ -165,6 +165,31 @@ export function pillowLip() {
   );
 }
 
+// The folded forearm stays behind the turned-down blanket. Only the
+// knuckles reach past the edge of the linen, into the pillow crease.
+export function restingHand() {
+  const shape =
+    "M1670 667L1720 663Q1732 662 1746 670L1767 678L1779 688Q1781 693 1775 693L1762 688L1770 696Q1771 701 1765 700L1753 692L1760 701Q1759 705 1754 703L1741 695Q1736 699 1726 695L1713 689L1671 690Z";
+  return (
+    fade(0.27, oval(1744, 691, 47, 14, "#7f3549")) +
+    gradient("palm", ["#ffd687", "#f39951", "#c86440"]) +
+    path(shape, paint("palm"), ink, 2.4) +
+    clip(
+      "knuckles",
+      path(shape, ink),
+      path(
+        "M1700 680L1728 675L1744 686L1764 690L1781 699L1755 713L1704 698Z",
+        "#d97646"
+      ) + line("M1732 666L1745 672M1749 676L1768 683", "#ffda8b", 2.5)
+    ) +
+    line(
+      "M1740 695L1736 688L1740 685M1753 692L1745 685L1741 683M1762 688L1753 681L1746 679M1757 678L1766 681",
+      "#874134",
+      1.65
+    )
+  );
+}
+
 export function tuckedCover() {
   const shape =
     "M1250 694Q1248 654 1291 634C1315 621 1320 597 1351 598Q1377 590 1411 605Q1443 582 1485 593Q1506 594 1526 579C1569 541 1600 556 1641 550Q1699 547 1718 580L1739 614Q1746 647 1738 686L1344 690Z";

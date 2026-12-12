@@ -1,3 +1,4 @@
+import type { faceRows } from "#www/src/state";
 import { cowlick, hair, looseStrands, nape } from "./hair.ts";
 import {
   clip,
@@ -18,7 +19,7 @@ import {
 const cocoa = "#59292b";
 const umber = "#9c452f";
 const silhouette =
-  "M62 112C72 65 134 50 193 61C237 68 282 92 287 148L275 206C277 238 265 271 239 291C212 312 174 338 148 338C124 338 108 315 89 295Q63 266 62 242L60 221L57 195Q55 149 62 112Z";
+  "M63 113C71 64 132 51 191 61C237 68 277 96 283 149L273 207C271 244 261 272 235 294C211 315 180 336 156 339C132 342 118 328 98 307Q69 276 64 246L61 220L60 194Q56 150 63 113Z";
 
 function ear() {
   return (
@@ -47,22 +48,22 @@ function ear() {
 
 function cheeks() {
   return (
-    glow("cheek", "#df4e38", 0.53) +
+    glow("cheek", "#d8573b", 0.36) +
     oval(213, 227, 49, 28, paint("cheek")) +
     oval(83, 229, 30, 22, paint("cheek")) +
     fade(
-      0.52,
-      repeat(6, (i) => line(`M${191 + i * 6} 222l-4 8`, "#b64c3c", 1.5)) +
+      0.33,
+      repeat(4, (i) => line(`M${191 + i * 6} 222l-4 8`, "#b64c3c", 1.5)) +
         repeat(4, (i) => line(`M${77 + i * 5} 223l-3 6`, "#b64c3c", 1.3))
     ) +
     fade(
-      0.56,
+      0.25,
       dot(198, 226, 1.1, cocoa) +
         dot(207, 234, 1.35, cocoa) +
         dot(96, 235, 1.2, cocoa) +
         dot(214, 223, 1, cocoa)
     ) +
-    dot(234, 244, 2, "#7b372d") +
+    dot(234, 244, 1.2, "#7b372d") +
     dot(103, 277, 1.3, "#883834")
   );
 }
@@ -99,7 +100,6 @@ export function face() {
       0.94,
       0.22
     ) +
-    nape() +
     path(silhouette, paint("skin"), ink, 5.6) +
     clip(
       "skin-edge",
@@ -131,8 +131,7 @@ export function face() {
             1.3
           )
         )
-    ) +
-    ear()
+    )
   );
 }
 
@@ -162,7 +161,7 @@ function iris(
           dot(0, -2, 9.8, "#231a23") +
           path("M-12 5Q-4 17 10 8Q0 21 -12 5", "#d98540") +
           fade(0.75, dot(-7, -3, 2.3, "#efa063")) +
-          dot(5, -6, 4.2, "#fffeef") +
+          dot(5, -5, 3.6, "#fffeef") +
           dot(9, -2, 1.7, "#ffeed1") +
           dot(-5, 9, 1.3, "#ffe3a2")
       ) + fade(0.2, move(0, -17, path(white, ink)))
@@ -171,20 +170,34 @@ function iris(
   );
 }
 
-export type Expression = "Smile" | "Wink" | "Wonder" | "Focus" | "Blink";
+export type Expression = (typeof faceRows)[number];
 
 function eyes(pose: Expression, x: number, y: number, prefix: string) {
-  const close = pose === "Blink";
+  const close = pose === "Blink" || pose === "Asleep";
   const wink = pose === "Wink";
-  const lift = { Wonder: -10, Focus: 5, Smile: 0, Wink: 0, Blink: 0 }[pose];
-  const openness = { Wonder: 1.23, Focus: 0.77, Smile: 1, Wink: 1, Blink: 1 }[
-    pose
-  ];
+  const lift = {
+    Wonder: -10,
+    Focus: 5,
+    Smile: 0,
+    Wink: 0,
+    Blink: 1,
+    Drowsy: 4,
+    Asleep: 5,
+  }[pose];
+  const openness = {
+    Wonder: 1.11,
+    Focus: 0.68,
+    Smile: 0.79,
+    Wink: 0.92,
+    Blink: 1,
+    Drowsy: 0.39,
+    Asleep: 1,
+  }[pose];
   const leftBrow = move(
     0,
     lift + (wink ? -7 : 0),
     path(
-      "M68 172Q83 151 107 157L123 161Q129 164 125 170Q123 173 116 171Q83 161 68 172Z",
+      "M68 170Q85 154 106 158L123 161Q130 164 126 169Q123 172 114 169Q87 162 68 170Z",
       ink
     ) + line("M77 163Q96 152 116 161M122 163L126 165", "#442129", 1.45)
   );
@@ -192,7 +205,7 @@ function eyes(pose: Expression, x: number, y: number, prefix: string) {
     0,
     lift + (wink ? 4 : 0),
     path(
-      "M161 164Q161 159 181 154Q211 145 232 165Q212 157 199 160L170 167Q161 171 161 164Z",
+      "M161 164Q161 160 178 156Q207 147 232 163Q213 157 197 161L171 168Q161 171 161 164Z",
       ink
     ) + line("M169 159Q200 144 220 157M180 155L167 157", "#482632", 1.6)
   );
@@ -230,6 +243,12 @@ function eyes(pose: Expression, x: number, y: number, prefix: string) {
 }
 
 export function mouth(pose: Expression) {
+  if (pose === "Asleep") {
+    return (
+      line("M117 268Q147 277 183 263", cocoa, 3.2) +
+      line("M137 280Q151 283 162 279", umber, 1.8)
+    );
+  }
   if (pose === "Wonder") {
     return (
       oval(149, 273, 13, 12, "#682931", ink, 2.7) +
@@ -261,25 +280,43 @@ export function mouth(pose: Expression) {
   }
   return (
     path(
-      "M111 265Q129 263 143 266Q173 261 196 254Q172 280 146 278Q128 278 111 265Z",
+      "M111 264Q131 260 144 265Q161 259 191 257Q176 277 149 278Q129 279 111 264Z",
       "#df7351"
     ) +
     path(
-      "M110 263Q135 270 167 262Q186 258 197 252Q188 263 166 268Q135 276 110 263Z",
+      "M109 261Q135 268 165 263Q182 260 192 255Q185 264 166 267Q133 273 109 261Z",
       "#4b2026"
     ) +
-    line("M109 267L114 263M191 251Q197 252 198 258", "#913e32", 2.3) +
+    line("M108 266L113 261M187 254Q192 254 194 259", "#913e32", 2.3) +
     line("M134 282Q149 287 164 279", "#b24935", 2.4) +
     line("M139 275L152 274", "#ffbc76", 2.5)
   );
 }
 
-export const headAnchor = [837, 239] as const;
-export const headScale = 0.71;
+export const headAnchor = [842, 269] as const;
+export const headScale = 0.67;
+// The ears sit behind the jaw. As the face turns, the temple reveals
+// the far ear and covers the near ear without switching silhouettes.
+export const profile = () =>
+  move(
+    ...headAnchor,
+    group("translate(25 8) scale(.905 .973)", nape()) +
+      group("translate(6 0)", ear()) +
+      group("translate(346 0) scale(-1 1)", ear()),
+    0,
+    headScale
+  );
 export const faceBase = () => move(...headAnchor, face(), 0, headScale);
-export const fringe = () => move(...headAnchor, hair(), 0, headScale);
-export const strands = () => move(...headAnchor, looseStrands(), 0, headScale);
-export const tuft = () => move(...headAnchor, cowlick(), 0, headScale);
+const locks = (layer: string) =>
+  move(
+    ...headAnchor,
+    group("translate(12 9) scale(.926 .949)", layer),
+    0,
+    headScale
+  );
+export const fringe = () => locks(hair());
+export const strands = () => locks(looseStrands());
+export const tuft = () => locks(cowlick());
 export const features = (
   pose: Expression = "Smile",
   x = 0,
@@ -293,4 +330,9 @@ export const features = (
     headScale
   );
 export const portrait = (pose: Expression = "Smile", gazeX = 0, gazeY = 0) =>
-  faceBase() + features(pose, gazeX, gazeY) + tuft() + fringe() + strands();
+  profile() +
+  faceBase() +
+  features(pose, gazeX, gazeY) +
+  tuft() +
+  fringe() +
+  strands();

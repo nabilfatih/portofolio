@@ -221,14 +221,16 @@ export function bookcase() {
 
 export function greenery() {
   return (
-    move(246, 12, vine(914, 259, 0.51, true), -6) +
     move(204, -23, vine(704, 192, 0.63), 9) +
     move(313, -22, vine(582, 123, 0.59)) +
-    move(750, -23, vine(829, 98, 0.51, true)) +
-    move(801, -61, vine(94, 147, 0.63, true)) +
     move(22, 76, vine(781, 139, 0.55))
   );
 }
+
+export const trail = () => move(246, 12, vine(914, 259, 0.51, true), -6);
+export const tendrils = () =>
+  move(750, -23, vine(829, 98, 0.51, true)) +
+  move(801, -61, vine(94, 147, 0.63, true));
 
 type Cover = (typeof books)[number]["cover"];
 

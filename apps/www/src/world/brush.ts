@@ -12,21 +12,31 @@ export interface Size {
 const number = Number.parseFloat;
 
 function dial(node: Element, size: number): Draw {
-  const hands = [...node.querySelectorAll("path")];
+  const hands = [...node.querySelectorAll("path")].map((path) => {
+    const sweep = path.classList.contains("second")
+      ? getComputedStyle(path)
+      : undefined;
+    return {
+      angle: () =>
+        number(
+          sweep?.rotate ?? path.getAttribute("transform")?.slice(7) ?? "0"
+        ) || 0,
+      color: path.getAttribute("stroke") ?? "#271922",
+      width: number(path.getAttribute("stroke-width") ?? "4"),
+      shape: new Path2D(path.getAttribute("d") ?? ""),
+    };
+  });
   return (ctx) => {
     ctx.translate(size / 2, size / 2);
     ctx.scale(size / 100, size / 100);
     ctx.lineCap = "round";
     for (const hand of hands) {
       ctx.save();
-      ctx.rotate(
-        (number((hand.getAttribute("transform") ?? "").slice(7)) * Math.PI) /
-          180
-      );
-      ctx.strokeStyle = hand.getAttribute("stroke") ?? "#271922";
-      ctx.lineWidth = number(hand.getAttribute("stroke-width") ?? "4");
+      ctx.rotate((hand.angle() * Math.PI) / 180);
+      ctx.strokeStyle = hand.color;
+      ctx.lineWidth = hand.width;
       ctx.translate(-50, -50);
-      ctx.stroke(new Path2D(hand.getAttribute("d") ?? ""));
+      ctx.stroke(hand.shape);
       ctx.restore();
     }
     ctx.fillStyle = "#ffe4ab";

@@ -10,6 +10,7 @@ import {
   move,
   n,
   oval,
+  ovalLoop,
   paint,
   path,
   radial,
@@ -77,24 +78,24 @@ function cloud(seed: number, x: number, y: number, size: number, flip = false) {
       .map(([cx, cy, r]) => {
         const radius = r * pick(0.65, 1.19);
         return (
-          dot(cx, cy, radius, "#000") +
+          ovalLoop(cx, cy, radius) +
           repeat(6, (i) => {
             const a = (i * Math.PI) / 5;
-            return dot(
+            return ovalLoop(
               cx + Math.cos(a) * radius * 0.9,
               cy - Math.sin(a) * radius * 0.9,
-              radius * pick(0.12, 0.32),
-              "#000"
+              radius * pick(0.12, 0.32)
             );
           })
         );
       })
-      .join("") + oval(148, -19, 208, 22, "#000");
+      .join("") + ovalLoop(148, -19, 208, 22);
+  // Share the outline between the clipping path and each rim of light.
   const puff = (color: string, dx: number, dy: number) =>
-    move(dx, dy, bank.replaceAll("#000", color));
+    `<use xlink:href="#puff${seed}" fill="${color}" x="${dx}" y="${dy}"/>`;
   const inside = clip(
     `bank${seed}`,
-    bank,
+    `<path id="puff${seed}" d="${bank}"/>`,
     rect(-66, -180, 455, 205, paint("suncloud")) +
       fade(0.7, puff("#f48970", -8, 4)) +
       fade(0.7, puff("#d66770", -14, 11)) +
@@ -394,7 +395,7 @@ export function beach() {
       "#f7bf76"
     ) +
     line(
-      "M1142 663Q1200 643 1370 631C1543 615 1529 586 1606 559S1643 511 1710 501M1104 543Q1283 560 1457 539T1679 502",
+      "M1272 654L1366 644M1548 592Q1607 564 1653 542M1669 523L1686 515",
       "#ffe6b7",
       2.7
     ) +
@@ -496,22 +497,35 @@ export function palm() {
         line(`M-1 0Q14 2 ${13 + i * 0.72} -11`, "#211d32", pick(2, 6)),
         9
       );
+    })
+  );
+}
+
+// Split the silhouette at the crown. Each frond retains its attachment
+// to the same point, even when the wind bends the outer leaves.
+export function crown(front: boolean) {
+  const pick = random(37_641);
+  return move(
+    1782,
+    147,
+    repeat(12, (i) => {
+      const sign = i % 2 ? -1 : 1;
+      const facing = -55 + Math.floor(i / 2) * 20 + pick(-7, 7);
+      const dark = ["#283047", "#253844", "#213244", "#232b37"][i % 4] ?? ink;
+      const length = pick(189, 276);
+      const fall = pick(8, 68);
+      if ((i % 3 === 1 || i === 9) !== front) {
+        return "";
+      }
+      return group(
+        `scale(${sign} 1) rotate(${facing})`,
+        frond(length, fall, i + 472, dark, "#525537")
+      );
     }) +
-    move(
-      1782,
-      147,
-      repeat(12, (i) => {
-        const sign = i % 2 ? -1 : 1;
-        const facing = -55 + Math.floor(i / 2) * 20 + pick(-7, 7);
-        const dark = ["#283047", "#253844", "#213244", "#232b37"][i % 4] ?? ink;
-        return group(
-          `scale(${sign} 1) rotate(${facing})`,
-          frond(pick(189, 276), pick(8, 68), i + 472, dark, "#525537")
-        );
-      }) +
-        dot(2, 1, 13, "#423039") +
-        dot(-13, 10, 9, "#574232") +
-        dot(9, 13, 9, "#392532")
-    )
+      (front
+        ? dot(2, 1, 13, "#423039") +
+          dot(-13, 10, 9, "#574232") +
+          dot(9, 13, 9, "#392532")
+        : "")
   );
 }

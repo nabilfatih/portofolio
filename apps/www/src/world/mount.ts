@@ -1,4 +1,4 @@
-import { Effect, Latch, Queue, Random, Stream } from "effect";
+import { Clock, Effect, Latch, Queue, Random, Stream } from "effect";
 import { Mount } from "effect/ui";
 import { Message, Model } from "#www/src/state";
 import { actor } from "./actor.ts";
@@ -110,6 +110,7 @@ function direct(
   root: HTMLElement,
   initial: Model,
   random: Random.Random,
+  clock: Clock.Clock,
   send: Send,
   signal: AbortSignal
 ) {
@@ -117,6 +118,13 @@ function direct(
   const camera = viewfinder(root, stage);
   const preference = matchMedia("(prefers-reduced-motion: reduce)");
   const character = actor(root, random);
+  const seconds = root
+    .querySelector(".dial .second")
+    ?.animate([{ rotate: "0deg" }, { rotate: "360deg" }], {
+      id: "wall-clock",
+      duration: 60_000,
+      iterations: Number.POSITIVE_INFINITY,
+    });
   const notify = utilities(root, send, signal);
   const sound = soundscape(() => {
     if (!signal.aborted) {
@@ -134,11 +142,11 @@ function direct(
   let reduced = preference.matches;
   let typing = 0;
 
-  const sleep = bedMotion(root, (progress) => {
+  const sleep = bedMotion(root, (progress, direction) => {
     cursor = progress;
-    character.rest(progress, state.sleeping);
+    character.rest(progress, direction);
     if (following) {
-      const destination = sleepingCamera(progress, camera.aspect());
+      const destination = sleepingCamera(progress, camera.aspect(), direction);
       // Follow the same instant as the body. A second spring here would
       // lag one frame behind at every step and drift on a busy device.
       const distance = state.sleeping ? 1 - from : from;
@@ -235,7 +243,8 @@ function direct(
           animate(
             node,
             [{ translate: "0" }, { translate: "98% 7%" }, { translate: "0" }],
-            4700
+            4700,
+            "add"
           );
         }
         break;
@@ -272,10 +281,24 @@ function direct(
       sound.note(model.catAwake ? 349 : 247, 0.56);
     }
   }
+  function syncSeconds(active: boolean) {
+    if (seconds) {
+      if (state.climate.live && active && !reduced) {
+        seconds.currentTime = clock.currentTimeMillisUnsafe() % 60_000;
+        seconds.play();
+      } else {
+        seconds.pause();
+        if (!state.climate.live) {
+          seconds.currentTime = 0;
+        }
+      }
+    }
+  }
   function play() {
     reduced = preference.matches || state.paused;
     const active = state.route._tag === "Studio" && !document.hidden;
     root.toggleAttribute("data-still", reduced || !active);
+    syncSeconds(active);
     for (const effect of feedback.values()) {
       if (!active || reduced) {
         effect.pause();
@@ -443,6 +466,7 @@ function direct(
       for (const effect of feedback.values()) {
         effect.cancel();
       }
+      seconds?.cancel();
       camera.close();
       sleep.close();
       air.close();
@@ -461,10 +485,18 @@ export const Explore = Mount.makeStream(
           Queue.offerUnsafe(queue, message);
         };
         const random = yield* Random.Random;
+        const clock = yield* Clock.Clock;
         const studio = yield* Effect.acquireRelease(
           Effect.sync(() => {
             const controller = new AbortController();
-            const scene = direct(node, model, random, send, controller.signal);
+            const scene = direct(
+              node,
+              model,
+              random,
+              clock,
+              send,
+              controller.signal
+            );
             return { scene, controller };
           }),
           (resource) =>

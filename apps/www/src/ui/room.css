@@ -123,6 +123,7 @@
 [data-light="day"] .first-shade {
   background: #2471b717;
 }
+.dial .second,
 [data-light] .first-dial path {
   transform-origin: 50% 50%;
 }
@@ -179,6 +180,11 @@
 .p-pillows {
   transform-origin: center 85%;
 }
+.p-restHand {
+  z-index: 3;
+  opacity: 0;
+  transform-origin: 28% 52%;
+}
 .p-lip {
   z-index: 3;
   opacity: 0;
@@ -189,11 +195,22 @@
   transform-origin: 75% 90%;
 }
 .p-farForearm {
-  transform-origin: center 13.125%;
+  transform-origin: 62.16216% 16.25%;
 }
-.p-farLeg,
-.p-nearLeg {
-  transform-origin: 50% 16%;
+.far-elbow {
+  transform-origin: 40.916667% 58.030303%;
+}
+.far-step {
+  transform-origin: 46.833333% 73.863636%;
+}
+.near-step {
+  transform-origin: 51.833333% 73.863636%;
+}
+.p-farCalf {
+  transform-origin: 65.957447% 14.184397%;
+}
+.p-nearCalf {
+  transform-origin: 51.428571% 14.184397%;
 }
 .hips {
   transform-origin: 49.416667% 73.863636%;
@@ -213,6 +230,10 @@
 .head {
   transition: transform 300ms var(--ease-out);
 }
+.p-portrait {
+  transform-origin: 43.137255% 68.493151%;
+}
+
 .hairline {
   transform-origin: 49.4% 41%;
   transition: transform 430ms var(--ease-out);
@@ -238,7 +259,8 @@
 }
 .p-features {
   background-position: 50% 0;
-  background-size: 700% 500%;
+  background-size: 700% 700%;
+  transform-origin: 49% 42%;
 }
 /* The eyes and mouth change independently of the moving head. Give the
    vector sheet its own paint surface at the current camera scale. */
@@ -246,19 +268,19 @@
   transform: translateZ(0);
 }
 .far-arm {
-  transform-origin: 43.125% 50.758%;
+  transform-origin: 44% 50.60606%;
 }
 .near-arm {
-  transform-origin: 55.5% 51.515%;
+  transform-origin: 53.95833% 50.454545%;
 }
 .elbow {
-  transform-origin: 56.75% 66.667%;
+  transform-origin: 55.583333% 67.272727%;
 }
 .p-farHand {
-  transform-origin: 81.48% 60%;
+  transform-origin: 77.777778% 68.75%;
 }
 .p-nearHand {
-  transform-origin: 65% 51%;
+  transform-origin: 65.034965% 48.951049%;
 }
 .p-catHead,
 .p-catAwake {
@@ -269,13 +291,26 @@
   transition: rotate 420ms var(--ease-drawer);
 }
 .p-ivy {
-  transform-origin: 47% 4%;
+  transform-origin: 57.4% 21.6%;
+}
+.p-trail {
+  transform-origin: 49.07% 20.56%;
+}
+.p-tendrils {
+  transform-origin: 49.72% 25.75%;
 }
 .p-curtain {
   transform-origin: 55% 1%;
 }
-.p-palm {
-  transform-origin: 90% 93%;
+.palm-tree {
+  transform-origin: 92.4% 53.5%;
+}
+.p-fronds,
+.p-fan {
+  transform-origin: 49.310345% 47.964602%;
+}
+.p-skiff {
+  transform-origin: 48.63% 73.47%;
 }
 .p-foliage {
   z-index: 1;
@@ -342,26 +377,26 @@
 }
 .p-islands,
 .p-beach,
-.p-ivy,
-.p-palm {
+:is(.p-ivy, .p-trail, .p-tendrils),
+:is(.p-palm, .p-fronds, .p-fan) {
   transition: filter var(--tint-duration, 660ms) ease;
 }
-[data-season="Autumn"] .p-ivy {
+[data-season="Autumn"] :is(.p-ivy, .p-trail, .p-tendrils) {
   filter: hue-rotate(-59deg) saturate(1.63);
 }
-[data-season="Spring"] .p-ivy {
+[data-season="Spring"] :is(.p-ivy, .p-trail, .p-tendrils) {
   filter: saturate(1.26) brightness(1.27);
 }
-[data-season="Summer"] .p-ivy {
+[data-season="Summer"] :is(.p-ivy, .p-trail, .p-tendrils) {
   filter: hue-rotate(11deg) brightness(1.12);
 }
-[data-season="Winter"] .p-ivy {
+[data-season="Winter"] :is(.p-ivy, .p-trail, .p-tendrils) {
   filter: saturate(0.91);
 }
-[data-season="Winter"] .p-palm {
+[data-season="Winter"] :is(.p-palm, .p-fronds, .p-fan) {
   filter: saturate(0.8);
 }
-[data-season="Autumn"] .p-palm {
+[data-season="Autumn"] :is(.p-palm, .p-fronds, .p-fan) {
   filter: hue-rotate(-34deg);
 }
 [data-weather="Snow"] .p-islands,
@@ -616,8 +651,23 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .p-palm {
-    animation: fronds var(--sway, 6200ms) ease-in-out -1.05s infinite;
+  .palm-tree {
+    animation: fronds calc(1.7 * var(--sway, 6200ms)) ease-in-out -1.05s
+      infinite;
+  }
+  .p-fronds {
+    animation: palm calc(1.16 * var(--sway, 6200ms)) ease-in-out -2.54s infinite;
+  }
+  .p-fan {
+    animation: palm calc(0.81 * var(--sway, 6200ms)) ease-in-out -1.89s infinite
+      reverse;
+  }
+  .p-trail {
+    animation: vine calc(1.25 * var(--sway, 6200ms)) ease-in-out -3.1s infinite;
+  }
+  .p-tendrils {
+    animation: vine calc(0.93 * var(--sway, 6200ms)) ease-in-out -1.6s infinite
+      reverse;
   }
   .p-foliage {
     animation: leaves calc(1.47 * var(--sway, 6200ms)) ease-in-out -2.35s
@@ -639,13 +689,14 @@
     animation: shimmer 4.65s ease-in-out infinite alternate;
   }
   .p-clouds {
-    animation: sky 44s ease-in-out infinite alternate;
+    animation: sky 29s ease-in-out -14s infinite alternate;
   }
   .p-ivy {
     animation: leaves var(--sway, 6200ms) ease-in-out infinite alternate;
   }
   .p-curtain {
-    animation: breeze var(--sway, 6200ms) ease-in-out infinite alternate;
+    animation: breeze calc(1.35 * var(--sway, 6200ms)) ease-in-out -2s infinite
+      alternate;
   }
   .p-tail {
     animation: tail 12.35s ease-in-out -2.3s infinite;
@@ -663,6 +714,15 @@
   .feline {
     animation: nuzzle 12.1s ease-in-out infinite;
   }
+  .actor {
+    transition:
+      translate 1.45s var(--ease-drawer),
+      rotate 1.58s var(--ease-drawer);
+  }
+  [data-rest="true"] .actor,
+  [data-walking] .actor {
+    transition-duration: 280ms;
+  }
   .p-body {
     animation: shirt 4.3s ease-in-out infinite;
   }
@@ -677,10 +737,10 @@
     animation: breath 4.3s ease-in-out -0.21s infinite;
   }
   .p-nearHand {
-    animation: typing 6.4s ease-in-out infinite;
+    animation: typing 7.7s ease-in-out infinite;
   }
   .p-farHand {
-    animation: typing 6.4s -2.3s ease-in-out infinite;
+    animation: typing 5.85s -2.3s ease-in-out infinite;
   }
   [data-typing] .p-nearHand,
   [data-typing] .p-farHand {
@@ -689,7 +749,7 @@
   [data-typing] .p-farHand {
     animation-delay: -0.22s;
   }
-  [data-rest="true"] .p-tucked {
+  .p-tucked {
     animation: asleep 5.54s ease-in-out infinite;
   }
   [data-rest="true"] .head {
@@ -704,6 +764,49 @@
   [data-walking] .sleeves .paint,
   [data-rest="true"] .sleeves .paint {
     animation-play-state: paused;
+  }
+}
+@keyframes palm {
+  0%,
+  100% {
+    transform: none;
+  }
+  21% {
+    transform: rotate(calc(-2.2deg * var(--wind, 1))) skewX(-1.5deg)
+      scale(1, 0.98);
+  }
+  39% {
+    transform: rotate(0.75deg) skewX(0.8deg);
+  }
+  54% {
+    transform: rotate(-0.88deg) scale(1, 1.016);
+  }
+  73% {
+    transform: rotate(calc(-3.2deg * var(--wind, 1))) skewY(-1deg);
+  }
+  90% {
+    transform: rotate(0.53deg);
+  }
+}
+@keyframes vine {
+  0%,
+  100% {
+    rotate: 0.3deg;
+  }
+  19% {
+    rotate: calc(-1.45deg * var(--wind, 1));
+  }
+  35% {
+    rotate: -0.5deg;
+  }
+  49% {
+    rotate: calc(-2.6deg * var(--wind, 1));
+  }
+  67% {
+    rotate: 1.07deg;
+  }
+  86% {
+    rotate: -0.72deg;
   }
 }
 @keyframes fronds {
@@ -740,15 +843,19 @@
 }
 @keyframes breeze {
   24% {
-    rotate: 1.35deg;
-    scale: 1.013 1;
+    transform: skewX(-1.4deg);
+    rotate: 1.52deg;
+    scale: 1.04 0.989;
   }
   54% {
+    transform: skewX(0.65deg);
     rotate: 0.39deg;
+    scale: 1.01 0.999;
   }
   79% {
-    rotate: calc(2.1deg * var(--wind, 1));
-    scale: 1.047 1;
+    transform: skewX(-1.87deg);
+    rotate: calc(2.68deg * var(--wind, 1));
+    scale: 1.056 0.978;
   }
   100% {
     rotate: 0.8deg;
@@ -816,8 +923,11 @@
   }
 }
 @keyframes sky {
+  from {
+    translate: 2.8% 0;
+  }
   to {
-    translate: -5% 0;
+    translate: -6% 1.2%;
   }
 }
 @keyframes purr {
@@ -886,20 +996,20 @@
 }
 @keyframes shirt {
   42% {
-    scale: 1.006 1.013;
-    translate: 0 -2px;
+    scale: 1.011 1.018;
+    translate: 0 -0.66%;
   }
   56% {
-    scale: 1.005 1.011;
-    translate: 0 -1.8px;
+    scale: 1.008 1.015;
+    translate: 0 -0.57%;
   }
 }
 @keyframes breath {
   43% {
-    translate: 0 -2.6px;
+    translate: 0 -3.4px;
   }
   57% {
-    translate: 0 -2.3px;
+    translate: 0 -2.9px;
   }
 }
 @keyframes asleep {
@@ -934,17 +1044,31 @@
 }
 @keyframes typing {
   0%,
-  9%,
-  20%,
-  83%,
-  92%,
+  10%,
+  18%,
+  24%,
+  35%,
+  59%,
+  66%,
+  71%,
+  79%,
   100% {
     transform: rotate(0);
   }
-  5%,
-  14%,
-  88% {
-    transform: rotate(1.75deg);
+  13%,
+  21%,
+  63%,
+  76% {
+    transform: rotate(2.4deg);
+  }
+  28% {
+    transform: rotate(1.7deg) translateX(1.5%);
+  }
+  50% {
+    transform: rotate(0.55deg) translateX(1.1%);
+  }
+  68% {
+    transform: rotate(3deg);
   }
 }
 @keyframes press {

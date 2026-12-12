@@ -40,6 +40,12 @@ function Hands(h: H, minute: number, preview = false) {
         "stroke-width": "3.8",
         transform: `rotate(${minute * 6} 50 50)`,
       }),
+      !preview &&
+        h.path.class("second").attrs({
+          d: "M50 60V9M47 58H53",
+          stroke: "#d84b27",
+          "stroke-width": "1.5",
+        }),
       h.circle.attrs({
         cx: "50",
         cy: "50",
@@ -90,6 +96,7 @@ function Actor(h: H) {
           h.div
             .class("plane", "head")
             .children(
+              Layer(h, "profile"),
               Layer(h, "portrait"),
               Layer(h, "features"),
               h.div
@@ -152,9 +159,10 @@ function Arms(h: H) {
       h.div
         .class("plane", "far-arm")
         .children(
-          Layer(h, "farForearm"),
-          Layer(h, "farSleeve"),
-          Layer(h, "farHand")
+          h.div
+            .class("plane", "far-elbow")
+            .children(Layer(h, "farForearm"), Layer(h, "farHand")),
+          Layer(h, "farSleeve")
         ),
       h.div
         .class("plane", "near-arm")
@@ -220,7 +228,13 @@ export const Stage = (h: H, m: Model) =>
                 Layer(h, "islands"),
                 Layer(h, "beach"),
                 Layer(h, "skiff"),
-                Layer(h, "palm"),
+                h.div
+                  .class("plane", "palm-tree")
+                  .children(
+                    Layer(h, "palm"),
+                    Layer(h, "fronds"),
+                    Layer(h, "fan")
+                  ),
                 h.canvas.class("weather").attrs({
                   style: placement([998, 8, 993, 657]),
                   width: "993",
@@ -237,7 +251,9 @@ export const Stage = (h: H, m: Model) =>
                   Layer(h, "board"),
                   Layer(h, "clock"),
                   Hands(h, m.climate.minute),
-                  Layer(h, "ivy")
+                  Layer(h, "ivy"),
+                  Layer(h, "trail"),
+                  Layer(h, "tendrils")
                 ),
               h.div.class("plane", "rig").children(
                 h.div
@@ -245,7 +261,14 @@ export const Stage = (h: H, m: Model) =>
                   .children(
                     h.div
                       .class("plane", "hips")
-                      .children(Layer(h, "farLeg"), Layer(h, "nearLeg"))
+                      .children(
+                        h.div
+                          .class("plane", "far-step")
+                          .children(Layer(h, "farCalf"), Layer(h, "farLeg")),
+                        h.div
+                          .class("plane", "near-step")
+                          .children(Layer(h, "nearCalf"), Layer(h, "nearLeg"))
+                      )
                   ),
                 Layer(h, "bed"),
                 Layer(h, "pillows"),
@@ -253,6 +276,7 @@ export const Stage = (h: H, m: Model) =>
                 Layer(h, "seat"),
                 Actor(h),
                 Layer(h, "lip"),
+                Layer(h, "restHand"),
                 Layer(h, "tucked"),
                 Layer(h, "duvet"),
                 Layer(h, "lamp"),

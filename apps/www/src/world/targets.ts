@@ -66,7 +66,7 @@ export const targets = (model: Model): readonly Target[] => [
     id: "head",
     label: "Change expression",
     message: Message.ChangedExpression(),
-    box: [831, 231, 253, 260],
+    box: [848, 264, 228, 238],
   },
   {
     id: "clock",

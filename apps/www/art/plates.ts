@@ -7,14 +7,23 @@ import {
   nearHand,
   nearSleeve,
 } from "./arms.ts";
-import { bed, cushion, duvet, pillowLip, pillows, tuckedCover } from "./bed.ts";
+import {
+  bed,
+  cushion,
+  duvet,
+  pillowLip,
+  pillows,
+  restingHand,
+  tuckedCover,
+} from "./bed.ts";
 import { board, clockBase } from "./board.ts";
-import { bookcase, favourites, greenery } from "./books.ts";
+import { bookcase, favourites, greenery, tendrils, trail } from "./books.ts";
 import { cat, catHead, leftEar, rightEar, tail } from "./cat.ts";
 import { chair, headphones, torso } from "./clothes.ts";
 import {
   beach,
   clouds,
+  crown,
   evening,
   glints,
   islands,
@@ -28,10 +37,17 @@ import { boom, display, laptop, microphone } from "./equipment.ts";
 import { bulbGlow, foreground, leftLeaves, shadeLamp } from "./garden.ts";
 import { move } from "./ink.ts";
 import { night, sunbeam } from "./light.ts";
-import { faceBase, features, fringe, strands, tuft } from "./portrait.ts";
+import {
+  faceBase,
+  features,
+  fringe,
+  profile,
+  strands,
+  tuft,
+} from "./portrait.ts";
 import { curtain, room } from "./room.ts";
 import { coffee, envelope, notes } from "./stationery.ts";
-import { farLeg, nearLeg, shirtHem } from "./travel.ts";
+import { farCalf, farLeg, nearCalf, nearLeg, shirtHem } from "./travel.ts";
 
 // In paint order. Each plate has its own local definitions and can be
 // rasterised alone. The interactive rig keeps the same stacking order.
@@ -46,6 +62,8 @@ export const plates = {
   beach,
   skiff,
   palm,
+  fronds: () => crown(false),
+  fan: () => crown(true),
   room,
   curtain,
   bookcase,
@@ -55,21 +73,27 @@ export const plates = {
   lamp: () => move(1140, 108, shadeLamp(), 0, 0.85),
   bulb: () => move(1140, 108, bulbGlow(), 0, 0.85),
   ivy: greenery,
+  trail,
+  tendrils,
   bed,
   pillows,
   cushion,
   seat: chair,
+  farCalf,
   farLeg,
+  nearCalf,
   nearLeg,
   jacket: shirtHem,
   body: torso,
   cans: headphones,
+  profile,
   portrait: faceBase,
   features: () => features(),
   tuft,
   hair: fringe,
   strands,
   lip: pillowLip,
+  restHand: restingHand,
   tucked: tuckedCover,
   duvet,
   table: desktop,
@@ -101,11 +125,14 @@ export const plates = {
 
 export const hidden = new Set<Plate>([
   "night",
+  "farCalf",
   "farLeg",
+  "nearCalf",
   "nearLeg",
   "jacket",
   "catAwake",
   "cushion",
   "lip",
+  "restHand",
   "tucked",
 ]);

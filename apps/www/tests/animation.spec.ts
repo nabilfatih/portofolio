@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import type { Plate } from "../src/world/layout.ts";
 import { shapes } from "../src/world/layout.ts";
 import { clearDesk, fromBedMs, toBedMs } from "../src/world/pose.ts";
 
@@ -19,6 +20,49 @@ test.afterEach(async ({ page }) => {
   expect(await page.pageErrors()).toEqual([]);
 });
 
+// Markers inherit every live ancestor transformation. Probe the actual ink,
+// not the transparent corners of a rotated rectangular drawing.
+function trackInk(
+  page: Page,
+  reference: "table" | "bed",
+  probes: ReadonlyArray<readonly [Plate, number, number]>
+) {
+  return page.evaluate(
+    ({ anchor, points }) => {
+      const drawing = (name: string) => {
+        const part = document.querySelector(`.p-${name}`);
+        if (!part) {
+          throw new Error(`Missing drawing: ${name}`);
+        }
+        return part;
+      };
+      const bounds = drawing(anchor.name).getBoundingClientRect();
+      const scale = bounds.width / anchor.box[2];
+      const markers = points.map(({ name, box: [left, top, w, h], u, v }) => {
+        const marker = document.createElement("i");
+        marker.style.cssText = `position:absolute;left:${(100 * (u - left)) / w}%;top:${(100 * (v - top)) / h}%;width:0;height:0`;
+        drawing(name).append(marker);
+        return marker;
+      });
+      const positions = markers.map((marker) => {
+        const point = marker.getBoundingClientRect();
+        return {
+          x: (point.left - bounds.left) / scale + anchor.box[0],
+          y: (point.top - bounds.top) / scale + anchor.box[1],
+        };
+      });
+      for (const marker of markers) {
+        marker.remove();
+      }
+      return positions;
+    },
+    {
+      anchor: { name: reference, box: shapes[reference] },
+      points: probes.map(([name, u, v]) => ({ name, box: shapes[name], u, v })),
+    }
+  );
+}
+
 test("clears the rear edge of the desk before the wrists pass behind it", async ({
   page,
 }) => {
@@ -27,62 +71,25 @@ test("clears the rear edge of the desk before the wrists pass behind it", async 
   await page.clock.runFor(Math.round(clearDesk * toBedMs) - 11);
   const arms = page.locator(".sleeves");
   await expect(arms).toHaveCSS("z-index", "6");
-  // Probe the ink contour at the fingertips, palms and elbow. The
-  // transparent corners of a rotated texture extend past the actual hand.
-  // Markers inherit every live ancestor transformation, including camera zoom.
-  const clearance = () =>
-    page.evaluate(
-      (boxes) => {
-        const table = document
-          .querySelector(".p-table")
-          ?.getBoundingClientRect();
-        if (!table) {
-          throw new Error("Missing desk");
-        }
-        const scale = table.width / boxes.table[2];
-        const gap = (
-          name: "farHand" | "nearHand" | "forearm",
-          u: number,
-          v: number
-        ) => {
-          const part = document.querySelector(`.p-${name}`);
-          if (!part) {
-            throw new Error("Missing arm segment");
-          }
-          const [left, top, w, h] = boxes[name];
-          const marker = document.createElement("i");
-          marker.style.cssText = `position:absolute;left:${(100 * (u - left)) / w}%;top:${(100 * (v - top)) / h}%;width:0;height:0`;
-          part.append(marker);
-          const point = marker.getBoundingClientRect();
-          marker.remove();
-          const x = (point.left - table.left) / scale + boxes.table[0];
-          const y = (point.top - table.top) / scale + boxes.table[1];
-          // The desk's rear edge runs from (-268,605) to (1426,733).
-          return 605 + (128 * (x + 268)) / 1694 - y;
-        };
-        return [
-          gap("farHand", 580, 736),
-          gap("farHand", 598, 750),
-          gap("farHand", 617, 754),
-          gap("farHand", 641, 755),
-          gap("farHand", 668, 758),
-          gap("farHand", 702, 751),
-          gap("nearHand", 733, 791),
-          gap("nearHand", 751, 809),
-          gap("nearHand", 769, 827),
-          gap("nearHand", 836, 830),
-          gap("nearHand", 921, 815),
-          gap("forearm", 1095, 826),
-          gap("forearm", 1144, 817),
-        ];
-      },
-      {
-        table: shapes.table,
-        farHand: shapes.farHand,
-        nearHand: shapes.nearHand,
-        forearm: shapes.forearm,
-      }
-    );
+  const clearance = async () => {
+    const points = await trackInk(page, "table", [
+      ["farHand", 595, 744],
+      ["farHand", 609, 756],
+      ["farHand", 625, 759],
+      ["farHand", 644, 760],
+      ["farHand", 666, 762],
+      ["farHand", 694, 756],
+      ["nearHand", 767, 793],
+      ["nearHand", 782, 807],
+      ["nearHand", 796, 822],
+      ["nearHand", 850, 824],
+      ["nearHand", 918, 812],
+      ["forearm", 1051, 812],
+      ["forearm", 1108, 804],
+    ]);
+    // The rear edge runs from (-268,605) to (1426,733).
+    return points.map(({ x, y }) => 605 + (128 * (x + 268)) / 1694 - y);
+  };
   const first = await clearance();
   await page.clock.runFor(32);
   await expect(arms).toHaveCSS("z-index", "2");
@@ -96,6 +103,43 @@ test("clears the rear edge of the desk before the wrists pass behind it", async 
   await page.clock.runFor(32);
   await expect(arms).toHaveCSS("z-index", "6");
   expect(Math.min(...third, ...(await clearance()))).toBeGreaterThan(0);
+});
+
+test("draws both heels behind the knees before lifting them onto the bed", async ({
+  page,
+}) => {
+  await enter(page);
+  const feet = () =>
+    trackInk(page, "bed", [
+      ["farCalf", 735, 1420],
+      ["farCalf", 853, 1420],
+      ["nearCalf", 938, 1418],
+      ["nearCalf", 1056, 1418],
+    ]);
+  const seated = async () => {
+    const points = await feet();
+    expect(Math.max(...points.map(({ y }) => y))).toBeGreaterThan(835);
+    expect(Math.min(...points.map(({ x }) => x))).toBeGreaterThan(1290);
+  };
+  const tucked = async () => {
+    for (const { x, y } of await feet()) {
+      expect(x).toBeGreaterThan(1270);
+      expect(y).toBeGreaterThan(638);
+      expect(y).toBeLessThan(830);
+    }
+  };
+  await activate(page, ".hit-bed");
+  await page.clock.runFor(Math.round(toBedMs * 0.75));
+  await seated();
+  await page.clock.runFor(Math.round(toBedMs * 0.083));
+  await tucked();
+  await page.clock.runFor(Math.round(toBedMs * 0.19));
+  await tucked();
+  await activate(page, ".wake");
+  await page.clock.runFor(Math.round(fromBedMs * 0.167));
+  await tucked();
+  await page.clock.runFor(Math.round(fromBedMs * 0.083));
+  await seated();
 });
 
 test("pauses the walk and the camera together without skipping to the pillow", async ({
@@ -364,4 +408,127 @@ test("handles a second route while a previous panel is sliding away", async ({
   await visit("story");
   await expect(page.locator(".reading")).toHaveCount(0);
   await expect(room(page)).not.toHaveAttribute("inert", "");
+});
+
+test("moves the coast and clock unprompted and freezes both with the scene", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(room(page)).toBeAttached();
+  const read = () =>
+    page.evaluate(() => {
+      const ocean = document.querySelector<HTMLCanvasElement>("canvas.ripples");
+      const hand = document.querySelector(".dial .second");
+      const boat = document.querySelector<HTMLElement>(".p-skiff");
+      const leaves = document.querySelector(".p-fan");
+      if (!(ocean && hand && boat && leaves)) {
+        throw new Error("Missing coast or clock");
+      }
+      const pixels = ocean
+        .getContext("2d")
+        ?.getImageData(0, 0, ocean.width, ocean.height).data;
+      let light = 0;
+      for (let i = 3; pixels && i < pixels.length; i += 68) {
+        light += pixels[i] ?? 0;
+      }
+      return {
+        light,
+        boat: boat.style.translate,
+        hand: getComputedStyle(hand).rotate,
+        leaves: getComputedStyle(leaves).transform,
+      };
+    });
+  const start = await read();
+  await expect
+    .poll(async () => {
+      const next = await read();
+      return (
+        next.boat !== start.boat &&
+        next.light !== start.light &&
+        next.hand !== start.hand &&
+        next.leaves !== start.leaves
+      );
+    })
+    .toBe(true);
+  await activate(page, '[aria-label="Pause motion"]');
+  await expect(page.locator("main")).toHaveAttribute("data-still", "");
+  await page.evaluate(async () => {
+    await Promise.all(document.getAnimations().map((motion) => motion.ready));
+  });
+  const stopped = await read();
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const pausedAt = performance.now();
+        const update = (now: number) => {
+          if (now - pausedAt > 240) {
+            resolve();
+          } else {
+            requestAnimationFrame(update);
+          }
+        };
+        requestAnimationFrame(update);
+      })
+  );
+  expect(await read()).toEqual(stopped);
+});
+
+test("reverses a half-complete turn without teleporting the camera or the wrists", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await enter(page);
+  await activate(page, ".hit-bed");
+  await page.clock.runFor(Math.round(toBedMs * 0.467));
+  const places = () =>
+    page.evaluate(() =>
+      [".p-portrait", ".p-nearHand", ".p-farHand", ".p-clock"].map(
+        (selector) => {
+          const item = document.querySelector(selector);
+          if (!item) {
+            throw new Error("Missing room landmark");
+          }
+          const box = item.getBoundingClientRect();
+          return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        }
+      )
+    );
+  // CSS breathing keeps running on the compositor while the test clock
+  // holds rAF. Verify the rig itself at the instant of interruption.
+  const transforms = () =>
+    page
+      .locator(
+        ".lens,.actor,.neck,.sleeves,.near-arm,.far-arm,.elbow,.far-elbow,.p-nearHand,.p-farHand"
+      )
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("style")));
+  const first = await places();
+  const prior = await transforms();
+  await activate(page, ".wake");
+  expect(await transforms()).toEqual(prior);
+  await page.clock.runFor(16);
+  const next = await places();
+  for (const [index, point] of first.entries()) {
+    const current = next[index];
+    if (!current) {
+      throw new Error("Missing marker after reversal");
+    }
+    expect(Math.hypot(current.x - point.x, current.y - point.y)).toBeLessThan(
+      20
+    );
+  }
+  await page.clock.runFor(465);
+  await activate(page, ".hit-bed");
+  await page.clock.runFor(toBedMs);
+  await expect(page.locator(".p-restHand")).toHaveCSS("opacity", "1");
+  await expect(page.locator(".p-features")).toHaveCSS(
+    "background-position-y",
+    "100%"
+  );
+  await expect(page.locator(".p-features")).toBeInViewport();
+  await expect(page.locator(".p-tucked")).toHaveCSS("opacity", "1");
+  await activate(page, ".wake");
+  await page.clock.runFor(fromBedMs + 100);
+  await expect(page.locator(".p-restHand")).toHaveCSS("opacity", "0");
+  await expect(page.locator(".p-tucked")).toHaveCSS("opacity", "0");
+  await expect(page.locator(".p-features")).toBeInViewport();
 });

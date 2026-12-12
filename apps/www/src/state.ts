@@ -15,6 +15,13 @@ export const expressions = Schema.Literals([
   "Wonder",
   "Focus",
 ]);
+// The final rows are driven by eyelids and rest, not by a visitor click.
+export const faceRows = [
+  ...expressions.literals,
+  "Blink",
+  "Drowsy",
+  "Asleep",
+] as const;
 export const actions = Schema.Literals([
   "keys",
   "cup",

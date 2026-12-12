@@ -5,7 +5,7 @@ export type Point = readonly [x: number, y: number];
 
 export const lens = { focal: 1650, height: 1.06, x: 960, horizon: 420 };
 export const deskHeight = 0.74;
-export const eyes: Point3 = [-0.022, 1.12, 2.18];
+export const eyes: Point3 = [-0.022, 1.091, 2.18];
 
 export function project([x, height, distance]: Point3): Point {
   const scale = lens.focal / distance;

@@ -1,12 +1,13 @@
 import type { Random } from "effect";
 import type { Model } from "#www/src/state";
-import { expressions } from "#www/src/state";
+import { expressions, faceRows } from "#www/src/state";
 import { find, paint } from "./elements.ts";
 import { clamp, smooth } from "./weather.ts";
 
 export function actor(root: HTMLElement, random: Random.Random) {
   const eyes = paint(root, "features");
   const head = find(root, ".head");
+  const torso = find(root, ".actor");
   const hair = find(root, ".hairline");
   const catFace = find(root, ".feline");
   const sleepy = paint(root, "catHead");
@@ -15,7 +16,8 @@ export function actor(root: HTMLElement, random: Random.Random) {
   let gaze = 0;
   let pitch = 0;
   let pose: Model["expression"] = "Smile";
-  let blink = false;
+  let blink = 0;
+  let drowsy = false;
   let sleeping = false;
   let still = false;
   let walking = false;
@@ -26,7 +28,7 @@ export function actor(root: HTMLElement, random: Random.Random) {
   let eyeTimer = 0;
   let lastPointer = 0;
 
-  function direction() {
+  function eyeLine() {
     if (walking) {
       return {
         row: 0,
@@ -46,39 +48,63 @@ export function actor(root: HTMLElement, random: Random.Random) {
     };
   }
   function draw() {
-    const target = direction();
-    const row = sleeping || blink ? 4 : target.row;
-    eyes.style.backgroundPosition = `${(target.column * 100) / 6}% ${row * 25}%`;
+    const target = eyeLine();
+    let { row } = target;
+    if (sleeping) {
+      row = faceRows.indexOf("Asleep");
+    } else if (drowsy || blink === 1) {
+      row = faceRows.indexOf("Drowsy");
+    } else if (blink === 2) {
+      row = faceRows.indexOf("Blink");
+    }
+    eyes.style.backgroundPosition = `${(target.column * 100) / 6}% ${(row * 100) / (faceRows.length - 1)}%`;
     const lean = still || sleeping ? 0 : target.lean;
     const nod = still || sleeping ? 0 : target.nod;
     head.style.transform = `translate3d(${lean / 9}%,${nod / 6.5}%,0) rotate(${lean}deg)`;
     hair.style.transform = `translate(${lean * 0.064}%,${nod * 0.18}%) rotate(${lean * -0.32}deg)`;
   }
+  // Keep the palms planted. A glance at the screen carries only a small
+  // amount of the shoulder line, with a much longer settle than the eyes.
+  function shift(weight: number) {
+    torso.style.translate = `${weight * 0.26}% ${weight * -0.22}%`;
+    torso.style.rotate = `${weight * 1.15}deg`;
+  }
+
   function reopen() {
-    blink = false;
+    blink = 0;
     if (performance.now() - lastPointer > 3900 && !walking && !sleeping) {
       const choice = random.nextDoubleUnsafe();
       if (choice < 0.53) {
         gaze = -0.84;
-        pitch = 1.8;
+        pitch = 1.8 + random.nextDoubleUnsafe();
       } else {
         gaze = choice > 0.78 ? 0.76 : 0;
-        pitch = 0;
+        pitch = -0.9 + random.nextDoubleUnsafe() * 1.8;
       }
+    }
+    if (!(walking || sleeping)) {
+      shift(gaze * 0.73 + random.nextDoubleUnsafe() * 0.68 - 0.34);
     }
     draw();
     nextBlink();
+  }
+  function halfOpen() {
+    blink = 1;
+    draw();
+    eyeTimer = window.setTimeout(reopen, 48);
+  }
+  function shut() {
+    blink = 2;
+    draw();
+    eyeTimer = window.setTimeout(halfOpen, 52 + random.nextDoubleUnsafe() * 38);
   }
   function nextBlink() {
     // Look away briefly between tasks. A moving pointer always takes priority.
     eyeTimer = window.setTimeout(
       () => {
-        blink = true;
+        blink = 1;
         draw();
-        eyeTimer = window.setTimeout(
-          reopen,
-          94 + random.nextDoubleUnsafe() * 43
-        );
+        eyeTimer = window.setTimeout(shut, 38);
       },
       2490 + random.nextDoubleUnsafe() * 2780
     );
@@ -93,7 +119,8 @@ export function actor(root: HTMLElement, random: Random.Random) {
       return;
     }
     clearTimeout(eyeTimer);
-    blink = false;
+    shift(0);
+    blink = 0;
     gaze = 0;
     pitch = 0;
     draw();
@@ -102,7 +129,7 @@ export function actor(root: HTMLElement, random: Random.Random) {
     pose = m.expression;
     still = reduced;
     if (still) {
-      blink = false;
+      blink = 0;
       gaze = 0;
       pitch = 0;
       focus = false;
@@ -128,13 +155,20 @@ export function actor(root: HTMLElement, random: Random.Random) {
       pitch = clamp(y, -1, 1);
       draw();
     },
-    rest: (t: number, goingToBed: boolean) => {
-      const closed = t > (goingToBed ? 0.864 : 0.91);
+    rest: (t: number, direction: number) => {
+      const closed = t > 0.928 - 0.031 * direction;
       const turn =
-        smooth((t - 0.032) / 0.07) * (1 - smooth((t - 0.61) / 0.203));
-      const glance = Math.round((goingToBed ? 3 : -3) * turn);
-      const moving = t > 0.035 && t < 0.86;
-      if (sleeping !== closed || walking !== moving || strideGaze !== glance) {
+        smooth((t - 0.029) / 0.11) * (1 - smooth((t - 0.555) / 0.168));
+      const glance = Math.round(3 * direction * turn);
+      const moving = t > 0.02 && !closed;
+      const lowering = !closed && t > 0.874 - 0.011 * direction;
+      if (
+        sleeping !== closed ||
+        drowsy !== lowering ||
+        walking !== moving ||
+        strideGaze !== glance
+      ) {
+        drowsy = lowering;
         sleeping = closed;
         walking = moving;
         strideGaze = glance;

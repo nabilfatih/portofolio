@@ -100,15 +100,37 @@ describe("camera bounds", () => {
 });
 
 describe("nap and return", () => {
-  it("keeps the head below the lamp while walking", () => {
-    for (let frame = 0; frame <= 320; frame += 1) {
-      const { x, y, size } = poseAt(frame / 320);
-      const horizontal = Math.abs(x - 1140);
-      if (horizontal < 25 + 143 * size) {
-        expect(y - 164 * size).toBeGreaterThan(183);
-      }
+  it("plants alternating legs and pushes from the pillow on the return", () => {
+    const first = poseAt(0.222 + 0.395 * 0.25);
+    const second = poseAt(0.222 + 0.395 * 0.5);
+    expect(first.farKnee).toBeGreaterThan(20);
+    expect(first.nearKnee).toBe(0);
+    expect(second.nearKnee).toBeGreaterThan(20);
+    expect(second.farKnee).toBe(0);
+    // Head and chest rise sooner on waking. The two paths meet at both
+    // endpoints, including after any number of changes of direction.
+    expect(poseAt(0.88, -1).y).toBeLessThan(poseAt(0.88, 1).y - 18);
+    for (const endpoint of [0, 1]) {
+      const wake = poseAt(endpoint, -1);
+      const sleep = poseAt(endpoint, 1);
+      expect(wake.x).toBeCloseTo(sleep.x, 6);
+      expect(wake.y).toBeCloseTo(sleep.y, 6);
+      expect(wake.tilt).toBeCloseTo(sleep.tilt, 6);
     }
   });
+
+  it.each([-1, 0, 1])(
+    "keeps the head below the lamp with direction %i",
+    (direction) => {
+      for (let frame = 0; frame <= 320; frame += 1) {
+        const { x, y, size } = poseAt(frame / 320, direction);
+        const horizontal = Math.abs(x - 1140);
+        if (horizontal < 25 + 143 * size) {
+          expect(y - 164 * size).toBeGreaterThan(183);
+        }
+      }
+    }
+  );
   it("turns the feet onto the mattress without crossing the footboard", () => {
     // The leg pivots are 435 units below the face. Both soles are 565
     // units farther along the legs, foreshortened as the knees lift.
@@ -156,8 +178,9 @@ describe("nap and return", () => {
       let closest = Number.POSITIVE_INFINITY;
       for (let index = 0; index <= 640; index += 1) {
         const t = 1 - Math.abs(320 - index) / 320;
-        const pose = poseAt(t);
-        const c = contain(sleepingCamera(t, ratio), w, h, base);
+        const direction = index < 320 ? 1 : -1;
+        const pose = poseAt(t, direction);
+        const c = contain(sleepingCamera(t, ratio, direction), w, h, base);
         const scale = c.zoom * base;
         const right =
           w / 2 - (Math.abs(c.x - pose.x) + pose.size * 139) * scale;

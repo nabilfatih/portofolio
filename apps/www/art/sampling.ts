@@ -4,6 +4,7 @@ import type { Bounds, Plate } from "#www/src/world/layout";
 // and the expression sheet need several samples per world unit at 3.8x.
 // The larger air and lighting layers carry little high-frequency detail.
 const samples: Partial<Record<Plate, number>> = {
+  profile: 2,
   portrait: 3,
   features: 3,
   hair: 2.5,

@@ -99,10 +99,12 @@ test("keeps the vector scene usable without a canvas context", async ({
     ""
   );
   await page.locator(".hit-head").click();
-  await expect(page.locator(".p-features")).toHaveCSS(
-    "background-position-y",
-    "25%"
-  );
+  const position = await page
+    .locator(".p-features")
+    .evaluate((feature) =>
+      Number.parseFloat(getComputedStyle(feature).backgroundPositionY)
+    );
+  expect(position).toBeCloseTo(100 / 6, 2);
 });
 
 test("recovers a sharp close-up after a slow pan without a new gesture", async ({

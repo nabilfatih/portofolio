@@ -173,6 +173,7 @@
 .print-mount {
   position: relative;
   display: grid;
+  grid-area: 1 / 1;
   place-items: center;
   align-content: center;
   height: 100%;
@@ -221,11 +222,14 @@
   font-size: 14px;
   color: var(--muted);
 }
-.project-copy h2 {
+.project-copy .tagline {
   margin: 24px 0 10px;
   font-size: 22px;
+  font-weight: 650;
+  line-height: 1.16;
+  letter-spacing: -0.035em;
 }
-.project-copy :where(p:not(.category)) {
+.project-copy .craft {
   font-size: 16px;
   color: var(--coffee);
 }
@@ -237,6 +241,7 @@
   gap: 12px;
   align-items: center;
   justify-content: space-between;
+  order: -1;
   width: 100%;
   font-size: 14px;
 }
@@ -257,13 +262,14 @@
   box-shadow:
     inset 0 0 0 3px #522c25,
     inset 0 7px 21px #3a17256b;
+  isolation: isolate;
 }
 .string {
   position: absolute;
-  inset: 8% 7% 6%;
-  z-index: 0;
-  width: 86%;
-  height: 86%;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
   overflow: visible;
   pointer-events: none;
   filter: drop-shadow(1px 2px 1px #431d2499);
@@ -278,6 +284,7 @@
     0 2px 3px #42202391,
     0 6px 11px #301c2533;
   transform: rotate(-4deg);
+  transform-origin: 50% 3%;
   transition:
     transform 220ms var(--ease-out),
     scale 120ms var(--ease-out);
@@ -313,12 +320,12 @@
 .photo[aria-pressed="true"] {
   z-index: 3;
   outline: 3px solid #fff3a7;
-  transform: rotate(-2deg) scale(1.09);
+  transform: rotate(-2deg) scale(1.045);
 }
 .pin {
   position: absolute;
-  top: -2%;
-  left: 44%;
+  top: 3%;
+  left: 50%;
   z-index: 3;
   width: 12%;
   aspect-ratio: 1;
@@ -331,6 +338,7 @@
   );
   border-radius: 50%;
   box-shadow: -1px 3px 4px #3e1a227d;
+  translate: -50% -50%;
 }
 .story-note {
   display: flex;
@@ -675,7 +683,8 @@
     gap: 5px;
     justify-self: center;
     width: 157px;
-    padding: 18px 12px;
+    height: 221px;
+    padding: 14px 12px;
   }
   .volume p,
   .volume span {
@@ -686,6 +695,8 @@
   }
   .volume img {
     width: 85px;
+    min-height: 0;
+    object-fit: contain;
   }
   .shelf button:not(.tool) {
     gap: 4px 5px;
@@ -761,11 +772,11 @@
     margin-top: 5px;
     font-size: clamp(26px, 7.65vw, 34px);
   }
-  .project-copy h2 {
+  .project-copy .tagline {
     margin-top: 18px;
     font-size: 20px;
   }
-  .project-copy p:not(.category) {
+  .project-copy .craft {
     font-size: 15px;
   }
   .project-copy .go {
@@ -785,20 +796,106 @@
     padding: 20px 16px;
   }
 }
+@media (max-width: 319px) {
+  .story-note {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px;
+    padding: 14px;
+  }
+  .page-Story h1 {
+    font-size: 22px;
+  }
+  .story .pager {
+    gap: 5px;
+  }
+  .page .chapter h2 {
+    font-size: 21px;
+    overflow-wrap: anywhere;
+  }
+}
 @media (max-height: 520px) {
   .reading {
-    padding-top: 75px;
+    padding-top: 63px;
+    padding-bottom: var(--bottom);
   }
-  .cork {
-    height: 280px;
+  .page-Story .close-page {
+    top: 8px;
+    right: 8px;
+    width: 31px;
+    height: 31px;
   }
+}
+@media (max-height: 520px) and (min-width: 550px) {
   .story {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    width: auto;
+    grid-template-columns: min(45%, 87dvh) minmax(0, 1fr);
+    width: min(805px, calc(100vw - 2 * var(--edge)));
+  }
+  .story .cork {
+    gap: 7px 10px;
+    height: auto;
+    min-height: 236px;
+    padding: 14px 9%;
+    border-width: 7px;
+  }
+  .story .photo {
+    align-self: center;
+    justify-self: center;
+    width: 94%;
+    max-height: 102px;
+    aspect-ratio: 1.18;
+    padding: 4px 5px 1px;
+  }
+  .story .photo img {
+    width: 100%;
+    height: calc(100% - 17px);
+    object-fit: cover;
+  }
+  .story .photo span {
+    font-size: clamp(10px, 1.4vw, 12px);
+    line-height: 17px;
   }
   .story-note {
-    display: flex;
-    align-items: flex-start;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    align-items: center;
+    padding: 10px 15px 13px;
+  }
+  .story-note h1 {
+    font-size: clamp(19px, 3.2vw, 26px);
+  }
+  .story .chapter {
+    grid-row: 2;
+    grid-column: span 2;
+    align-self: start;
+    margin: 0;
+  }
+  .chapter .year {
+    font-size: 14px;
+  }
+  .story .chapter h2 {
+    margin: 2px 0 4px;
+    font-size: 22px;
+  }
+  .story .chapter p {
+    font-size: 14px;
+    line-height: 1.36;
+  }
+  .chapter .location {
+    margin: 4px 0 10px;
+  }
+  .story .pager {
+    gap: 6px;
+    padding: 0;
+    margin: 0 32px 0 0;
+  }
+  .story .pager .tool {
+    width: 32px;
+    height: 32px;
+  }
+  .story .case-link {
+    min-height: 32px;
+    margin-top: 4px;
   }
 }

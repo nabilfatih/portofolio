@@ -27,8 +27,11 @@ export function Resume(h: Html.H<Message>) {
       .class("profiles")
       .children(
         h.a.attr("href", `mailto:${identity.email}`).children(identity.email),
+        " ",
         h.a.attr("href", Routes.Studio.href()).children("nabilfatih.com"),
+        " ",
         h.a.attr("href", identity.github).children("github.com/nabilfatih"),
+        " ",
         h.a
           .attr("href", identity.linkedin)
           .children("linkedin.com/in/nabilfatih")

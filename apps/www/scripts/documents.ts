@@ -45,11 +45,13 @@ function chapter(title: string, details: readonly string[]) {
 
 function profile() {
   return [
+    `${identity.title} · ${identity.city}`,
+    `[${identity.email}](mailto:${identity.email}) [nabilfatih.com](${origin}/) [github.com/nabilfatih](${identity.github}) [linkedin.com/in/nabilfatih](${identity.linkedin})`,
     chapter(
       "Experience",
       experience.map(
         (job) =>
-          `**${job.title}** · ${job.period} · ${job.place}\n\n${job.caption}. ${job.contribution}`
+          `**${job.title}** · ${job.period}\n\n${job.caption} · ${job.place}\n\n${job.contribution}`
       )
     ),
     chapter(
@@ -60,7 +62,6 @@ function profile() {
       )
     ),
     chapter("Mathematics", [milestones[0].detail]),
-    links,
   ].join("\n\n");
 }
 
@@ -138,7 +139,7 @@ export const sections: readonly PageText[] = [
 
 const catalogue = [...sections, ...portfolio];
 const entry = (page: PageText) =>
-  `# ${page.title}\n\n> [Portfolio index](/llms.txt) · [Web page](${origin}${page.path})\n\n${page.summary}\n\n${page.body}`;
+  `# ${page.title}\n\n> [Index](${origin}/llms.txt) · [Web page](${origin}${page.path})\n\n${page.summary}\n\n${page.body}`;
 
 function headers() {
   const directive =

@@ -1,6 +1,6 @@
 import { Html } from "effect/ui/html";
 import { books } from "#www/src/content/books";
-import { privacy } from "#www/src/content/copy";
+import { descriptions, privacy } from "#www/src/content/copy";
 import { identity, milestones } from "#www/src/content/story";
 import { ProjectId, projectPath, projects } from "#www/src/content/work";
 import { art } from "#www/src/images";
@@ -10,6 +10,7 @@ import type { Model } from "#www/src/state";
 import { Message } from "#www/src/state";
 import { Icon } from "./icons.ts";
 import { Resume } from "./resume.ts";
+import { BoardThread } from "./thread.ts";
 
 export const PanelRef = Html.ref("Reading", "div");
 type H = Html.H<Message>;
@@ -23,6 +24,7 @@ const Back = (h: H) =>
 function Work(h: H) {
   return h.article.class("projects").children(
     h.h1("Selected work"),
+    h.p.class("sr").children(descriptions.Work.description),
     h.div.class("projects-list").children(
       ProjectId.literals.map((id) => {
         const project = projects[id];
@@ -32,7 +34,7 @@ function Work(h: H) {
           .attr("href", projectPath(id))
           .children(
             h.img.attrs({
-              src: art(`work-${id}.webp`),
+              src: art(`print-${id}.webp`),
               alt: "",
               width: "400",
               height: "245",
@@ -54,15 +56,11 @@ function Project(h: H, id: ProjectId) {
     .key(id)
     .class("project-detail", "page-turn")
     .children(
-      h.div.class("print-mount").children(
-        h.img.class("hero-print").attrs({
-          src: art(`work-${id}.webp`),
-          alt: "",
-          width: "800",
-          height: "490",
-        })
-      ),
       h.div.class("project-copy").children(
+        h.h1(project.name),
+        h.p.class("category").children(project.medium),
+        h.p.class("tagline").children(project.line),
+        h.p.class("craft").children(project.craft),
         h.div.class("project-switch").children(
           Back(h),
           h.a
@@ -70,14 +68,21 @@ function Project(h: H, id: ProjectId) {
             .attr("href", projectPath(next))
             .children("Next project", Icon(h, "next", 16))
         ),
-        h.h1(project.name),
-        h.p.class("category").children(project.medium),
-        h.h2(project.line),
-        h.p(project.craft),
         h.a
           .class("go")
           .attr("href", project.href)
           .children(project.action, Icon(h, "outside", 18))
+      ),
+      h.div.class("print-mount").children(
+        h.img.class("hero-print").attrs({
+          src: art(`work-${id}.webp`),
+          srcset: `${art(`print-${id}.webp`)} 400w, ${art(`work-${id}.webp`)} 960w`,
+          sizes: "(max-width: 520px) 57vw, (max-width: 800px) 72vw, 460px",
+          fetchpriority: "high",
+          alt: "",
+          width: "800",
+          height: "490",
+        })
       )
     );
 }
@@ -129,44 +134,52 @@ function Chapter(h: H, moment: (typeof milestones)[number], selected: boolean) {
 
 function Story(h: H, index: number) {
   return h.article.class("story").children(
-    h.div.class("cork").children(
-      h.svg
-        .class("string")
-        .attrs({
-          viewBox: "0 0 300 300",
-          preserveAspectRatio: "none",
-          "aria-hidden": "true",
-          fill: "none",
-        })
-        .children(
-          h.path.attrs({
-            d: "M50 9Q100 6 150 8Q207 11 250 9L303 12L307 89L250 109Q192 105 150 108Q106 113 50 109L-8 113L-7 196L50 209Q91 207 150 209L250 209",
-            stroke: "#b43226",
-            "stroke-width": "2.2",
-          })
-        ),
-      milestones.map((item, i) =>
-        h.button
-          .key(item.key)
-          .class("photo")
+    h.p.class("sr").children(descriptions.Story.description),
+    h.div
+      .class("cork")
+      .onMount(BoardThread())
+      .children(
+        h.svg
+          .class("string")
           .attrs({
-            type: "button",
-            "aria-label": `${item.year}, ${item.title}`,
-            "aria-pressed": i === index ? "true" : "false",
+            viewBox: "0 0 300 300",
+            preserveAspectRatio: "none",
+            "aria-hidden": "true",
+            fill: "none",
           })
-          .on("click", Message.SelectedMemory({ index: i }))
           .children(
-            h.img.attrs({
-              src: art(`story-${item.key}.webp`),
-              alt: "",
-              width: "200",
-              height: "136",
+            h.path.attrs({
+              d: "M50 9Q100 6 150 8Q207 11 250 9L303 12L307 89L250 109Q192 105 150 108Q106 113 50 109L-8 113L-7 196L50 209Q91 207 150 209L250 209",
+              stroke: "#9f251f",
+              "stroke-width": "2.2",
             }),
-            h.span(item.year),
-            h.i.class("pin")
-          )
-      )
-    ),
+            h.path.attrs({ stroke: "#e84c30", "stroke-width": "1.15" })
+          ),
+        milestones.map((item, i) =>
+          h.button
+            .key(item.key)
+            .class("photo")
+            .attrs({
+              type: "button",
+              "aria-label": `${item.year}, ${item.title}`,
+              "aria-pressed": i === index ? "true" : "false",
+            })
+            .on("click", Message.SelectedMemory({ index: i }))
+            .children(
+              h.img.attrs({
+                src: art(`story-${item.key}.webp`),
+                srcset: `${art(`card-${item.key}.webp`)} 166w, ${art(`story-${item.key}.webp`)} 330w`,
+                sizes:
+                  "(max-width: 500px) 19vw, (max-width: 800px) 105px, 130px",
+                alt: "",
+                width: "200",
+                height: "136",
+              }),
+              h.span(item.year),
+              h.i.class("pin")
+            )
+        )
+      ),
     h.div.class("story-note").children(
       h.h1("My story"),
       h.div
@@ -187,9 +200,11 @@ function Library(h: H, index: number) {
   const current = books[index] ?? books[0];
   return h.article.class("library").children(
     h.h1("Bookshelf"),
+    h.p.class("sr").children(descriptions.Books.description),
     h.div
       .key(current.cover)
       .class("volume", "page-turn")
+      .attr("aria-live", "polite")
       .style({ backgroundColor: current.color })
       .children(
         h.p(current.author),
@@ -233,6 +248,7 @@ const Contact = (h: H) =>
       .class("stamp")
       .attrs({ src: art("apple.png"), alt: "", width: "90", height: "90" }),
     h.h1("Say hello"),
+    h.p.class("sr").children(descriptions.Contact.description),
     h.p.class("sender").children(identity.fullName),
     h.p.class("location").children(Icon(h, "pin", 17), identity.city),
     h.div.class("address").children(

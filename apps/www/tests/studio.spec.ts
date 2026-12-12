@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
+const startsWithMove = /^M/u;
 const room = (page: Page) => page.locator(".viewport[data-developed]");
 const navigation = (page: Page) =>
   page.getByRole("navigation", { name: "Portfolio" });
@@ -61,6 +62,83 @@ test("keeps the original scene through navigation, history and a second interact
   await expect(page.locator(".p-catAwake")).toHaveCSS("opacity", "1");
 });
 
+test("loads the layered room only on the first visit to the studio", async ({
+  page,
+}) => {
+  const portraits: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/assets/portrait-")) {
+      portraits.push(request.url());
+    }
+  });
+  await page.goto("/story");
+  await expect(page.locator(".string path").last()).toHaveAttribute(
+    "d",
+    startsWithMove
+  );
+  await expect(page.locator(".memory.current h2")).toHaveText("Sukabumi");
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(page.locator(".pin")).toHaveCount(9);
+  await page.getByRole("button", { name: "2024, Schneider Electric" }).click();
+  await expect(page.locator(".memory.current h2")).toHaveText(
+    "Schneider Electric"
+  );
+  await expect(room(page)).toHaveCount(0);
+  expect(portraits).toHaveLength(0);
+  await page
+    .getByRole("link", { name: "Close and return to the studio" })
+    .click();
+  await expect(room(page)).toHaveAttribute("data-developed", "compact");
+  await expect(page).toHaveURL("/");
+  await expect.poll(() => zoom(page)).toBeCloseTo(1, 2);
+  expect(portraits).toHaveLength(1);
+});
+
+test("queues the nap during image decoding and can reverse it in place", async ({
+  page,
+}) => {
+  let release: (() => void) | undefined;
+  const gate = new Promise<void>((ready) => {
+    release = ready;
+  });
+  await page.route("**/assets/portrait-*.webp", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  try {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(view(page)).toHaveAttribute("data-lamp", "true");
+    await page.locator(".hit-bed").click();
+    await expect(page.locator(".wake")).toBeVisible();
+    await expect(room(page)).toHaveCount(0);
+    await expect(page.locator(".poster-studio")).toHaveCSS("opacity", "1");
+  } finally {
+    release?.();
+  }
+  await expect(view(page)).toHaveAttribute("data-walking", "");
+  await expect(page.locator(".stride")).toHaveCSS("opacity", "1");
+  await page.locator(".wake").click();
+  await expect(view(page)).not.toHaveAttribute("data-walking", "", {
+    timeout: 9000,
+  });
+  await expect(page.locator(".stride")).toHaveCSS("opacity", "0");
+  await expect(page.locator(".p-tucked")).toHaveCSS("opacity", "0");
+  await expect.poll(() => zoom(page)).toBeCloseTo(1, 2);
+});
+
+test("preserves the first frame and public routes if a layer cannot be decoded", async ({
+  page,
+}) => {
+  await page.route("**/assets/portrait-*.webp", (route) => route.abort());
+  await page.goto("/");
+  await expect(view(page)).toHaveAttribute("data-static", "");
+  await expect(page.locator(".poster-studio")).toHaveCSS("opacity", "1");
+  await expect(page.locator(".hit-bed")).toBeHidden();
+  await navigation(page).getByRole("link", { name: "Work" }).click();
+  await expect(page).toHaveURL("/work");
+  await expect(page.locator(".page h1")).toBeVisible();
+});
+
 test("keeps the phone shelf in frame and opens the touched spine", async ({
   page,
 }) => {
@@ -106,6 +184,8 @@ test("travels to the bed and wakes without losing the live room", async ({
   await expect(view(page)).toHaveAttribute("data-rest", "true");
   await expect(page.locator(".p-tucked")).toHaveCSS("opacity", "1");
   await expect(page.locator(".p-cushion")).toHaveCSS("opacity", "1");
+  await expect(page.locator(".stride + .p-bed")).toHaveCount(1);
+  await expect(page.locator(".p-cans")).toHaveCSS("opacity", "1");
   await expect(page.locator(".rig")).toHaveCSS("isolation", "isolate");
   await expect(page.locator(".p-foliage")).toHaveCSS("z-index", "1");
   await page.getByRole("button", { name: "Wake up", exact: true }).click();

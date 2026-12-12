@@ -233,6 +233,7 @@ export const Stage = (h: H, m: Model) =>
                   Layer(h, "room"),
                   Layer(h, "curtain"),
                   Layer(h, "bookcase"),
+                  Layer(h, "spines"),
                   Layer(h, "board"),
                   Layer(h, "clock"),
                   Hands(h, m.climate.minute),

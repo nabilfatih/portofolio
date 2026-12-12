@@ -58,7 +58,7 @@ export function metadata(route: Page, studioEntry: boolean): HtmlHead.Entry[] {
       HtmlHead.link({
         rel: "prefetch",
         as: "image",
-        href: art("memories.webp"),
+        href: art("memories.svg"),
       })
     );
   }
@@ -66,11 +66,15 @@ export function metadata(route: Page, studioEntry: boolean): HtmlHead.Entry[] {
     const cork = route._tag === "Story" || route._tag === "Project";
     const textures = cork ? ["cork.webp", "paper.webp"] : ["paper.webp"];
     if (route._tag === "Story") {
-      textures.push("memories.webp");
+      textures.push("memories.svg");
     }
     for (const texture of textures) {
       tags.push(
-        HtmlHead.link({ ...preload, href: art(texture), type: "image/webp" })
+        HtmlHead.link({
+          ...preload,
+          href: art(texture),
+          type: texture.endsWith(".svg") ? "image/svg+xml" : "image/webp",
+        })
       );
     }
   }

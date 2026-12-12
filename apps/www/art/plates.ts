@@ -9,7 +9,7 @@ import {
 } from "./arms.ts";
 import { bed, cushion, duvet, pillowLip, pillows, tuckedCover } from "./bed.ts";
 import { board, clockBase } from "./board.ts";
-import { bookcase, greenery } from "./books.ts";
+import { bookcase, favourites, greenery } from "./books.ts";
 import { cat, catHead, leftEar, rightEar, tail } from "./cat.ts";
 import { chair, headphones, torso } from "./clothes.ts";
 import {
@@ -49,6 +49,7 @@ export const plates = {
   room,
   curtain,
   bookcase,
+  spines: favourites,
   board,
   clock: clockBase,
   lamp: () => move(1140, 108, shadeLamp(), 0, 0.85),

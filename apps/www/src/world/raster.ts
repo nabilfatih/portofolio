@@ -117,12 +117,9 @@ export function surface(
   const world = viewport.querySelector<HTMLElement>(".world");
   const lens = viewport.querySelector<HTMLElement>(".lens");
   const planes = viewport.querySelector<HTMLElement>(".planes");
-  // The animation reads back weather and colour layers. Keep the whole
-  // pipeline on the same side of the CPU/GPU boundary on small devices.
-  const ctx = screen?.getContext("2d", {
-    alpha: false,
-    willReadFrequently: true,
-  });
+  // The scene only writes to the final surface. Leave acceleration available
+  // here even on phones where the small tint masks use a software context.
+  const ctx = screen?.getContext("2d", { alpha: false });
   const root = viewport.closest("main");
   if (!(ctx && screen && world && lens && planes && root)) {
     return false;
@@ -133,7 +130,9 @@ export function surface(
   let height = 0;
   let ratio = 1;
   let changed = true;
-  let budget = 1.25;
+  // Two samples per CSS pixel keep small type legible while the area cap
+  // bounds the cost on tablets. Fall back only after repeated frame drops.
+  let budget = 2;
   let previous = 0;
   let slowFrames = 0;
   let activeUntil = 0;
@@ -143,7 +142,7 @@ export function surface(
     ratio = Math.min(
       devicePixelRatio,
       budget,
-      Math.sqrt((budget > 1 ? 945_000 : 710_000) / (width * height))
+      Math.sqrt((budget > 1 ? 1_350_000 : 710_000) / (width * height))
     );
     screen.width = Math.round(width * ratio);
     screen.height = Math.round(height * ratio);
@@ -221,6 +220,9 @@ export function surface(
   document.addEventListener("visibilitychange", invalidate, { signal });
   draw(performance.now());
   viewport.setAttribute("data-raster", "");
+  for (const layer of planes.querySelectorAll<HTMLElement>("[data-plate]")) {
+    layer.style.removeProperty("background-image");
+  }
   toggle();
   signal.addEventListener(
     "abort",

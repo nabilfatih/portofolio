@@ -1,0 +1,94 @@
+import { expect, test } from "@playwright/test";
+import { shapes } from "../src/world/layout.ts";
+
+const bitmap = /\.webp\b/u;
+const vector = /\.svg\b/u;
+
+test.use({
+  deviceScaleFactor: 3,
+  hasTouch: true,
+  reducedMotion: "reduce",
+  viewport: { width: 390, height: 844 },
+});
+
+test.afterEach(async ({ page }) => {
+  expect(await page.pageErrors()).toEqual([]);
+});
+
+test("keeps the original paths at full zoom without requesting a second set of images", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "deviceMemory", { value: 8 });
+  });
+  const requests = new Set<string>();
+  page.on("request", (request) => {
+    if (request.resourceType() === "image") {
+      requests.add(request.url());
+    }
+  });
+  await page.goto("/");
+  await expect(page.locator(".viewport[data-developed]")).toBeAttached();
+  const layers = page.locator("[data-plate]");
+  const sources = () =>
+    layers.evaluateAll((nodes) =>
+      nodes.map((node) => getComputedStyle(node).backgroundImage)
+    );
+  const initial = await sources();
+  expect(initial).toHaveLength(Object.keys(shapes).length);
+  expect(initial.every((url) => vector.test(url))).toBe(true);
+  const loaded = new Set(requests);
+  await page.keyboard.press("PageDown");
+  await page.keyboard.press("PageDown");
+  await page.keyboard.press("PageDown");
+  await page.keyboard.press("PageDown");
+  await page.keyboard.type("======");
+  await expect(page.locator(".p-spines")).toBeInViewport();
+  const magnification = await page
+    .locator(".lens")
+    .evaluate(
+      (element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).a
+    );
+  expect(magnification).toBeCloseTo(3.8, 2);
+  expect(await sources()).toEqual(initial);
+  expect(requests).toEqual(loaded);
+});
+
+test("only replaces the missing vector when an illustration request fails", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "deviceMemory", { value: 8 });
+  });
+  await page.route("**/assets/features-*.svg", (route) => route.abort());
+  await page.goto("/");
+  await expect(page.locator(".p-features")).toHaveCSS(
+    "background-image",
+    bitmap
+  );
+  await expect(page.locator(".p-portrait")).toHaveCSS(
+    "background-image",
+    vector
+  );
+  await expect(page.locator("main")).not.toHaveAttribute("data-static", "");
+});
+
+test("keeps the vector scene usable when the canvas textures are unavailable", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "deviceMemory", { value: 2 });
+  });
+  await page.route("**/assets/spines-*.webp", (route) => route.abort());
+  await page.goto("/");
+  await expect(page.locator(".p-spines")).toHaveCSS("background-image", vector);
+  await expect(page.locator(".viewport")).not.toHaveAttribute(
+    "data-raster",
+    ""
+  );
+  await page.locator(".hit-head").click();
+  await expect(page.locator(".p-features")).toHaveCSS(
+    "background-position-y",
+    "25%"
+  );
+});

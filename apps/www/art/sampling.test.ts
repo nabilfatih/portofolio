@@ -1,0 +1,63 @@
+import { describe, expect, it } from "@effect/vitest";
+import { Effect } from "effect";
+import sharp from "sharp";
+import { expressions } from "#www/src/state";
+import type { Bounds } from "#www/src/world/layout";
+import { shapes } from "#www/src/world/layout";
+import { favourites } from "./books.ts";
+import { svg } from "./ink.ts";
+import { features } from "./portrait.ts";
+import { sampling } from "./sampling.ts";
+
+// Inspect the ink itself. Drawing into a padded box also detects work that
+// would otherwise be silently clipped by an undersized SVG viewBox.
+const contour = (box: Bounds, content: string) => {
+  const [x, y, w, h] = box;
+  const padded = svg([x - 6, y - 6, w + 12, h + 12], content);
+  return Effect.promise(() =>
+    sharp(Buffer.from(padded))
+      .trim({ threshold: 1 })
+      .png()
+      .toBuffer({ resolveWithObject: true })
+  ).pipe(
+    Effect.map(({ info }) => {
+      const left = -(info.trimOffsetLeft ?? 0);
+      const top = -(info.trimOffsetTop ?? 0);
+      return Math.min(
+        left,
+        top,
+        w + 12 - left - info.width,
+        h + 12 - top - info.height
+      );
+    })
+  );
+};
+
+describe("detail at full zoom", () => {
+  it.effect(
+    "leaves room around the titles and the ends of the book spines",
+    () =>
+      Effect.gen(function* () {
+        expect(
+          yield* contour(shapes.spines, favourites())
+        ).toBeGreaterThanOrEqual(6);
+        expect(sampling("spines", shapes.spines)).toBeGreaterThan(
+          sampling("bookcase", shapes.bookcase)
+        );
+      })
+  );
+
+  it.effect("keeps every gaze and expression inside its atlas cell", () =>
+    Effect.gen(function* () {
+      const poses = [...expressions.literals, "Blink"] as const;
+      for (const pose of poses) {
+        for (const x of [-6, -4, -2, 0, 2, 4, 6]) {
+          const ink = features(pose, x, pose === "Focus" ? 3 : 0);
+          expect(yield* contour(shapes.features, ink)).toBeGreaterThanOrEqual(
+            6
+          );
+        }
+      }
+    })
+  );
+});

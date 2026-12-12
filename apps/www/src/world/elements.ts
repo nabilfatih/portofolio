@@ -1,7 +1,7 @@
 import { Effect, Schema } from "effect";
 import { art as source } from "#www/src/images";
 import type { Plate } from "./layout.ts";
-import { compactScale, shapes } from "./layout.ts";
+import { shapes } from "./layout.ts";
 import { compactRenderer, surface } from "./raster.ts";
 
 export function find(root: HTMLElement, selector: string): HTMLElement {
@@ -78,20 +78,14 @@ const slowFrames = Effect.fnUntraced(function* (
 
 // Software compositors may cope with idle motion yet stall when the entire
 // scene moves. Sample after development and during the first camera move.
-const observeFrames = Effect.fnUntraced(function* (
-  root: HTMLElement,
-  combine: () => boolean
-) {
+const observeFrames = Effect.fnUntraced(function* (root: HTMLElement) {
   if (yield* slowFrames(root, 35)) {
-    combine();
-    return;
+    return true;
   }
   if (!root.hasAttribute("data-moved")) {
     yield* firstMove(root).pipe(Effect.timeoutOption("30 seconds"));
   }
-  if (root.hasAttribute("data-moved") && (yield* slowFrames(root, 24))) {
-    combine();
-  }
+  return root.hasAttribute("data-moved") && (yield* slowFrames(root, 24));
 });
 
 function compactDisplay() {
@@ -119,31 +113,40 @@ export const develop = Effect.fn("scene.develop")(function* (
   }
   const compact = compactDisplay();
   const names = Object.keys(shapes) as Plate[];
-  const images = yield* Effect.forEach(
-    names,
-    (name) => {
-      const small = compact && compactScale[name] !== undefined;
-      const canonical = `${name}.webp`;
-      const file = small ? `${name}-lite.webp` : canonical;
-      return decode(file).pipe(
-        Effect.catchTag("LayerUnavailable", () => decode(canonical)),
-        Effect.map((image) => ({ name, image }))
-      );
-    },
-    { concurrency: 10 }
-  );
-  yield* nextPaint;
-  const combine = () =>
-    surface(
-      viewport,
-      new Map(images.map(({ name, image }) => [name, image])),
-      signal
+  const drawing = (name: Plate) =>
+    decode(`${name}.svg`).pipe(
+      Effect.catchTag("LayerUnavailable", () => decode(`${name}.webp`))
     );
-  if (!(compactRenderer() && combine())) {
-    for (const { name, image } of images) {
+  const load = (extension: "svg" | "webp") =>
+    Effect.forEach(
+      names,
+      (name) =>
+        (extension === "svg" ? drawing(name) : decode(`${name}.webp`)).pipe(
+          Effect.map((image) => [name, image] as const)
+        ),
+      { concurrency: compact ? 6 : 10 }
+    );
+  // Avoid replaying thousands of paths on every software canvas frame.
+  // Keep the vector scene intact until all replacement textures are ready.
+  const combine = load("webp").pipe(
+    Effect.zipWith(nextPaint, (images) =>
+      surface(viewport, new Map(images), signal)
+    ),
+    Effect.catchTag("LayerUnavailable", () => Effect.succeed(false))
+  );
+  const software = compactRenderer();
+  if (!(software && (yield* combine))) {
+    const images = yield* load("svg");
+    yield* nextPaint;
+    for (const [name, image] of images) {
       paint(viewport, name).style.backgroundImage = `url("${image.src}")`;
     }
-    yield* observeFrames(root, combine).pipe(Effect.forkScoped);
+    if (!software) {
+      yield* observeFrames(root).pipe(
+        Effect.flatMap((slow) => (slow ? combine : Effect.void)),
+        Effect.forkScoped
+      );
+    }
   }
   viewport.dataset.developed = compact ? "compact" : "full";
 });

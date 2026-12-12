@@ -119,7 +119,7 @@ function camera() {
   );
 }
 
-function favourites() {
+export function favourites() {
   const heights = [119, 116, 122, 120, 112, 117, 112] as const;
   return books
     .map((book, i) => {
@@ -215,8 +215,7 @@ export function bookcase() {
     plank(-240, 44, 571, 33, "darkwood") +
     move(133, 247, pot(741, true), 0, 0.54) +
     move(238, 49, pot(281, false), 0, 0.9) +
-    fade(0.29, rect(-219, 84, 493, 576, "#211733")) +
-    favourites()
+    fade(0.29, rect(-219, 84, 493, 576, "#211733"))
   );
 }
 

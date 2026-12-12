@@ -110,8 +110,7 @@
     linear-gradient(#2b6baf, #75d4e5 60%, #def9ea);
 }
 [data-light="night"] .first-sky {
-  background:
-    #282551 url("/generated/art/night-lite.webp") center / cover no-repeat;
+  background: #282551 url("/generated/art/night.svg") center / cover no-repeat;
 }
 [data-light="night"] .first-shade {
   background: radial-gradient(
@@ -240,6 +239,11 @@
 .p-features {
   background-position: 50% 0;
   background-size: 700% 500%;
+}
+/* The eyes and mouth change independently of the moving head. Give the
+   vector sheet its own paint surface at the current camera scale. */
+.viewport:not([data-raster]) .p-features {
+  transform: translateZ(0);
 }
 .far-arm {
   transform-origin: 43.125% 50.758%;

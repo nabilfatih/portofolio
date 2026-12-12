@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 const startsWithMove = /^M/u;
 const roomPoster = /\/assets\/(?:studio|horizon)-[\w-]+\.(?:webp|avif)$/u;
+const portrait = /\/assets\/portrait-[\w-]+\.(?:svg|webp)$/u;
 const room = (page: Page) => page.locator(".viewport[data-developed]");
 const navigation = (page: Page) =>
   page.getByRole("navigation", { name: "Portfolio" });
@@ -72,7 +73,7 @@ test("loads the layered room only on the first visit to the studio", async ({
     if (roomPoster.test(request.url())) {
       posters.push(request.url());
     }
-    if (request.url().includes("/assets/portrait-")) {
+    if (portrait.test(request.url())) {
       portraits.push(request.url());
     }
   });
@@ -125,7 +126,7 @@ test("queues the nap during image decoding and can reverse it in place", async (
   const gate = new Promise<void>((ready) => {
     release = ready;
   });
-  await page.route("**/assets/portrait-*.webp", async (route) => {
+  await page.route(portrait, async (route) => {
     await gate;
     await route.continue();
   });
@@ -153,7 +154,7 @@ test("queues the nap during image decoding and can reverse it in place", async (
 test("preserves the first frame and public routes if a layer cannot be decoded", async ({
   page,
 }) => {
-  await page.route("**/assets/portrait-*.webp", (route) => route.abort());
+  await page.route(portrait, (route) => route.abort());
   await page.goto("/");
   await expect(view(page)).toHaveAttribute("data-static", "");
   await expect(page.locator(".poster-studio")).toHaveCSS("opacity", "1");

@@ -19,13 +19,25 @@ export const Portfolio = Html.component({
     ChangedRoute: ($, { route }) => {
       const current = $.model.route;
       const back = route._tag === "Studio" && current._tag !== "Studio";
+      // Only a newly mounted sheet needs a starting pose. If a visitor
+      // reopens it during dismissal, reverse the running CSS transition.
+      const entering =
+        current._tag === "Studio" &&
+        route._tag !== "Studio" &&
+        $.model.previous === null;
       const changed = $.evolve({
         route,
+        entering,
         previous: back ? current : null,
         clean: false,
         clock: false,
         help: false,
       });
+      if (entering) {
+        return changed.run(
+          HtmlCommand.waitForPaint(() => Message.FirstPaint())
+        );
+      }
       return back
         ? changed.run(
             HtmlCommand.waitForAnimations(PanelRef, () =>
@@ -34,6 +46,7 @@ export const Portfolio = Html.component({
           )
         : changed;
     },
+    FirstPaint: ($) => $.evolve({ entering: false }),
     FinishedExit: ($) => $.evolve({ previous: null }),
     DismissedPage: ($) =>
       $.run(Router.push(Routes, Routes.Studio()).pipe(Command.asNoop)),

@@ -319,7 +319,7 @@ export function Reading(h: H, m: Model) {
   return h.div
     .key("reading")
     .ref(PanelRef)
-    .class("reading", closing ? "leaving" : "")
+    .class("reading", closing ? "leaving" : "", m.entering ? "entering" : "")
     .attr("inert", closing ? "" : undefined)
     .children(
       h.a

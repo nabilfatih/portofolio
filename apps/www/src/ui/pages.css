@@ -13,7 +13,7 @@
   inset: 0;
   pointer-events: auto;
   background: rgb(24 12 23 / 0.67);
-  animation: veil 0.26s ease;
+  transition: opacity 240ms ease;
 }
 .veil:active {
   scale: 1;
@@ -30,7 +30,9 @@
   border-radius: 24px;
   box-shadow: var(--lift);
   isolation: isolate;
-  animation: pop-page 360ms var(--ease-out);
+  transition:
+    opacity 185ms ease-out,
+    transform 310ms var(--ease-out);
 }
 .page::before {
   position: absolute;
@@ -55,24 +57,24 @@
   pointer-events: none;
 }
 .leaving .page {
-  animation: pop-page 175ms ease reverse both;
+  opacity: 0;
+  transform: translateY(11px) scale(0.975);
+  transition-timing-function: ease-in;
+  transition-duration: 155ms, 185ms;
 }
 .leaving .veil {
-  animation: veil 200ms ease reverse both;
+  opacity: 0;
+  transition-duration: 195ms;
+}
+.entering .veil,
+.entering .page {
+  opacity: 0;
+}
+.entering .page {
+  transform: translateY(14px) scale(0.965);
 }
 .page-turn {
   animation: turn 230ms var(--ease-out);
-}
-@keyframes veil {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes pop-page {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.95);
-  }
 }
 @keyframes turn {
   from {

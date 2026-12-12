@@ -349,10 +349,9 @@ function direct(
         event.stopPropagation();
         return;
       }
-      if (
-        (state.dialog === "Clock" && !event.target.closest(".clock-box")) ||
-        (state.dialog === "Guide" && !event.target.closest(".guide,.explore"))
-      ) {
+      // Both toggles replace the active dialog themselves. A second,
+      // asynchronous dismissal here would close the newly opened one.
+      if (state.dialog && !event.target.closest(".clock-box,.guide,.explore")) {
         send(Message.DismissedDialog());
       }
     },

@@ -200,7 +200,6 @@
   background: var(--glass);
   border: 1px solid var(--rim);
   border-radius: 25px;
-  box-shadow: var(--lift);
   transform-origin: bottom left;
   transition:
     opacity 140ms ease,
@@ -387,7 +386,12 @@
   border: 1px solid var(--rim);
   border-radius: 10px;
 }
+/* Avoid a large offscreen blur on tiled mobile compositors. The border
+   gives touch panels a distinct edge even above the darkest bedroom. */
 @media (hover: hover) and (pointer: fine) {
+  .float {
+    box-shadow: var(--lift);
+  }
   .main-nav a:not(.contact-link):hover,
   .main-nav .tool:hover,
   .glass .tool:hover,

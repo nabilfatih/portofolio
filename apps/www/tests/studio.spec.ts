@@ -235,6 +235,25 @@ test("room actions run once, even when the action opens a panel or hides the con
   await expect(page).toHaveURL("/");
 });
 
+test("switches directly between the guide and the clock with a single tap", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 412, height: 846 });
+  await enter(page);
+  const clock = page.locator(".clock-toggle");
+  const guide = page.locator(".explore");
+  const dialog = page.getByRole("dialog");
+  await guide.click();
+  await expect(dialog).toHaveAccessibleName("Explore the studio");
+  await clock.click();
+  await expect(dialog).toHaveAccessibleName("Time and weather");
+  await expect(page.locator("#time")).toBeFocused();
+  await guide.click();
+  await expect(dialog).toHaveAccessibleName("Explore the studio");
+  await expect(page.locator(".guide button").first()).toBeFocused();
+  await expect(page.locator(".float")).toHaveCount(1);
+});
+
 test("starts audio on the first mic gesture and suspends the same context on mute", async ({
   page,
 }) => {

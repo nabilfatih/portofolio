@@ -1,3 +1,6 @@
+import type { Focus } from "./texture.ts";
+import { illustration } from "./texture.ts";
+
 type Context = CanvasRenderingContext2D;
 export type Draw = (ctx: Context) => void;
 
@@ -120,7 +123,8 @@ export function brush(
   node: Element,
   style: CSSStyleDeclaration,
   b: Size,
-  image: HTMLImageElement | undefined
+  image: HTMLImageElement | undefined,
+  focus: Focus
 ): Draw | undefined {
   const { w, h } = b;
   if (node instanceof HTMLCanvasElement) {
@@ -157,55 +161,5 @@ export function brush(
     }
     return;
   }
-  if (node.classList.contains("p-features")) {
-    const width = image.naturalWidth / 7;
-    const height = image.naturalHeight / 5;
-    return (ctx) => {
-      const [x = "0", y = "0"] = style.backgroundPosition.split(" ");
-      ctx.drawImage(
-        image,
-        width * Math.round(number(x) * 0.06),
-        height * Math.round(number(y) * 0.04),
-        width,
-        height,
-        0,
-        0,
-        w,
-        h
-      );
-    };
-  }
-  const filters = node.matches(
-    ".p-clouds,.p-water,.p-glints,.p-islands,.p-beach,.p-ivy,.p-palm"
-  );
-  if (filters) {
-    // Tint each texture once per lighting change. Re-filtering a full
-    // ocean or sky on every frame stalls software-backed WebViews.
-    const tile = document.createElement("canvas");
-    tile.width = image.naturalWidth;
-    tile.height = image.naturalHeight;
-    const c = tile.getContext("2d", { willReadFrequently: true });
-    let last = "";
-    return (ctx) => {
-      const { filter } = style;
-      if (!(c && filter) || filter === "none") {
-        ctx.drawImage(image, 0, 0, w, h);
-        return;
-      }
-      if (filter !== last) {
-        c.clearRect(0, 0, tile.width, tile.height);
-        c.filter = filter;
-        c.drawImage(image, 0, 0);
-        last = filter;
-      }
-      ctx.drawImage(tile, 0, 0, w, h);
-    };
-  }
-  const shadow = node.classList.contains("p-shadow");
-  return (ctx) => {
-    if (shadow) {
-      ctx.globalCompositeOperation = "multiply";
-    }
-    ctx.drawImage(image, 0, 0, w, h);
-  };
+  return illustration(node, style, b, image, focus);
 }

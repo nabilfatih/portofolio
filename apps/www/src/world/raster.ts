@@ -1,6 +1,7 @@
 import type { Draw, Size } from "./brush.ts";
 import { brush } from "./brush.ts";
 import type { Plate } from "./layout.ts";
+import type { Focus } from "./texture.ts";
 
 type Context = CanvasRenderingContext2D;
 
@@ -62,14 +63,20 @@ function transform(ctx: Context, s: CSSStyleDeclaration, b: Box) {
 
 type Images = ReadonlyMap<Plate, HTMLImageElement>;
 
-function piece(node: Element, images: Images) {
+function piece(node: Element, images: Images, focus: Focus) {
   const s = getComputedStyle(node);
   const b = measure(s);
   const source = node.getAttribute("data-plate") as Plate | null;
-  const paint = brush(node, s, b, source ? images.get(source) : undefined);
+  const paint = brush(
+    node,
+    s,
+    b,
+    source ? images.get(source) : undefined,
+    focus
+  );
   const children: Piece[] = paint
     ? []
-    : [...node.children].map((child) => piece(child, images));
+    : [...node.children].map((child) => piece(child, images, focus));
   const order = number(s.zIndex) || 0;
   const sort = (left: Piece, right: Piece) => left.order - right.order;
   children.sort(sort);
@@ -140,6 +147,8 @@ export function surface(
   let content: Piece[] = [];
   let width = 0;
   let height = 0;
+  let worldWidth = 0;
+  let worldHeight = 0;
   let changed = true;
   let ratio = 0;
   let lastView = "";
@@ -147,22 +156,28 @@ export function surface(
   let previous = 0;
   let slowFrames = 0;
   let activeUntil = 0;
-  const movement = getComputedStyle(lens);
-  const draw = (time: number) => {
-    frame = 0;
-    if (document.hidden) {
-      return;
-    }
+  function sampleCadence(time: number) {
     const gap = time - previous;
     if (previous && slowFrames < 4) {
       slowFrames =
         gap > 25 && gap < 160 ? slowFrames + 1 : Math.max(0, slowFrames - 0.18);
     }
     previous = time;
+  }
+  const movement = getComputedStyle(lens);
+  const focus: Focus = { sharp: false, zoomed: false, budget: 0, limit: 0 };
+  const draw = (time: number) => {
+    frame = 0;
+    if (document.hidden) {
+      return;
+    }
+    sampleCadence(time);
     if (changed) {
+      worldWidth = world.offsetWidth;
+      worldHeight = world.offsetHeight;
       width = viewport.clientWidth;
       height = viewport.clientHeight;
-      content = [...planes.children].map((node) => piece(node, images));
+      content = [...planes.children].map((node) => piece(node, images, focus));
       changed = false;
       ratio = 0;
     }
@@ -194,7 +209,12 @@ export function surface(
       height * ratio * 0.5
     );
     ctx.transform(m.a, m.b, m.c, m.d, m.e, m.f);
-    ctx.translate(-world.offsetWidth * 0.5, -world.offsetHeight * 0.5);
+    ctx.translate(-worldWidth * 0.5, -worldHeight * 0.5);
+    focus.zoomed = m.a > 1.08;
+    focus.sharp = time >= movingUntil && focus.zoomed;
+    // Leave the rest of each frame to the gesture, the rig and compositing.
+    focus.budget = 2;
+    focus.limit = slowFrames >= 4 ? 1_900_000 : 7_000_000;
     for (const child of content) {
       child.draw(ctx);
     }
@@ -209,7 +229,11 @@ export function surface(
     }
   }
   const observer = new ResizeObserver(() => {
-    changed = true;
+    changed =
+      width !== viewport.clientWidth ||
+      height !== viewport.clientHeight ||
+      worldWidth !== world.offsetWidth ||
+      worldHeight !== world.offsetHeight;
     invalidate();
   });
   observer.observe(world);

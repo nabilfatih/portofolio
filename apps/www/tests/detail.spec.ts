@@ -1,8 +1,17 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { shapes } from "../src/world/layout.ts";
 
 const bitmap = /\.webp\b/u;
 const vector = /\.svg\b/u;
+
+async function visitShelf(page: Page) {
+  await page.keyboard.press("PageDown");
+  await page.keyboard.press("PageDown");
+  await page.keyboard.press("PageDown");
+  await page.keyboard.press("PageDown");
+  await page.keyboard.type("======");
+}
 
 test.use({
   deviceScaleFactor: 3,
@@ -38,11 +47,7 @@ test("keeps the original paths at full zoom without requesting a second set of i
   expect(initial).toHaveLength(Object.keys(shapes).length);
   expect(initial.every((url) => vector.test(url))).toBe(true);
   const loaded = new Set(requests);
-  await page.keyboard.press("PageDown");
-  await page.keyboard.press("PageDown");
-  await page.keyboard.press("PageDown");
-  await page.keyboard.press("PageDown");
-  await page.keyboard.type("======");
+  await visitShelf(page);
   await expect(page.locator(".p-spines")).toBeInViewport();
   const magnification = await page
     .locator(".lens")
@@ -73,13 +78,20 @@ test("only replaces the missing vector when an illustration request fails", asyn
   await expect(page.locator("main")).not.toHaveAttribute("data-static", "");
 });
 
-test("keeps the vector scene usable when the canvas textures are unavailable", async ({
+test("keeps the vector scene usable without a canvas context", async ({
   page,
 }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "deviceMemory", { value: 2 });
+    const get = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      value(this: HTMLCanvasElement, ...input: unknown[]) {
+        return this.classList.contains("surface")
+          ? null
+          : Reflect.apply(get, this, input);
+      },
+    });
   });
-  await page.route("**/assets/spines-*.webp", (route) => route.abort());
   await page.goto("/");
   await expect(page.locator(".p-spines")).toHaveCSS("background-image", vector);
   await expect(page.locator(".viewport")).not.toHaveAttribute(
@@ -140,4 +152,51 @@ test("recovers a sharp close-up after a slow pan without a new gesture", async (
   expect(movement).toBe(1);
   await expect.poll(measure).toBeGreaterThan(2);
   await expect(page).toHaveURL("/");
+});
+
+test("reuses the decoded vectors and repaints a sharper shelf after a phone zoom", async ({
+  page,
+}) => {
+  const transfers: string[] = [];
+  page.on("request", (request) => {
+    if (request.resourceType() === "image") {
+      transfers.push(request.url());
+    }
+  });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "deviceMemory", { value: 2 });
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    Object.defineProperty(CanvasRenderingContext2D.prototype, "drawImage", {
+      value(
+        this: CanvasRenderingContext2D,
+        source: CanvasImageSource,
+        ...args: number[]
+      ) {
+        Reflect.apply(draw, this, [source, ...args]);
+        if (
+          source instanceof HTMLImageElement &&
+          source.src.includes("/bookcase-")
+        ) {
+          // The nine-argument draw takes its source width from the original
+          // document. Compare pixels per world unit instead of file size.
+          const scale = this.canvas.width / (args[2] ?? source.naturalWidth);
+          document.documentElement.dataset.shelfScale = String(scale);
+        }
+      },
+    });
+  });
+  await page.goto("/");
+  await expect(page.locator(".viewport[data-raster]")).toBeAttached();
+  const first = transfers.slice();
+  expect(
+    first.some((url) => url.includes("/bookcase-") && vector.test(url))
+  ).toBe(true);
+  await visitShelf(page);
+  await expect(page.locator(".p-spines")).toBeInViewport();
+  await expect
+    .poll(async () =>
+      Number(await page.locator("html").getAttribute("data-shelf-scale"))
+    )
+    .toBeGreaterThan(1.5);
+  expect(transfers).toEqual(first);
 });

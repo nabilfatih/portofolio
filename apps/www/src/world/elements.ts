@@ -1,4 +1,4 @@
-import { Effect, Schema } from "effect";
+import { Data, Effect } from "effect";
 import { art as source } from "#www/src/images";
 import type { Plate } from "./layout.ts";
 import { shapes } from "./layout.ts";
@@ -15,13 +15,10 @@ export function find(root: HTMLElement, selector: string): HTMLElement {
 export const paint = (root: HTMLElement, plate: Plate) =>
   find(root, `.p-${plate}`);
 
-class LayerUnavailable extends Schema.TaggedError<LayerUnavailable>()(
-  "LayerUnavailable",
-  {
-    file: Schema.String,
-    cause: Schema.Defect(),
-  }
-) {}
+class LayerUnavailable extends Data.TaggedError("LayerUnavailable")<{
+  readonly file: string;
+  readonly cause: unknown;
+}> {}
 
 const decode = (file: string) =>
   Effect.tryPromise({
@@ -113,30 +110,22 @@ export const develop = Effect.fn("scene.develop")(function* (
   }
   const compact = compactDisplay();
   const names = Object.keys(shapes) as Plate[];
-  const drawing = (name: Plate) =>
-    decode(`${name}.svg`).pipe(
-      Effect.catchTag("LayerUnavailable", () => decode(`${name}.webp`))
-    );
-  const load = (extension: "svg" | "webp") =>
-    Effect.forEach(
-      names,
-      (name) =>
-        (extension === "svg" ? drawing(name) : decode(`${name}.webp`)).pipe(
-          Effect.map((image) => [name, image] as const)
-        ),
-      { concurrency: compact ? 6 : 10 }
-    );
-  // Avoid replaying thousands of paths on every software canvas frame.
-  // Keep the vector scene intact until all replacement textures are ready.
-  const combine = load("webp").pipe(
-    Effect.zipWith(nextPaint, (images) =>
-      surface(viewport, new Map(images), signal)
-    ),
-    Effect.catchTag("LayerUnavailable", () => Effect.succeed(false))
+  const images = yield* Effect.forEach(
+    names,
+    (name) =>
+      decode(`${name}.svg`).pipe(
+        Effect.catchTag("LayerUnavailable", () => decode(`${name}.webp`)),
+        Effect.map((image) => [name, image] as const)
+      ),
+    { concurrency: compact ? 6 : 10 }
+  );
+  // Both renderers share the decoded drawings, even if a slow compositor
+  // needs to switch in the middle of the first camera move.
+  const combine = nextPaint.pipe(
+    Effect.map(() => surface(viewport, new Map(images), signal))
   );
   const software = compactRenderer();
   if (!(software && (yield* combine))) {
-    const images = yield* load("svg");
     yield* nextPaint;
     for (const [name, image] of images) {
       paint(viewport, name).style.backgroundImage = `url("${image.src}")`;

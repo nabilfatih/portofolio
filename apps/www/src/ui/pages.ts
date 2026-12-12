@@ -40,7 +40,7 @@ function Work(h: H) {
           .attr("href", projectPath(id))
           .children(
             h.img.attrs({
-              src: art(`print-${id}.webp`),
+              src: art(`work-${id}.svg`),
               alt: "",
               width: "400",
               height: "245",
@@ -81,9 +81,7 @@ function Project(h: H, id: ProjectId) {
       ),
       h.div.class("print-mount").children(
         h.img.class("hero-print").attrs({
-          src: art(`work-${id}.webp`),
-          srcset: `${art(`print-${id}.webp`)} 400w, ${art(`detail-${id}.webp`)} 512w, ${art(`work-${id}.webp`)} 960w`,
-          sizes: "(max-width: 520px) 57vw, (max-width: 800px) 72vw, 460px",
+          src: art(`work-${id}.svg`),
           fetchpriority: "high",
           alt: "",
           width: "960",
@@ -181,7 +179,7 @@ function Story(h: H, index: number) {
                 })
                 .children(
                   h.image.attrs({
-                    href: art("memories.webp"),
+                    href: art("memories.svg"),
                     width: String(milestones.length * 200),
                     height: "136",
                   })
@@ -221,7 +219,7 @@ function Library(h: H, index: number) {
         h.p(current.author),
         h.h2(current.title),
         h.img.attrs({
-          src: art(`book-${current.cover}.webp`),
+          src: art(`book-${current.cover}.svg`),
           width: "200",
           height: "160",
           alt: "",

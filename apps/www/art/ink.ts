@@ -18,7 +18,7 @@ export const repeat = (count: number, render: (index: number) => string) =>
   Array.from({ length: count }, (_, i) => render(i)).join("");
 
 export function svg([x, y, w, h]: Bounds, content: string, scale = 1) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w * scale)}" height="${Math.round(h * scale)}" viewBox="${x} ${y} ${w} ${h}" stroke-linejoin="round" stroke-linecap="round">${content}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${Math.round(w * scale)}" height="${Math.round(h * scale)}" viewBox="${x} ${y} ${w} ${h}" stroke-linejoin="round" stroke-linecap="round">${content}</svg>`;
 }
 
 const coat = (fill: string, stroke: string, width: number) =>

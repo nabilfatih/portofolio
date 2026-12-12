@@ -284,7 +284,10 @@ export function ocean() {
       y,
       fade(
         n(pick(0.08, 0.46)),
-        path(`M-${w / 3} 0l${w / 2} -${h}L${w} 0L${w / 4} ${h / 2}Z`, tint)
+        path(
+          `M-${n(w / 3)} 0l${n(w / 2)} -${h}L${w} 0L${n(w / 4)} ${n(h / 2)}Z`,
+          tint
+        )
       )
     );
   });
@@ -351,7 +354,15 @@ export function skiff() {
 
 export function beach() {
   const pick = random(2813);
+  // The palms on the opposite shore have the same silhouette at different
+  // scales. Each grove references a shared drawing, retaining fine leaf tips.
+  const palms = repeat(
+    3,
+    (i) => `<g id="palm-${i}">${coconut(218 + i * 7)}</g>`
+  );
+  const tree = (index: number) => `<use xlink:href="#palm-${index % 3}"/>`;
   return (
+    `<defs>${palms}</defs>` +
     outcrop(
       697,
       "M920 302Q968 268 990 290L1023 345L1075 353L1102 386L1112 414L1155 420L1185 449L1167 474H920Z",
@@ -406,7 +417,7 @@ export function beach() {
       move(
         1730 + i * 43,
         488 + pick(-8, 12),
-        coconut(508 + i),
+        tree(i),
         pick(-14, 17),
         pick(0.16, 0.32)
       )
@@ -415,7 +426,7 @@ export function beach() {
       move(
         947 + i * 12,
         465 + pick(-4, 14),
-        coconut(218 + i),
+        tree(i + 1),
         pick(-20, 17),
         pick(0.09, 0.24)
       )
@@ -442,7 +453,7 @@ function frond(
     const dx = n(h * (0.78 - t * 0.52) * pick(0.4, 1.3));
     const w = n(pick(6, 15));
     return path(
-      `M${x - 4} ${y}Q${x + dx} ${y + h * 0.32} ${x + dx * 0.87} ${y + h}Q${x + dx + w * 0.69} ${y + h * 0.39} ${x + w} ${n(curve(t + 0.026))}Z`,
+      `M${n(x - 4)} ${y}Q${n(x + dx)} ${n(y + h * 0.32)} ${n(x + dx * 0.87)} ${n(y + h)}Q${n(x + dx + w * 0.69)} ${n(y + h * 0.39)} ${n(x + w)} ${n(curve(t + 0.026))}Z`,
       i % 7 ? shadow : light
     );
   });

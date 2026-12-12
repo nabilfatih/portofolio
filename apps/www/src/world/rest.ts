@@ -1,6 +1,7 @@
 import type { Camera } from "./camera.ts";
 import { home, interpolate, mix, views } from "./camera.ts";
 import { find, paint } from "./elements.ts";
+import { shapes } from "./layout.ts";
 import { clearDesk, fromBedMs, poseAt, toBedMs } from "./pose.ts";
 import { clamp, smooth } from "./weather.ts";
 
@@ -82,7 +83,8 @@ export function bedMotion(root: HTMLElement, frame: (time: number) => void) {
       step * 0.7 -
       5.9 * returning * brace;
     neck.style.transform = `translate3d(${(facing * (9 + walking * 7) + brace * (6 - returning * 12)) / 24}%,${(nod * 8 + settle * 9 + 6 * returning * brace) / 13.2}%,0) scaleX(${1 / width}) rotate(${roll}deg)`;
-    face.style.translate = `${facing * (6.4 + walking * (direction > 0 ? 2.45 : 0))}% ${nod * 1.9}%`;
+    const glance = facing * (9.86 + walking * (direction > 0 ? 3.77 : 0));
+    face.style.translate = `${(100 * glance) / shapes.features[2]}% ${(296 * nod) / shapes.features[3]}%`;
     // The wrists pass over the rear edge before being lowered behind it.
     limbs.style.zIndex = t < clearDesk ? "6" : "2";
     jacket.style.opacity = String(smooth((t - 0.115) / 0.06));

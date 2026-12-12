@@ -147,17 +147,18 @@ function iris(
   sx: number,
   sy: number,
   side: string,
-  white: string
+  white: string,
+  prefix: string
 ) {
   return (
     path(white, "#fff3d4") +
     clip(
-      `white-${side}`,
+      `${prefix}white-${side}`,
       path(white, "#fff"),
       move(
         x + sx,
         y + sy,
-        oval(0, 0, 15, 17, paint("iris"), ink, 2.4) +
+        oval(0, 0, 15, 17, paint(`${prefix}iris`), ink, 2.4) +
           dot(0, -2, 9.8, "#231a23") +
           path("M-12 5Q-4 17 10 8Q0 21 -12 5", "#d98540") +
           fade(0.75, dot(-7, -3, 2.3, "#efa063")) +
@@ -172,7 +173,7 @@ function iris(
 
 export type Expression = "Smile" | "Wink" | "Wonder" | "Focus" | "Blink";
 
-export function eyes(pose: Expression, x = 0, y = 0) {
+function eyes(pose: Expression, x: number, y: number, prefix: string) {
   const close = pose === "Blink";
   const wink = pose === "Wink";
   const lift = { Wonder: -10, Focus: 5, Smile: 0, Wink: 0, Blink: 0 }[pose];
@@ -197,7 +198,7 @@ export function eyes(pose: Expression, x = 0, y = 0) {
   );
   const left = close
     ? path("M73 190Q94 207 122 194Q99 215 78 198L71 192Z", ink)
-    : iris(105, 193, x, y, "left", leftWhite) +
+    : iris(105, 193, x, y, "left", leftWhite, prefix) +
       path("M72 198Q74 179 92 176Q116 171 126 197Q103 167 78 199Z", ink) +
       line("M80 200Q86 207 104 207", cocoa, 1.6);
   const right =
@@ -208,14 +209,14 @@ export function eyes(pose: Expression, x = 0, y = 0) {
             : "M166 193Q192 207 227 187Q215 211 185 204Q174 202 166 193Z",
           ink
         )
-      : iris(195, 189, x, y, "right", rightWhite) +
+      : iris(195, 189, x, y, "right", rightWhite, prefix) +
         path(
           "M164 197Q171 170 196 170Q212 169 225 182L234 181L226 191Q201 157 164 197Z",
           ink
         ) +
         line("M201 204Q217 204 224 193", cocoa, 1.8);
   return (
-    gradient("iris", ["#191520", "#462532", "#8c4527"], 0, 1) +
+    gradient(`${prefix}iris`, ["#191520", "#462532", "#8c4527"], 0, 1) +
     leftBrow +
     rightBrow +
     group(
@@ -279,7 +280,17 @@ export const faceBase = () => move(...headAnchor, face(), 0, headScale);
 export const fringe = () => move(...headAnchor, hair(), 0, headScale);
 export const strands = () => move(...headAnchor, looseStrands(), 0, headScale);
 export const tuft = () => move(...headAnchor, cowlick(), 0, headScale);
-export const features = (pose: Expression = "Smile", x = 0, y = 0) =>
-  move(...headAnchor, nose() + eyes(pose, x, y) + mouth(pose), 0, headScale);
+export const features = (
+  pose: Expression = "Smile",
+  x = 0,
+  y = 0,
+  prefix = ""
+) =>
+  move(
+    ...headAnchor,
+    nose() + eyes(pose, x, y, prefix) + mouth(pose),
+    0,
+    headScale
+  );
 export const portrait = (pose: Expression = "Smile", gazeX = 0, gazeY = 0) =>
   faceBase() + features(pose, gazeX, gazeY) + tuft() + fringe() + strands();

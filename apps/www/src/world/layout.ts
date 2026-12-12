@@ -25,6 +25,7 @@ export const shapes = {
   room: world,
   curtain: [1675, -12, 432, 742],
   bookcase: [-240, -120, 591, 1048],
+  spines: [16, 263, 266, 130],
   board: [294, 69, 560, 390],
   clock: [797, 48, 191, 170],
   lamp: [991, -119, 308, 407],
@@ -43,7 +44,7 @@ export const shapes = {
   body: [583, 390, 640, 548],
   cans: [769, 465, 333, 307],
   portrait: [797, 208, 335, 330],
-  features: [867, 315, 154, 156],
+  features: [880, 328, 128, 124],
   tuft: [878, 222, 130, 77],
   hair: [797, 208, 335, 330],
   strands: [872, 262, 185, 143],
@@ -75,37 +76,6 @@ export const shapes = {
 } as const satisfies Record<string, Bounds>;
 
 export type Plate = keyof typeof shapes;
-
-// Only surfaces with soft edges or distant detail have smaller variants.
-// The face, hands, printed pages, icons and clock keep their full resolution.
-export const compactScale: Partial<Record<Plate, number>> = {
-  sky: 0.38,
-  night: 0.67,
-  clouds: 0.58,
-  sun: 0.52,
-  water: 0.7,
-  glints: 0.72,
-  islands: 0.66,
-  beach: 0.68,
-  palm: 0.7,
-  room: 0.58,
-  curtain: 0.76,
-  ivy: 0.75,
-  bulb: 0.5,
-  bed: 0.8,
-  pillows: 0.86,
-  farLeg: 0.63,
-  nearLeg: 0.63,
-  jacket: 0.8,
-  seat: 0.76,
-  table: 0.67,
-  display: 0.94,
-  laptop: 0.98,
-  shadow: 0.54,
-  foliage: 0.77,
-  leaves: 0.68,
-  duvet: 0.91,
-};
 
 export function placement(
   [x, y, w, h]: Bounds,

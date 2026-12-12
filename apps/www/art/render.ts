@@ -5,7 +5,7 @@ import { books } from "#www/src/content/books";
 import { milestones } from "#www/src/content/story";
 import { expressions } from "#www/src/state";
 import type { Bounds, Plate } from "#www/src/world/layout";
-import { compactScale, shapes, world } from "#www/src/world/layout";
+import { shapes, world } from "#www/src/world/layout";
 import { handsAt } from "./board.ts";
 import { cover } from "./books.ts";
 import { move, random, rect, star, svg } from "./ink.ts";
@@ -14,6 +14,7 @@ import { hidden, plates } from "./plates.ts";
 import { features, portrait } from "./portrait.ts";
 import { postcard } from "./postcards.ts";
 import { posters } from "./projects.ts";
+import { sampling } from "./sampling.ts";
 
 class ArtError extends Schema.TaggedError<ArtError>()("ArtError", {
   plate: Schema.String,
@@ -36,60 +37,46 @@ const save = (name: string, pixels: Sharp, quality = 82, alphaQuality = 85) =>
       .toFile(`generated/art/${name}.webp`)
   );
 
-const sharpPlates = new Set<Plate>([
-  "board",
-  "bookcase",
-  "portrait",
-  "hair",
-  "strands",
-  "tuft",
-  "leftEar",
-  "rightEar",
-  "display",
-  "laptop",
-  "nearSleeve",
-  "farSleeve",
-  "farForearm",
-  "forearm",
-  "nearHand",
-  "farHand",
-  "catHead",
-  "catAwake",
-  "clock",
-  "notes",
-  "envelope",
-]);
+// Keep contours in scene coordinates even when the camera moves well
+// beyond the pixel density of the first frame.
+const vector = Effect.fn("art.vector")(function* (
+  name: string,
+  box: Bounds,
+  content: string
+) {
+  const fs = yield* FileSystem.FileSystem;
+  yield* fs.writeFileString(`generated/art/${name}.svg`, svg(box, content));
+});
 
-const raster = Effect.fn("art.raster")(function* (name: Plate) {
+const interactive = Effect.fn("art.interactive")(function* (
+  name: Plate,
+  box: Bounds,
+  content: string
+) {
+  yield* vector(name, box, content);
+  const scale = sampling(name, box);
+  const pixels = image(box, content, scale);
+  if (name === "features") {
+    // Chroma subsampling softens lashes and highlights across the pupils.
+    yield* encode(name, async () => {
+      const sheet = await pixels
+        .png({ palette: true, colours: 160 })
+        .toBuffer();
+      return sharp(sheet)
+        .webp({ lossless: true, effort: 5 })
+        .toFile("generated/art/features.webp");
+    });
+    return;
+  }
+  yield* save(name, pixels, scale > 1.5 ? 90 : 79, scale > 1.5 ? 96 : 84);
+});
+
+const drawLayer = Effect.fn("art.layer")(function* (name: Plate) {
   const box = shapes[name];
   const [x, y, w, h] = box;
   const content = plates[name]();
-  const resolution = sharpPlates.has(name) ? 1.5 : 1;
-  const scale = name === "rays" ? 0.26 : resolution;
-  const oversample = scale > 1 ? 2 : 1.5;
-  const bitmap = yield* encode(name, () =>
-    image(box, content, oversample).png().toBuffer()
-  );
-  // Light is diffuse. Reserve high quality alpha for contour lines,
-  // lettering and articulated joints that people can inspect up close.
-  const diffuse = name === "rays" || name === "glints" || name === "sun";
-  const alpha = diffuse ? 59 : 85;
   if (name !== "features") {
-    yield* save(
-      name,
-      sharp(bitmap).resize(Math.round(w * scale), Math.round(h * scale)),
-      diffuse ? 61 : 82,
-      alpha
-    );
-  }
-  const compact = compactScale[name];
-  if (compact) {
-    yield* save(
-      `${name}-lite`,
-      sharp(bitmap).resize(Math.round(w * compact), Math.round(h * compact)),
-      diffuse ? 57 : 74,
-      alpha
-    );
+    yield* interactive(name, box, content);
   }
   if (hidden.has(name)) {
     return;
@@ -101,7 +88,7 @@ const raster = Effect.fn("art.raster")(function* (name: Plate) {
   const cropX = Math.max(world[0] - x, 0);
   const cropY = Math.max(world[1] - y, 0);
   const input = yield* encode(name, () =>
-    sharp(bitmap)
+    image(box, content, 2)
       .resize(w, h)
       .extract({
         left: cropX,
@@ -115,62 +102,39 @@ const raster = Effect.fn("art.raster")(function* (name: Plate) {
   return { name, layer: { input, left, top } satisfies OverlayOptions };
 });
 
-const expressionsSheet = Effect.fn("art.expressions")(function* () {
+// One image keeps the pupils and blink in lockstep. Every cell needs its
+// own clip and gradient IDs, since the sheet is a single SVG document.
+function expressionsSheet() {
   const [x, y, w, h] = shapes.features;
   const rows = [...expressions.literals, "Blink"] as const;
   const gaze = [-6, -4, -2, 0, 2, 4, 6];
-  const parts: OverlayOptions[] = [];
-  for (const [row, mood] of rows.entries()) {
-    for (const [column, dx] of gaze.entries()) {
-      const input = yield* encode(mood, () =>
-        image([x, y, w, h], features(mood, dx, mood === "Focus" ? 3 : 0), 2)
-          .png()
-          .toBuffer()
-      );
-      parts.push({ input, top: row * h * 2, left: column * w * 2 });
-    }
-  }
-  const create = {
-    width: w * 2 * gaze.length,
-    height: h * 2 * rows.length,
-    channels: 4 as const,
-    background: "#00000000",
-  };
-  const atlas = yield* encode("features", () =>
-    sharp({ create })
-      .composite(parts)
-      .png({ palette: true, colours: 112 })
-      .toBuffer()
+  const cells = rows.flatMap((mood, row) =>
+    gaze.map((dx, column) =>
+      move(
+        column * w - x,
+        row * h - y,
+        features(mood, dx, mood === "Focus" ? 3 : 0, `cell-${row}-${column}-`)
+      )
+    )
   );
-  yield* encode("features", () =>
-    sharp(atlas)
-      .webp({ lossless: true, effort: 6 })
-      .toFile("generated/art/features.webp")
+  return interactive(
+    "features",
+    [0, 0, w * gaze.length, h * rows.length],
+    cells.join("")
   );
-});
+}
 
 const details = Effect.fn("art.details")(function* () {
   for (const [id, draw] of Object.entries(posters)) {
-    const master = image([0, 0, 400, 245], draw(), 2.4);
-    yield* save(`work-${id}`, master.clone(), 85);
-    yield* save(`detail-${id}`, master.clone().resize(512), 80);
-    yield* save(`print-${id}`, master.resize(400, 245), 80);
+    yield* vector(`work-${id}`, [0, 0, 400, 245], draw());
   }
   // All nine prints share a request and appear together on the corkboard.
   const album = milestones
     .map((m, i) => move(i * 200, 0, postcard(m.key)))
     .join("");
-  yield* save(
-    "memories",
-    image([0, 0, 200 * milestones.length, 136], album, 1.25),
-    84
-  );
-  for (const b of books) {
-    yield* save(
-      `book-${b.cover}`,
-      image([0, 0, 200, 160], cover(b.cover), 2.5),
-      92
-    );
+  yield* vector("memories", [0, 0, 200 * milestones.length, 136], album);
+  for (const book of books) {
+    yield* vector(`book-${book.cover}`, [0, 0, 200, 160], cover(book.cover));
   }
   yield* save(
     "cork",
@@ -317,15 +281,10 @@ const firstFrame = Effect.fn("art.firstFrame")(function* (frames: Frame[]) {
 
 function inventory(items: readonly Plate[]) {
   return [
-    ...items.map((name) => `${name}.webp`),
-    ...Object.keys(compactScale).map((name) => `${name}-lite.webp`),
-    ...Object.keys(posters).flatMap((name) => [
-      `work-${name}.webp`,
-      `detail-${name}.webp`,
-      `print-${name}.webp`,
-    ]),
-    ...books.map((book) => `book-${book.cover}.webp`),
-    "memories.webp",
+    ...items.flatMap((name) => [`${name}.svg`, `${name}.webp`]),
+    ...Object.keys(posters).map((id) => `work-${id}.svg`),
+    ...books.map((book) => `book-${book.cover}.svg`),
+    "memories.svg",
     ...["horizon", "studio"].flatMap((name) => [
       `${name}.webp`,
       `${name}-mid.webp`,
@@ -350,7 +309,7 @@ export const render = Effect.gen(function* () {
   sharp.concurrency(concurrency);
   sharp.cache({ memory: 16, files: 0, items: 24 });
   const items = Object.keys(plates) as Plate[];
-  const sheets = yield* Effect.forEach(items, raster, { concurrency });
+  const sheets = yield* Effect.forEach(items, drawLayer, { concurrency });
   yield* firstFrame(sheets.filter((sheet) => sheet !== undefined));
   yield* expressionsSheet();
   yield* details();

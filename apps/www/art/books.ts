@@ -53,7 +53,6 @@ function spine(w: number, h: number, color: string, kind: number) {
         (kind % 2
           ? rect(3, 14, w - 6, 13, label, 0, ink, 1.2)
           : line(`M5 19H${w - 5}`, label, 1.6)) +
-        move(mid, h / 2, path("M0 -12L5 0L0 12L-5 0Z", "none", label, 1.5)) +
         dot(mid, h - 24, 2.3, label)
     )
   );

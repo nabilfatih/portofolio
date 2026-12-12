@@ -124,9 +124,6 @@ export function pot(seed: number, blues = false) {
     ) +
     path("M-46 -64L-18 -62L-13 -6L-34 -8Z", blues ? "#2c495b" : "#883335") +
     path("M22 -69L40 -70L30 -13L26 -8L13 -12Z", blues ? "#6faca2" : "#fe9853") +
-    repeat(8, (i) =>
-      move(-35 + i * 10, -39, path("M0 0L4 -9L8 0L4 10Z", "#ffdda1"))
-    ) +
     line("M-39 -53Q-2 -46 41 -53M-35 -26Q5 -20 35 -26", "#ffc378", 2.4) +
     rect(-53, -82, 106, 20, blues ? "#74ac9a" : "#e68044", 5, ink, 4) +
     oval(0, -81, 51, 10, "#462834", ink, 3) +

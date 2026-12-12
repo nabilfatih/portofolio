@@ -22,6 +22,14 @@ function medal(x: number, y: number, silver: boolean) {
   const rim = silver ? "#b9d1d2" : "#ffbd50";
   const core = silver ? "#7a8b9b" : "#e68031";
   const shine = silver ? "#fffcea" : "#fff2a1";
+  const laurel =
+    line("M4 20Q-21 17 -16 -12", rim, 2.8) +
+    path("M-16 -7Q-23 -20 -10 -23Q-10 -15 -16 -7Z", rim) +
+    path(
+      "M-16 5Q-25 2 -25 -11Q-16 -8 -16 5M-15 4Q-16 -8 -6 -11Q-6 -2 -15 4Z",
+      rim
+    ) +
+    path("M-6 17Q-19 18 -23 7Q-12 8 -6 17M-6 16Q-15 9 -7 2Q-3 9 -6 16Z", rim);
   return move(
     x,
     y,
@@ -33,12 +41,7 @@ function medal(x: number, y: number, silver: boolean) {
       dot(0, 0, 40, core, ink, 4) +
       dot(2, -3, 38, rim, ink, 3.1) +
       dot(2, -3, 31, core, shine, 2.4) +
-      path(
-        "M2 -30L9 -13L29 -12L14 0L18 19L2 9L-14 19L-10 0L-25 -12L-5 -13Z",
-        rim,
-        ink,
-        2.3
-      ) +
+      move(2, -3, laurel + group("scale(-1 1)", laurel)) +
       line("M-29 -22Q-23 -34 -8 -37", shine, 2.5) +
       line("M22 18Q28 12 30 4", shine, 2.5),
     silver ? 15 : -8,

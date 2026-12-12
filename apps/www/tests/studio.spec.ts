@@ -1,0 +1,209 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
+const room = (page: Page) => page.locator(".viewport[data-developed]");
+const navigation = (page: Page) =>
+  page.getByRole("navigation", { name: "Portfolio" });
+const zoom = (page: Page) =>
+  page
+    .locator(".lens")
+    .evaluate(
+      (node) => new DOMMatrixReadOnly(getComputedStyle(node).transform).a
+    );
+const view = (page: Page) => page.locator("main");
+
+async function enter(page: Page) {
+  await page.goto("/");
+  await expect(room(page)).toBeAttached();
+}
+
+test.afterEach(async ({ page }) => {
+  expect(await page.pageErrors()).toEqual([]);
+});
+
+test("keeps the original scene through navigation, history and a second interaction", async ({
+  page,
+}) => {
+  await enter(page);
+  const lens = await page.locator(".lens").elementHandle();
+  await navigation(page).getByRole("link", { name: "Story" }).click();
+  await expect(page).toHaveURL("/story");
+  await expect(page.locator(".photo")).toHaveCount(9);
+  await expect.poll(() => zoom(page)).toBeGreaterThan(2);
+  await page.getByRole("button", { name: "2024–26, StrategyBridgeAI" }).click();
+  await expect(
+    page.getByRole("heading", { name: "StrategyBridgeAI" })
+  ).toBeVisible();
+  await page.getByRole("link", { name: "See the project" }).click();
+  await expect(page).toHaveURL("/work/strategy-console");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://nabilfatih.com/work/strategy-console"
+  );
+  await page.goBack();
+  await expect(view(page)).toHaveAttribute("data-page", "Story");
+  await expect(page.locator(".memory.current h2")).toHaveText(
+    "StrategyBridgeAI"
+  );
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".reading")).toHaveCount(0);
+  expect(await lens?.evaluate((node) => node.isConnected)).toBe(true);
+  await expect(room(page)).toBeAttached();
+  await page.keyboard.press("PageDown");
+  await expect.poll(() => zoom(page)).toBeGreaterThan(1.48);
+  await page.keyboard.press("Home");
+  await expect.poll(() => zoom(page)).toBeCloseTo(1, 2);
+  await page.locator(".hit-cat").click();
+  await expect(page.locator(".hit-cat")).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  await expect(page.locator(".p-catAwake")).toHaveCSS("opacity", "1");
+});
+
+test("keeps the phone shelf in frame and opens the touched spine", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await enter(page);
+  // The keyboard tour moves from the portrait past the screen and board to the shelf.
+  await page.keyboard.press("PageDown");
+  await page.keyboard.press("PageDown");
+  await page.keyboard.press("PageDown");
+  await page.keyboard.press("PageDown");
+  const shelf = page.locator(".hit-books");
+  await expect(shelf).toBeInViewport({ ratio: 0.99 });
+  const rect = await shelf.boundingBox();
+  if (!rect) {
+    throw new Error("Missing shelf");
+  }
+  await page.mouse.click(
+    rect.x + rect.width * 0.385,
+    rect.y + rect.height * 0.5
+  );
+  await expect(page.locator(".volume h2")).toHaveText("Matahari");
+  await page.getByRole("button", { name: "Next book" }).click();
+  await expect(page.locator(".volume h2")).toHaveText("Six Easy Pieces");
+  await page
+    .getByRole("button", { name: "The Cartoon Guide to Physics" })
+    .click();
+  await expect(page.locator(".volume h2")).toHaveText(
+    "The Cartoon Guide to Physics"
+  );
+  await expect(page.locator(".shelf button[aria-pressed=true]")).toHaveCount(1);
+});
+
+test("travels to the bed and wakes without losing the live room", async ({
+  page,
+}) => {
+  await enter(page);
+  await page.getByRole("button", { name: "Take a nap" }).click();
+  await expect(view(page)).toHaveAttribute("data-walking", "");
+  await expect(view(page)).not.toHaveAttribute("data-walking", "", {
+    timeout: 9000,
+  });
+  await expect(view(page)).toHaveAttribute("data-rest", "true");
+  await expect(page.locator(".p-tucked")).toHaveCSS("opacity", "1");
+  await expect(page.locator(".p-cushion")).toHaveCSS("opacity", "1");
+  await expect(page.locator(".rig")).toHaveCSS("isolation", "isolate");
+  await expect(page.locator(".p-foliage")).toHaveCSS("z-index", "1");
+  await page.getByRole("button", { name: "Wake up", exact: true }).click();
+  await expect(page.locator(".p-tucked")).toHaveCSS("opacity", "0");
+  await expect.poll(() => zoom(page), { timeout: 9000 }).toBeCloseTo(1, 2);
+  await expect(page.locator(".hit-head")).toBeVisible();
+  await expect(page.locator(".p-cans")).toHaveCSS("opacity", "1");
+});
+
+test("clock, day, season, lighting and motion controls agree", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await enter(page);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.locator(".clock-toggle").click();
+  await button("Night").click();
+  await expect(page.locator(".time-panel output")).toHaveText("21:30");
+  await expect(view(page)).toHaveAttribute("data-night", "true");
+  await expect(page.locator(".hour")).toHaveAttribute(
+    "transform",
+    "rotate(645 50 50)"
+  );
+  await button("Lamp").click();
+  await expect(page.locator(".p-bulb")).toHaveCSS("opacity", "0");
+  const changeWeather = async (name: string) => {
+    await button(name).click();
+    await expect(view(page)).toHaveAttribute("data-weather", name);
+  };
+  await changeWeather("Clouds");
+  await changeWeather("Rain");
+  await changeWeather("Storm");
+  await changeWeather("Snow");
+  await changeWeather("Clear");
+  await page.locator('input[type="date"]').fill("2028-01-31");
+  await button("Spring").click();
+  await expect(page.locator('input[type="date"]')).toHaveValue("2028-04-30");
+  await expect(view(page)).toHaveAttribute("data-season", "Spring");
+  await button("Noon").click();
+  await expect(page.locator(".midday")).toHaveCSS("opacity", "1");
+  await button("Reset time and weather").click();
+  await expect(page.locator("#time")).toHaveValue("1050");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".clock-toggle")).toBeFocused();
+  await button("Pause motion").click();
+  await expect(view(page)).toHaveAttribute("data-still", "");
+  await button("Resume motion").click();
+  await expect(view(page)).not.toHaveAttribute("data-still", "");
+});
+
+test("dragging a link pans the room without following it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await enter(page);
+  const anchor = page.locator(".hit-letter .pip");
+  const rect = await anchor.boundingBox();
+  if (!rect) {
+    throw new Error("Missing letter");
+  }
+  await page.mouse.move(rect.x + 11, rect.y + 11);
+  await page.mouse.down();
+  await page.mouse.move(72, rect.y + 20, { steps: 10 });
+  await page.mouse.up();
+  await expect(view(page)).toHaveAttribute("data-moved", "");
+  await expect(page).toHaveURL("/");
+  await expect(page.locator(".lens")).not.toHaveCSS("transform", "none");
+  await page.locator(".explore").click();
+  await page
+    .getByRole("dialog", { name: "Explore the studio" })
+    .getByRole("button", { name: "Hide controls" })
+    .click();
+  await expect(navigation(page)).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(navigation(page)).toBeVisible();
+});
+
+test("provides the first frame and career details without scripting", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    baseURL: baseURL ?? "http://127.0.0.1:4317",
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto("/");
+    await expect(page.locator(".poster-studio img")).toBeVisible();
+    await navigation(page).getByRole("link", { name: "Story" }).click();
+    await expect(page.locator(".memory:visible")).toHaveCount(9);
+    await page.getByRole("link", { name: "View CV" }).first().click();
+    await expect(
+      page.getByRole("heading", { name: "Experience" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Education" })
+    ).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});

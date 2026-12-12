@@ -1,0 +1,180 @@
+import { describe, expect, it } from "@effect/vitest";
+import { books } from "#www/src/content/books";
+import { Routes } from "#www/src/routes";
+import { initial } from "#www/src/state";
+import {
+  contain,
+  depth,
+  home,
+  pageCamera,
+  stops,
+  travel,
+  views,
+  weatherCamera,
+} from "./camera.ts";
+import type { Bounds } from "./layout.ts";
+import {
+  boardBox,
+  bookAt,
+  pinboard,
+  printAt,
+  prints,
+  shelf,
+  shelfBox,
+} from "./objects.ts";
+import { poseAt, sleepingCamera } from "./rest.ts";
+import { targets } from "./targets.ts";
+import { goldenHour } from "./weather.ts";
+
+const viewports = [
+  [320, 568],
+  [360, 800],
+  [390, 844],
+  [412, 915],
+  [768, 1024],
+  [812, 375],
+  [1024, 768],
+  [1440, 900],
+  [1920, 1080],
+  [2560, 1080],
+] as const;
+
+function cameraScale(width: number, height: number) {
+  const scene =
+    width / height <= 0.75
+      ? height * 1.9
+      : Math.max(
+          width * 1.05,
+          height * 1.91,
+          Math.min(width * 1.22, height * 2.222_22)
+        );
+  return scene / 2400;
+}
+
+describe("camera bounds", () => {
+  it("ties the deep links to the objects in the room", () => {
+    expect(pageCamera("Project")).toBe(views.display);
+    expect(pageCamera("Contact")).toBe(views.letter);
+    expect(pageCamera("Story")).toBe(views.board);
+    expect(pageCamera("Books")).toBe(views.books);
+    expect(travel(0)).toEqual(home);
+    expect(travel(stops)).toEqual(home);
+    expect(travel(stops + 1)).toEqual(home);
+  });
+  it.each(viewports)("keeps the edges covered at %i by %i", (w, h) => {
+    const scale = cameraScale(w, h);
+    for (const zoom of [-1, 1, 1.3, 2, 3.8, 12]) {
+      for (const sign of [-1, 1]) {
+        const view = contain(
+          { x: 1e5 * sign, y: 1e5 * sign, zoom },
+          w,
+          h,
+          scale
+        );
+        expect(
+          Math.abs(view.x - 960) + w / (2 * view.zoom * scale)
+        ).toBeLessThan(1180);
+        expect(
+          Math.abs(view.y - 540) + h / (2 * view.zoom * scale)
+        ).toBeLessThan(650);
+      }
+    }
+  });
+  it.each(viewports)("frames all seven books at %i by %i", (w, h) => {
+    const base = cameraScale(w, h);
+    const v = contain(travel(4, w / base), w, h, base);
+    const left = shelf.left + (v.x - home.x) * depth.architecture;
+    const pixels = v.zoom * base;
+    expect(w / 2 + (left - v.x) * pixels).toBeGreaterThan(1);
+    expect(
+      w / 2 + (left + books.length * shelf.spacing - v.x) * pixels
+    ).toBeLessThan(w - 1);
+  });
+  it("moves the sun above the time controls on mobile", () => {
+    const before = weatherCamera(375, 812, { ...goldenHour, minute: 720 });
+    const after = weatherCamera(375, 812, goldenHour);
+    expect(before.y).toBeLessThan(after.y);
+    expect(after.zoom).toBeLessThan(views.window.zoom);
+  });
+});
+
+describe("nap and return", () => {
+  it("keeps the head below the lamp while walking", () => {
+    for (let frame = 0; frame <= 320; frame += 1) {
+      const { x, y, size } = poseAt(frame / 320);
+      const horizontal = Math.abs(x - 1140);
+      if (horizontal < 25 + 143 * size) {
+        expect(y - 164 * size).toBeGreaterThan(183);
+      }
+    }
+  });
+  it("brings the cheek to the pillow with a small compression and rebound", () => {
+    const landing = poseAt(0.958);
+    const rest = poseAt(1);
+    expect(poseAt(0)).toMatchObject({ x: 946, y: 420, size: 1, tilt: 0 });
+    expect(landing.y).toBeGreaterThan(rest.y);
+    expect(rest.y + rest.size * 88).toBeCloseTo(680, 0);
+    expect(rest.x).toBeGreaterThan(1700);
+    expect(rest.x + rest.size * 157).toBeLessThan(1865);
+    expect(rest.settle).toBe(1);
+  });
+  it.each(viewports)(
+    "keeps the face in the frame going to bed and back at %i by %i",
+    (w, h) => {
+      const base = cameraScale(w, h);
+      const ratio = w / h;
+      let closest = Number.POSITIVE_INFINITY;
+      for (let index = 0; index <= 640; index += 1) {
+        const t = 1 - Math.abs(320 - index) / 320;
+        const pose = poseAt(t);
+        const c = contain(sleepingCamera(t, ratio), w, h, base);
+        const scale = c.zoom * base;
+        const right =
+          w / 2 - (Math.abs(c.x - pose.x) + pose.size * 139) * scale;
+        const top = h / 2 - (c.y - pose.y + pose.size * 151) * scale;
+        closest = Math.min(closest, right, top);
+      }
+      expect(closest).toBeGreaterThan(0);
+    }
+  );
+});
+
+function overlap([x, y, w, h]: Bounds, [u, v, a, b]: Bounds) {
+  return x < u + a && x + w > u && y < v + b && y + h > v;
+}
+
+describe("room objects", () => {
+  it("does not put two click targets on the same spot", () => {
+    const points = targets(initial(Routes.Studio()));
+    for (const a of points) {
+      for (const b of points) {
+        if (a.id < b.id) {
+          expect(overlap(a.box, b.box), `${a.id} with ${b.id}`).toBe(false);
+        }
+      }
+    }
+  });
+  it("selects the exact spine including the books at each end", () => {
+    for (const [index] of books.entries()) {
+      const x =
+        (shelf.left + shelf.spacing * (index + 0.5) - shelfBox[0]) /
+        shelfBox[2];
+      expect(bookAt(x, 0.5)).toBe(index);
+    }
+    expect(bookAt(0.5, 0)).toBeUndefined();
+  });
+  it("selects the matching chapter from every rotated print", () => {
+    for (const [x, y, angle, index] of prints) {
+      const theta = (angle * Math.PI) / 180;
+      const left = pinboard.x + pinboard.scale * (x - 49 * Math.sin(theta));
+      const top = pinboard.y + pinboard.scale * (y + 49 * Math.cos(theta));
+      expect(
+        printAt(
+          (left - boardBox[0]) / boardBox[2],
+          (top - boardBox[1]) / boardBox[3]
+        )
+      ).toBe(index);
+    }
+    expect(printAt(0.93, 0.82)).toBeUndefined();
+  });
+});

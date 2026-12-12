@@ -41,3 +41,11 @@ jobs:
 
       - name: Verify repository
         run: bun run check
+
+      - name: Install Chromium for the production browser checks
+        working-directory: apps/www
+        run: bun run playwright install --only-shell --with-deps chromium
+
+      - name: Exercise studio navigation and motion
+        working-directory: apps/www
+        run: bun run playwright test --project=chromium

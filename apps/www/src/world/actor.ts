@@ -33,7 +33,7 @@ export function actor(root: HTMLElement, random: Random.Random) {
   function eyeLine() {
     if (walking) {
       return {
-        row: 0,
+        row: expressions.literals.indexOf(pose),
         column: centre + strideGaze,
         lean: 0.23 * strideGaze,
         nod: 1.4,

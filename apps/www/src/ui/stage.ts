@@ -175,6 +175,7 @@ export const Stage = (h: H, m: Model) =>
     .attr("inert", m.route._tag === "Studio" && !m.dialog ? undefined : "")
     .children(
       h.canvas.class("surface").attr("aria-hidden", "true"),
+      h.canvas.class("transit").attr("aria-hidden", "true"),
       h.div.class("world").children(
         h.div.class("lens").children(
           h.div
@@ -317,8 +318,12 @@ export const Stage = (h: H, m: Model) =>
               h.div
                 .class("plane", "lighting")
                 .children(
-                  h.div.class("plane", "light"),
-                  h.div.class("plane", "lamplight"),
+                  h.div
+                    .class("plane", "exposure")
+                    .children(
+                      h.div.class("plane", "light"),
+                      h.div.class("plane", "lamplight")
+                    ),
                   Layer(h, "bulb"),
                   Layer(h, "rays")
                 ),

@@ -49,16 +49,15 @@ function fanSlots(place: Projection, y: number, count: number, tint: string) {
   );
 }
 
-// Project the horizontal and vertical tangents at each decal's centre.
-// Both axes have the same size in metres, so round stickers become ellipses
-// in the same perspective as the case underneath them.
-function sticker(panel: typeof monitor, u: number, v: number, print: string) {
-  const [x, y] = panel.surface(u, v);
-  const [right, down] = panel.surface(u + 0.001 / panel.width, v);
-  const [across, bottom] = panel.surface(u, v + 0.001 / panel.height);
+// The inlay follows the lid, including its foreshortening. Project the
+// horizontal and vertical tangents one millimetre from its centre.
+function inlay() {
+  const [x, y] = notebook.surface(0.5, 0.5);
+  const [right, down] = notebook.surface(0.5 + 0.001 / notebook.width, 0.5);
+  const [across, bottom] = notebook.surface(0.5, 0.5 + 0.001 / notebook.height);
   return group(
     `matrix(${right - x} ${down - y} ${across - x} ${bottom - y} ${x} ${y})`,
-    print
+    appleMark()
   );
 }
 
@@ -132,31 +131,7 @@ export function display() {
     path("M357 514L369 530L347 721L335 732Z", "#352c3f", ink, 4.2) +
     line("M351 525L330 724", "#c09579", 3.3) +
     oval(314, 657, 14, 24, "#242234", "#99888a", 2.2) +
-    line("M318 650Q290 719 197 708T80 680", ink, 5.5) +
-    sticker(
-      monitor,
-      0.826,
-      0.61,
-      dot(0, 0, 46, "#ffe5ae", "#141324", 3.6) +
-        dot(0, 0, 40, "#23434d") +
-        repeat(3, (i) =>
-          move(0, 0, oval(0, 0, 32, 12, "none", "#95dbc1", 2.4), i * 60)
-        ) +
-        dot(0, 0, 7, "#fd9d4c")
-    ) +
-    sticker(
-      monitor,
-      0.81,
-      0.192,
-      move(
-        0,
-        0,
-        path("M-18 -6L-1 -24L18 -13L24 25L-19 18Z", "#fbdd95", ink, 3.8) +
-          path("M-12 11V-10H-3L11 7V-11H17V16H8L-5 0V13Z", "#bf5034"),
-        12,
-        1.08
-      )
-    )
+    line("M318 650Q290 719 197 708T80 680", ink, 5.5)
   );
 }
 
@@ -303,7 +278,7 @@ export function laptop() {
           2.5
         )
     ) +
-    sticker(notebook, 0.5, 0.5, appleMark())
+    inlay()
   );
 }
 

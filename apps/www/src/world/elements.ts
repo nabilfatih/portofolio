@@ -1,5 +1,6 @@
 import { Data, Effect } from "effect";
 import { art as source } from "#www/src/images";
+import type { Frame } from "./frames.ts";
 import type { Plate } from "./layout.ts";
 import { shapes } from "./layout.ts";
 import { compactRenderer, slowVectorPaint, surface } from "./raster.ts";
@@ -101,7 +102,8 @@ function compactDisplay() {
  * An interrupted request keeps the first frame and normal portfolio links. */
 export const develop = Effect.fn("scene.develop")(function* (
   root: HTMLElement,
-  signal: AbortSignal
+  signal: AbortSignal,
+  frame: Frame
 ) {
   const viewport = find(root, ".viewport");
   const poster = viewport.querySelector<HTMLImageElement>(".poster-studio img");
@@ -119,16 +121,22 @@ export const develop = Effect.fn("scene.develop")(function* (
       ),
     { concurrency: compact ? 6 : 10 }
   );
-  // Both renderers share the decoded drawings, even if a slow compositor
-  // needs to switch in the middle of the first camera move.
+  // Both renderers share the decoded drawings. A slow compositor can
+  // change over after the first camera move without requesting new art.
   const layers = new Map(images);
+  const showOriginals = () => {
+    for (const [name, image] of images) {
+      paint(viewport, name).style.backgroundImage = `url("${image.src}")`;
+    }
+    viewport.removeAttribute("data-raster");
+  };
   const combine = nextPaint.pipe(
     Effect.andThen(
       Effect.callback<boolean>((resume) => {
         // Keep the existing frame visible and interactive until the final
         // canvas is painted. A missing context falls back to the SVG scene.
         const ready = () => resume(Effect.succeed(true));
-        if (!surface(viewport, layers, signal, ready)) {
+        if (!surface(viewport, layers, signal, frame, ready, showOriginals)) {
           resume(Effect.succeed(false));
         }
       })
@@ -140,9 +148,7 @@ export const develop = Effect.fn("scene.develop")(function* (
       slowVectorPaint(viewport, layers.get("clouds")));
   if (!(software && (yield* combine))) {
     yield* nextPaint;
-    for (const [name, image] of images) {
-      paint(viewport, name).style.backgroundImage = `url("${image.src}")`;
-    }
+    showOriginals();
     if (!software) {
       yield* observeFrames(root).pipe(
         Effect.flatMap((slow) => (slow ? combine : Effect.void)),

@@ -1,6 +1,7 @@
 import type { Draw, Size } from "./brush.ts";
 import { brush } from "./brush.ts";
-import { lighting, outside, stationary } from "./composite.ts";
+import { cachePixels, lighting, outside, stationary } from "./composite.ts";
+import type { Frame } from "./frames.ts";
 import type { Plate } from "./layout.ts";
 import type { Focus } from "./texture.ts";
 
@@ -163,43 +164,54 @@ interface Piece {
   readonly style: CSSStyleDeclaration;
 }
 
-// Limit the backing store on tablets. A stable close-up can use the full
-// pixel grid of a 1080p phone even after a slow compositor needed relief.
-function density(area: number, zoom: number, moving: boolean, slow: boolean) {
-  if (moving && slow) {
-    return Math.min(devicePixelRatio, 1, Math.sqrt(540_000 / area));
+// Assigning either canvas dimension clears its pixels, even if the value
+// didn't change. Keep the display allocation fixed for a given viewport.
+function fit(
+  canvas: HTMLCanvasElement,
+  width: number,
+  height: number,
+  scale: number
+) {
+  // Round down to keep both dimensions inside the chosen pixel budget.
+  const w = Math.max(1, Math.floor(width * scale));
+  const h = Math.max(1, Math.floor(height * scale));
+  if (canvas.width !== w) {
+    canvas.width = w;
   }
-  if (!moving && zoom > 1.08) {
-    return Math.min(devicePixelRatio, 3, Math.sqrt(2_650_000 / area));
+  if (canvas.height !== h) {
+    canvas.height = h;
   }
-  return Math.min(devicePixelRatio, 2, Math.sqrt(1_350_000 / area));
 }
 
 export function surface(
   viewport: HTMLElement,
   images: Images,
   signal: AbortSignal,
-  onReady: () => void
+  frame: Frame,
+  onReady: () => void,
+  showOriginals: () => void
 ) {
   const screen = viewport.querySelector<HTMLCanvasElement>(".surface");
   const world = viewport.querySelector<HTMLElement>(".world");
   const lens = viewport.querySelector<HTMLElement>(".lens");
   const planes = viewport.querySelector<HTMLElement>(".planes");
-  // The scene only writes to the final surface. Leave acceleration available
-  // here even on phones where the small tint masks use a software context.
+  // Keep the last complete picture behind the moving one. Avoid copying
+  // millions of pixels back through the CPU on software compositors.
   const ctx = screen?.getContext("2d", { alpha: false });
   const root = viewport.closest("main");
   if (!(ctx && screen && world && lens && planes && root)) {
     return false;
   }
-  let frame = 0;
   let content: Piece[] = [];
   let width = 0;
   let height = 0;
   let worldWidth = 0;
   let worldHeight = 0;
   let changed = true;
-  let ratio = 0;
+  let displayPixels = 2_650_000;
+  const preview = viewport
+    .querySelector<HTMLCanvasElement>(".transit")
+    ?.getContext("2d", { alpha: false });
   let lastView = "";
   let movingUntil = 0;
   let previous = 0;
@@ -210,7 +222,7 @@ export function surface(
     const gap = time - previous;
     if (previous && slowFrames < 4) {
       slowFrames =
-        gap > 25 && gap < 160 ? slowFrames + 1 : Math.max(0, slowFrames - 0.18);
+        gap > 22 && gap < 160 ? slowFrames + 1 : Math.max(0, slowFrames - 0.18);
     }
     previous = time;
   }
@@ -219,6 +231,7 @@ export function surface(
   const focus: Focus = {
     sharp: false,
     stationary: false,
+    textures: new WeakMap(),
     zoomed: false,
     budget: 0,
     limit: 0,
@@ -234,6 +247,14 @@ export function surface(
     }
     return true;
   }
+  const fitDisplay = () => {
+    const grid = Math.min(
+      devicePixelRatio,
+      3,
+      Math.sqrt(displayPixels / (width * height))
+    );
+    fit(screen, width, height, grid);
+  };
   const measureScene = () => {
     worldWidth = world.offsetWidth;
     worldHeight = world.offsetHeight;
@@ -244,45 +265,53 @@ export function surface(
       focus.warmup = queue;
     }
     content = [...planes.children].map((node) => piece(node, images, focus));
+    fitDisplay();
     changed = false;
-    ratio = 0;
   };
   const setView = (time: number) => {
-    // A throttled refresh rate should only lower the resolution in transit.
-    // Keep the measured rig and cached tints while changing the pixel grid.
-    const view = movement.transform;
-    if (view !== lastView) {
-      lastView = view;
-      movingUntil = time + 160;
+    // A slow device can compose a moving frame on a smaller buffer.
+    // Publish only the finished picture to the visible surface.
+    const m = new DOMMatrixReadOnly(lastView);
+    // Keep a single moving picture through the push off the desk and the
+    // landing, including the holds at either end of the camera movement.
+    const still = root.hasAttribute("data-still");
+    const moving =
+      time < movingUntil || (!still && root.hasAttribute("data-walking"));
+    let target: Context = ctx;
+    if (
+      preview &&
+      slowFrames >= 4 &&
+      moving &&
+      !still &&
+      viewport.hasAttribute("data-raster") &&
+      screen.width * screen.height > 540_000
+    ) {
+      fit(
+        preview.canvas,
+        width,
+        height,
+        Math.min(1, Math.sqrt(540_000 / (width * height)))
+      );
+      target = preview;
     }
-    const m = new DOMMatrixReadOnly(view);
-    const sampling = density(
-      width * height,
-      m.a,
-      time < movingUntil,
-      slowFrames >= 4
-    );
-    if (sampling !== ratio) {
-      ratio = sampling;
-      screen.width = Math.round(width * ratio);
-      screen.height = Math.round(height * ratio);
-    }
-    ctx.setTransform(
-      ratio,
+    const grid = target.canvas;
+    target.setTransform(
+      grid.width / width,
       0,
       0,
-      ratio,
-      width * ratio * 0.5,
-      height * ratio * 0.5
+      grid.height / height,
+      grid.width * 0.5,
+      grid.height * 0.5
     );
-    ctx.transform(m.a, m.b, m.c, m.d, m.e, m.f);
-    ctx.translate(-worldWidth * 0.5, -worldHeight * 0.5);
+    target.transform(m.a, m.b, m.c, m.d, m.e, m.f);
+    target.translate(-worldWidth * 0.5, -worldHeight * 0.5);
     focus.zoomed = m.a > 1.08;
-    focus.sharp = time >= movingUntil && focus.zoomed;
-    focus.stationary = slowFrames >= 4 && time >= movingUntil && !focus.warmup;
+    focus.sharp = !moving && focus.zoomed;
+    focus.stationary = slowFrames >= 4 && !moving && !focus.warmup;
     // Leave the rest of each frame to the gesture, the rig and compositing.
     focus.budget = 2;
     focus.limit = slowFrames >= 4 ? 1_900_000 : 7_000_000;
+    return target;
   };
   const reveal = () => {
     if (viewport.hasAttribute("data-raster")) {
@@ -294,37 +323,83 @@ export function surface(
     }
     onReady();
   };
+  const trackMovement = (time: number) => {
+    const view = movement.transform;
+    if (view !== lastView) {
+      lastView = view;
+      movingUntil = time + 160;
+    }
+    // Never exchange renderers under the fingers. Keep the existing
+    // picture in place until the first gesture settles.
+    return (
+      switching &&
+      !viewport.hasAttribute("data-raster") &&
+      (time < movingUntil ||
+        viewport.hasAttribute("data-drag") ||
+        root.hasAttribute("data-walking"))
+    );
+  };
+  // Calibrate once, behind the poster or the live vectors. If a single
+  // software paint already takes an entire refresh interval, choose a
+  // grid on which the wall and desk can also be cached. Never resize a
+  // visible surface to adapt to a gesture.
+  const readyToShow = (start: number) => {
+    if (viewport.hasAttribute("data-raster")) {
+      return true;
+    }
+    if (focus.warmup) {
+      focus.warmup = undefined;
+      return false;
+    }
+    if (
+      screen.width * screen.height > cachePixels &&
+      performance.now() - start > 17
+    ) {
+      slowFrames = 4;
+      displayPixels = cachePixels;
+      fitDisplay();
+      return false;
+    }
+    return true;
+  };
   const draw = (time: number) => {
-    frame = 0;
     if (document.hidden) {
+      return;
+    }
+    if (trackMovement(time)) {
+      frame.request(draw);
       return;
     }
     sampleCadence(time);
     if (changed) {
       measureScene();
     }
+    if (!(width && height)) {
+      return;
+    }
     if (!prepare()) {
-      frame = requestAnimationFrame(draw);
+      frame.request(draw);
       return;
     }
-    setView(time);
+    const target = setView(time);
+    const start = performance.now();
     for (const child of content) {
-      child.draw(ctx);
+      child.draw(target);
     }
-    if (focus.warmup) {
-      focus.warmup = undefined;
-      frame = requestAnimationFrame(draw);
+    if (!readyToShow(start)) {
+      frame.request(draw);
       return;
     }
+    preview?.canvas.toggleAttribute("data-visible", target !== ctx);
     reveal();
     if (!root.hasAttribute("data-still") || time < activeUntil) {
-      frame = requestAnimationFrame(draw);
+      frame.request(draw);
     }
   };
   function invalidate() {
     activeUntil = performance.now() + 720;
-    if (!(frame || document.hidden)) {
-      frame = requestAnimationFrame(draw);
+    if (!(frame.scheduled || document.hidden)) {
+      frame.request(draw);
     }
   }
   const observer = new ResizeObserver(() => {
@@ -351,18 +426,33 @@ export function surface(
   };
   const activity = new MutationObserver(toggle);
   activity.observe(root, { attributes: true, attributeFilter: ["data-still"] });
-  document.addEventListener("visibilitychange", invalidate, { signal });
+  const close = () => {
+    observer.disconnect();
+    activity.disconnect();
+    redraw.disconnect();
+    frame.cancel();
+    content = [];
+    queue.length = 0;
+    document.removeEventListener("visibilitychange", invalidate);
+    screen.removeEventListener("contextlost", restore);
+    preview?.canvas.removeEventListener("contextlost", restore);
+    signal.removeEventListener("abort", close);
+  };
+  // Losing a graphics buffer must not take the room or its controls with it.
+  // The originals are still decoded and share the current pose and lens.
+  const restore = () => {
+    const developing = !viewport.hasAttribute("data-raster");
+    close();
+    showOriginals();
+    if (developing) {
+      onReady();
+    }
+  };
+  document.addEventListener("visibilitychange", invalidate);
+  screen.addEventListener("contextlost", restore);
+  preview?.canvas.addEventListener("contextlost", restore);
+  signal.addEventListener("abort", close, { once: true });
   draw(performance.now());
   toggle();
-  signal.addEventListener(
-    "abort",
-    () => {
-      observer.disconnect();
-      activity.disconnect();
-      redraw.disconnect();
-      cancelAnimationFrame(frame);
-    },
-    { once: true }
-  );
   return true;
 }

@@ -3,19 +3,15 @@ import { Mount } from "effect/ui";
 import { Message, Model } from "#www/src/state";
 import { actor } from "./actor.ts";
 import { atmosphere } from "./air.ts";
-import {
-  interpolate,
-  pageCamera,
-  viewfinder,
-  weatherCamera,
-} from "./camera.ts";
+import { pageCamera, weatherCamera } from "./camera.ts";
 import { develop, find, paint } from "./elements.ts";
+import { studioFrames } from "./frames.ts";
 import type { Send } from "./gestures.ts";
 import { controls } from "./gestures.ts";
 import { syncClock, syncForecast } from "./local.ts";
 import { bedMotion, sleepingCamera } from "./rest.ts";
 import { soundscape } from "./sound.ts";
-import { smooth } from "./weather.ts";
+import { viewfinder } from "./viewfinder.ts";
 
 function utilities(root: HTMLElement, send: Send, signal: AbortSignal) {
   const status = find(root, ".status");
@@ -115,7 +111,8 @@ function direct(
   signal: AbortSignal
 ) {
   const stage = find(root, ".viewport");
-  const camera = viewfinder(root, stage);
+  const frames = studioFrames(signal);
+  const camera = viewfinder(root, stage, frames);
   const preference = matchMedia("(prefers-reduced-motion: reduce)");
   const character = actor(root, random);
   const seconds = root
@@ -132,7 +129,7 @@ function direct(
       send(Message.BlockedAudio());
     }
   });
-  const air = atmosphere(root, sound.thunder);
+  const air = atmosphere(root, sound.thunder, frames.weather);
   let state = initial;
   let ready = false;
   let following = false;
@@ -142,19 +139,14 @@ function direct(
   let reduced = preference.matches;
   let typing = 0;
 
-  const sleep = bedMotion(root, (progress, direction) => {
+  const sleep = bedMotion(root, frames.pose, (progress, direction) => {
     cursor = progress;
     character.rest(progress, direction);
     if (following) {
-      const destination = sleepingCamera(progress, camera.aspect(), direction);
-      // Follow the same instant as the body. A second spring here would
-      // lag one frame behind at every step and drift on a busy device.
-      const distance = state.sleeping ? 1 - from : from;
-      const approach = Math.min(0.186, distance);
-      const amount = approach
-        ? smooth(Math.abs(progress - from) / approach)
-        : 1;
-      camera.go(interpolate(entry, destination, amount), true);
+      camera.go(
+        sleepingCamera(progress, camera.span(), entry, from, state.sleeping),
+        true
+      );
     }
     root.toggleAttribute("data-walking", progress > 0 && progress < 1);
   });
@@ -162,7 +154,7 @@ function direct(
   const feedback = new Map<HTMLElement, Animation>();
   function animate(
     element: HTMLElement,
-    frames: Keyframe[],
+    keyframes: Keyframe[],
     duration: number,
     composite: CompositeOperation = "replace"
   ) {
@@ -176,7 +168,7 @@ function direct(
       return;
     }
     const effect = element.animate(
-      frames.map((key) => ({ easing: "ease-in-out", ...key })),
+      keyframes.map((key) => ({ easing: "ease-in-out", ...key })),
       { duration, composite, id: "feedback" }
     );
     feedback.set(element, effect);
@@ -324,7 +316,7 @@ function direct(
         instant
       );
     } else if (state.sleeping) {
-      camera.go(sleepingCamera(1, camera.aspect()), instant);
+      camera.go(sleepingCamera(1, camera.span()), instant);
     } else {
       camera.reset();
     }
@@ -428,6 +420,7 @@ function direct(
   }
 
   return {
+    surface: frames.surface,
     developed: () => {
       ready = true;
       if (state.sleeping) {
@@ -509,7 +502,9 @@ export const Explore = Mount.makeStream(
         // responsive room still until a visitor enters the studio.
         const entered = yield* Latch.make(model.route._tag === "Studio");
         yield* entered.await.pipe(
-          Effect.andThen(() => develop(node, studio.controller.signal)),
+          Effect.andThen(() =>
+            develop(node, studio.controller.signal, studio.scene.surface)
+          ),
           Effect.tap(() => Effect.sync(studio.scene.developed)),
           Effect.catchTag("LayerUnavailable", () =>
             Effect.sync(() => {

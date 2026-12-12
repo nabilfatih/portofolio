@@ -188,37 +188,95 @@ test("repaints the bulb after toggling the lamp on a stationary surface", async 
   await expect.poll(brightness).toBeGreaterThan(dark + 75);
 });
 
-test("recovers a sharp close-up after a slow pan without a new gesture", async ({
+test("keeps the display intact through a slow pan and sharpens it after release", async ({
   page,
 }) => {
   await slowDisplay(page);
-  const screen = page.locator("canvas.surface");
-  const measure = () =>
-    screen.evaluate((node: HTMLCanvasElement) => node.width / node.clientWidth);
-  await expect.poll(measure).toBe(2);
+  const surface = page.locator("canvas.surface");
+  const motion = page.locator("canvas.transit");
+  const width = await surface.evaluate((node: HTMLCanvasElement) => {
+    const observer = new MutationObserver(() => {
+      node.dataset.cleared = "true";
+    });
+    observer.observe(node, {
+      attributes: true,
+      attributeFilter: ["width", "height"],
+    });
+    return node.width;
+  });
+  expect(width).toBeGreaterThan(780);
   await page.keyboard.type("====");
-  await expect.poll(measure).toBeGreaterThan(2);
-  const movement = await screen.evaluate(
-    (node: HTMLCanvasElement) =>
-      new Promise<number>((resolve) => {
-        let frames = 0;
-        function pan() {
-          if (frames >= 12 || node.width === node.clientWidth) {
-            resolve(node.width / node.clientWidth);
-            return;
+  // Only the intermediate picture can get cheaper. Resizing the displayed
+  // canvas even to the same width clears the entire visible frame.
+  await expect(motion).toBeVisible();
+  await expect(motion).toHaveAttribute("width", "390");
+  const sharp = () =>
+    expect
+      .poll(() =>
+        surface.evaluate((node: HTMLCanvasElement) => {
+          const ctx = node.getContext("2d");
+          if (!ctx) {
+            throw new Error("Missing display context");
           }
-          frames += 1;
-          document.dispatchEvent(
-            new KeyboardEvent("keydown", { key: "ArrowRight" })
-          );
-          requestAnimationFrame(pan);
-        }
-        pan();
-      })
-  );
-  expect(movement).toBe(1);
-  await expect.poll(measure).toBeGreaterThan(2);
+          return ctx.getTransform().a;
+        })
+      )
+      .toBeGreaterThan(6);
+  await sharp();
+  await expect(motion).toBeHidden();
+  await page.keyboard.press("ArrowRight");
+  await expect(motion).toBeVisible();
+  await expect(motion).toHaveAttribute("width", "390");
+  await sharp();
+  await expect(motion).toBeHidden();
+  await expect(surface).not.toHaveAttribute("data-cleared", "true");
   await expect(page).toHaveURL("/");
+});
+
+test("keeps the original wall texture through native viewport changes", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "deviceMemory", { value: 2 });
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    let passes = 0;
+    Object.defineProperty(CanvasRenderingContext2D.prototype, "drawImage", {
+      value(
+        this: CanvasRenderingContext2D,
+        source: CanvasImageSource,
+        ...args: number[]
+      ) {
+        Reflect.apply(draw, this, [source, ...args]);
+        if (
+          source instanceof HTMLImageElement &&
+          source.src.includes("/room-")
+        ) {
+          passes += 1;
+          document.documentElement.dataset.wallPaints = String(passes);
+        }
+      },
+    });
+  });
+  await page.goto("/");
+  const screen = page.locator("[data-raster] canvas.surface");
+  await expect(screen).toBeVisible();
+  const fit = async (width: number, height: number) => {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(() =>
+        screen.evaluate((node: HTMLCanvasElement) => node.width / node.height)
+      )
+      .toBeCloseTo(width / height, 2);
+    await expect(page.locator("html")).toHaveAttribute("data-wall-paints", "1");
+  };
+  await fit(320, 568);
+  await fit(844, 390);
+  await fit(390, 844);
+  await page.locator(".hit-head").click();
+  await expect(page.locator(".p-features")).not.toHaveCSS(
+    "background-position-y",
+    "0%"
+  );
 });
 
 test("reuses the decoded vectors and repaints a sharper shelf after a phone zoom", async ({

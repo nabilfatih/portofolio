@@ -1,4 +1,5 @@
 import type { Camera } from "./camera.ts";
+import { home } from "./camera.ts";
 import { clamp } from "./weather.ts";
 
 export interface Point {
@@ -67,8 +68,60 @@ export function followAxis(
   };
 }
 
-export function glide(speed: number, elapsed: number) {
-  const friction = 184;
+// The screen translation is the product of the camera offset and zoom.
+// Smooth the three components of that projection with the same response.
+// A fixed cursor anchor then stays fixed even during an interrupted zoom.
+export function projectMotion(
+  from: Camera,
+  speed: Camera,
+  target: Camera,
+  elapsed: number,
+  frequency: number
+) {
+  const follow = (axis: "x" | "y") =>
+    followAxis(
+      (from[axis] - home[axis]) * from.zoom,
+      speed[axis],
+      (target[axis] - home[axis]) * target.zoom,
+      elapsed,
+      frequency
+    );
+  const x = follow("x");
+  const y = follow("y");
+  const zoom = followAxis(
+    from.zoom,
+    speed.zoom,
+    target.zoom,
+    elapsed,
+    frequency
+  );
+  return {
+    view: {
+      x: home.x + x.value / zoom.value,
+      y: home.y + y.value / zoom.value,
+      zoom: zoom.value,
+    },
+    speed: { x: x.speed, y: y.speed, zoom: zoom.speed },
+  };
+}
+
+export function glide(speed: number, elapsed: number, friction = 156) {
   const decay = Math.exp(-elapsed / friction);
   return { distance: speed * friction * (1 - decay), speed: speed * decay };
+}
+
+// Wheel hardware sends anything from subpixel deltas to hundreds of lines
+// per second. Admit a single detent immediately and bound sustained travel
+// by elapsed time, independent of how often the browser delivers events.
+export function wheelInput() {
+  let last = 0;
+  let lead = 0;
+  return (delta: number, now: number) => {
+    const dt = Math.max(0, now - last);
+    last = now;
+    lead = Math.sign(lead) * Math.max(0, Math.abs(lead) - dt * 1.25);
+    const previous = lead;
+    lead = clamp(lead + clamp(delta, -112, 112), -112, 112);
+    return lead - previous;
+  };
 }

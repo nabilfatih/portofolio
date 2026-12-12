@@ -47,7 +47,8 @@
       #1a0e2380 110%
     );
 }
-.surface {
+.surface,
+.transit {
   position: absolute;
   inset: 0;
   display: none;
@@ -55,7 +56,8 @@
   height: 100%;
   pointer-events: none;
 }
-[data-raster] .surface {
+[data-raster] .surface,
+[data-raster] .transit[data-visible] {
   display: block;
 }
 /* The small compositor already paints its own light and shade. Avoid
@@ -229,9 +231,6 @@
 .p-pocket {
   transform-origin: 13.636364% 50%;
 }
-.p-portrait {
-  transform-origin: 43.137255% 68.493151%;
-}
 
 .hairline {
   transform-origin: 49.4% 41%;
@@ -258,7 +257,6 @@
 }
 .p-features {
   background-position: 50% 0;
-  transform-origin: 49% 42%;
 }
 /* The eyes and mouth change independently of the moving head. Give the
    vector sheet its own paint surface at the current camera scale. */
@@ -571,14 +569,14 @@
   visibility: hidden;
 }
 @media (hover: hover) and (pointer: fine) {
-  .hit:hover {
+  [data-pointing] .hit:hover {
     z-index: 3;
   }
-  .hit:hover .hint {
+  [data-pointing] .hit:hover .hint {
     opacity: 1;
     transform: none;
   }
-  .hit:hover .pip {
+  [data-pointing] .hit:hover .pip {
     background-color: var(--warm);
     opacity: 1;
     transform: scale(1.17);
@@ -716,12 +714,6 @@
   .p-pocket,
   .head {
     animation: breath 4.3s ease-in-out -0.11s infinite;
-  }
-  .p-farSleeve {
-    animation: breath 4.3s ease-in-out -0.05s infinite;
-  }
-  .p-nearSleeve {
-    animation: breath 4.3s ease-in-out -0.21s infinite;
   }
   .p-nearHand {
     animation: typing 7.7s ease-in-out infinite;
@@ -986,12 +978,12 @@
 }
 @keyframes shirt {
   42% {
-    scale: 1.011 1.018;
-    translate: 0 -0.66%;
+    scale: 1.005 1.006;
+    translate: 0 -0.28%;
   }
   56% {
-    scale: 1.008 1.015;
-    translate: 0 -0.57%;
+    scale: 1.004 1.004;
+    translate: 0 -0.22%;
   }
 }
 @keyframes breath {
@@ -1052,10 +1044,10 @@
     transform: rotate(2.4deg);
   }
   28% {
-    transform: rotate(1.7deg) translateX(1.5%);
+    transform: rotate(1.7deg);
   }
   50% {
-    transform: rotate(0.55deg) translateX(1.1%);
+    transform: rotate(0.55deg);
   }
   68% {
     transform: rotate(3deg);

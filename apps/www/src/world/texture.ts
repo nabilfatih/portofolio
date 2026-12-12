@@ -1,9 +1,11 @@
+import { faceRows } from "#www/src/state";
 import type { Draw, Size } from "./brush.ts";
 
 export interface Focus {
   budget: number;
   limit: number;
   sharp: boolean;
+  warmup: Array<() => void> | undefined;
   zoomed: boolean;
 }
 
@@ -47,10 +49,10 @@ export function illustration(
   const face = node.classList.contains("p-features");
   const shadow = node.classList.contains("p-shadow");
   const tinted = node.matches(
-    ".p-clouds,.p-water,.p-glints,.p-islands,.p-beach,.p-ivy,.p-palm"
+    ".p-clouds,.p-water,.p-glints,.p-islands,.p-beach,.p-ivy,.p-trail,.p-tendrils,.p-palm,.p-fronds,.p-fan"
   );
   const sw = image.naturalWidth / (face ? 7 : 1);
-  const sh = image.naturalHeight / (face ? 5 : 1);
+  const sh = image.naturalHeight / (face ? faceRows.length : 1);
   const base = layer();
   const detail = layer();
   const ink = base.getContext("2d");
@@ -73,10 +75,10 @@ export function illustration(
       if (face) {
         const [x = "0", y = "0"] = position.split(" ");
         sx = sw * Math.round(number(x) * 0.06);
-        sy = sh * Math.round(number(y) * 0.04);
+        sy = sh * Math.round((number(y) * (faceRows.length - 1)) / 100);
       }
-      const size = node.classList.contains("p-room") ? 1_180_000 : 420_000;
-      const scale = Math.min(1.7, Math.sqrt(size / (sw * sh)));
+      const size = node.classList.contains("p-room") ? 1_180_000 : 315_000;
+      const scale = Math.min(1.65, Math.sqrt(size / (sw * sh)));
       base.width = Math.ceil(sw * scale);
       base.height = Math.ceil(sh * scale);
       if (ink) {
@@ -125,7 +127,7 @@ export function illustration(
     // both surfaces so looking at a leaf cannot allocate a full-size wall.
     const sample = Math.min(
       density,
-      Math.sqrt(1_650_000 / (width * height)),
+      Math.sqrt(1_530_000 / (width * height)),
       Math.sqrt(focus.limit / (w * h))
     );
     detail.width = Math.ceil(width * sample);
@@ -151,6 +153,12 @@ export function illustration(
       if (detail.width) {
         detail.width = 0;
       }
+      return;
+    }
+    // Only queue visible regions. A narrow portrait crop leaves most of
+    // the bookcase, bed and desk out of sight until the visitor turns.
+    if (focus.warmup) {
+      focus.warmup.push(preview);
       return;
     }
     const filter = preview();

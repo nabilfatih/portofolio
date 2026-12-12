@@ -87,7 +87,7 @@ const svgAttributes = (data: Readonly<Record<string, string | number>>) =>
   );
 
 // Embed the paths once in the document. Local fragments paint immediately,
-// including the first time a drawer opens, without client-side SVG parsing.
+// including the first time a drawer opens, without rebuilding each icon.
 export function glyphs(): HtmlTagDescriptor {
   return {
     tag: "svg",

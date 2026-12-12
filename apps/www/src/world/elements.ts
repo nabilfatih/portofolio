@@ -2,7 +2,7 @@ import { Data, Effect } from "effect";
 import { art as source } from "#www/src/images";
 import type { Plate } from "./layout.ts";
 import { shapes } from "./layout.ts";
-import { compactRenderer, surface } from "./raster.ts";
+import { compactRenderer, slowVectorPaint, surface } from "./raster.ts";
 
 export function find(root: HTMLElement, selector: string): HTMLElement {
   const item = root.querySelector<HTMLElement>(selector);
@@ -121,10 +121,23 @@ export const develop = Effect.fn("scene.develop")(function* (
   );
   // Both renderers share the decoded drawings, even if a slow compositor
   // needs to switch in the middle of the first camera move.
+  const layers = new Map(images);
   const combine = nextPaint.pipe(
-    Effect.map(() => surface(viewport, new Map(images), signal))
+    Effect.andThen(
+      Effect.callback<boolean>((resume) => {
+        // Keep the existing frame visible and interactive until the final
+        // canvas is painted. A missing context falls back to the SVG scene.
+        const ready = () => resume(Effect.succeed(true));
+        if (!surface(viewport, layers, signal, ready)) {
+          resume(Effect.succeed(false));
+        }
+      })
+    )
   );
-  const software = compactRenderer();
+  const software =
+    compactRenderer() ||
+    (!root.hasAttribute("data-still") &&
+      slowVectorPaint(viewport, layers.get("clouds")));
   if (!(software && (yield* combine))) {
     yield* nextPaint;
     for (const [name, image] of images) {

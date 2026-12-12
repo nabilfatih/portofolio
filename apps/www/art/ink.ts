@@ -42,6 +42,14 @@ export const rect = (
 ) =>
   `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${r}" ${coat(fill, stroke, width)}/>`;
 
+// Compound paths can stamp hundreds of overlapping ovals as one silhouette.
+// Trace each loop in the same direction to keep the nonzero fill continuous.
+export function ovalLoop(x: number, y: number, rx: number, ry = rx) {
+  const arc = `a${n(rx)} ${n(ry)} 0 0 1`;
+  const width = n(2 * n(rx));
+  return `M${n(x - rx)} ${n(y)}${arc} ${width} 0${arc} -${width} 0Z`;
+}
+
 export const oval = (
   x: number,
   y: number,

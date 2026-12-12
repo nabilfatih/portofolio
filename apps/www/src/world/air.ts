@@ -1,4 +1,5 @@
 import { find, paint } from "./elements.ts";
+import type { Frame } from "./frames.ts";
 import { compactRenderer } from "./raster.ts";
 import { buoyancy, surf } from "./waves.ts";
 import type { Climate } from "./weather.ts";
@@ -117,11 +118,6 @@ function skyGlimmers(
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, tau);
     ctx.fill();
-    if (night > 0.5 && shimmer > 0.55) {
-      ctx.globalAlpha *= (shimmer - 0.55) * 1.5;
-      ctx.fillRect(x - 4, y - 0.55, 8, 1.1);
-      ctx.fillRect(x - 0.55, y - 5, 1.1, 10);
-    }
   }
   ctx.globalAlpha = 1;
 }
@@ -144,7 +140,11 @@ function birds(ctx: CanvasRenderingContext2D, t: number) {
   ctx.stroke();
 }
 
-export function atmosphere(root: HTMLElement, thunder: () => void) {
+export function atmosphere(
+  root: HTMLElement,
+  thunder: () => void,
+  frame: Frame
+) {
   const glass = root.querySelector<HTMLCanvasElement>("canvas.weather");
   const compact = compactRenderer();
   const prepare = (
@@ -185,7 +185,7 @@ export function atmosphere(root: HTMLElement, thunder: () => void) {
     water = paint(root, "water");
   const clouds = paint(root, "clouds"),
     rays = paint(root, "rays"),
-    sparkle = paint(root, "glints");
+    reflection = paint(root, "glints");
   const light = find(root, ".light"),
     lamplight = find(root, ".lamplight");
   const bulb = paint(root, "bulb");
@@ -196,7 +196,6 @@ export function atmosphere(root: HTMLElement, thunder: () => void) {
   let swell = 0;
   let breezeSpeed = 1;
   let last = 0;
-  let frame = 0;
   let enabled = false;
   let inView = true;
   let climate: Climate;
@@ -219,9 +218,11 @@ export function atmosphere(root: HTMLElement, thunder: () => void) {
     water.style.filter = `saturate(${1 - nightfall * 0.66}) brightness(${1 - nightfall * 0.55})`;
     sun.style.opacity = String(direct);
     sun.style.transform = `translate(${(x - 1482) / 3.6}%,${(y - 378) / 3.6}%)`;
-    sparkle.style.opacity = String((direct * 0.88 + 0.12) * (1 - noon * 0.36));
-    sparkle.style.translate = `${((x - 1482) * daylight) / 4.55}% 0`;
-    sparkle.style.filter = `saturate(${1 - noon * 0.74 - nightfall * 0.95})`;
+    reflection.style.opacity = String(
+      (direct * 0.88 + 0.12) * (1 - noon * 0.36)
+    );
+    reflection.style.translate = `${((x - 1482) * daylight) / 4.55}% 0`;
+    reflection.style.filter = `saturate(${1 - noon * 0.74 - nightfall * 0.95})`;
     rays.style.opacity = String(golden * 0.86 + direct * noon * 0.18);
     rays.style.translate = `${(x - 1482) / 14.56}% ${((y - 378) * daylight) / 9.42}%`;
     const skyLight = noon > 0.5 ? "50,119,186" : "16,17,59";
@@ -314,14 +315,13 @@ export function atmosphere(root: HTMLElement, thunder: () => void) {
     swell += (delta * breezeSpeed) / 1000;
     last = now;
     paintAir();
-    frame = requestAnimationFrame(tick);
+    frame.request(tick);
   }
   function sync() {
-    if (enabled && inView && !frame && !document.hidden) {
-      frame = requestAnimationFrame(tick);
+    if (enabled && inView && !frame.scheduled && !document.hidden) {
+      frame.request(tick);
     } else if (!(enabled && inView) || document.hidden) {
-      cancelAnimationFrame(frame);
-      frame = 0;
+      frame.cancel();
       last = 0;
     }
   }
@@ -357,7 +357,7 @@ export function atmosphere(root: HTMLElement, thunder: () => void) {
     },
     close: () => {
       observer.disconnect();
-      cancelAnimationFrame(frame);
+      frame.cancel();
     },
   };
 }

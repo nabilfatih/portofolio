@@ -1,11 +1,17 @@
 import { faceColumns, faceRows } from "#www/src/state";
 import type { Draw, Size } from "./brush.ts";
 
+interface Texture {
+  readonly draw: Draw;
+  readonly resize: (size: Size) => void;
+}
+
 export interface Focus {
   budget: number;
   limit: number;
   sharp: boolean;
   stationary: boolean;
+  readonly textures: WeakMap<Element, Texture>;
   warmup: Array<() => void> | undefined;
   zoomed: boolean;
 }
@@ -42,10 +48,19 @@ function layer() {
 export function illustration(
   node: Element,
   style: CSSStyleDeclaration,
-  { w, h }: Size,
+  box: Size,
   image: HTMLImageElement,
   focus: Focus
 ): Draw {
+  // Native page zoom and mobile toolbar changes reflow the world. The
+  // original ink, filter and gaze belong to the plate, independent of
+  // the new CSS rectangle. Only a crop depends on local coordinates.
+  const texture = focus.textures.get(node);
+  if (texture) {
+    texture.resize(box);
+    return texture.draw;
+  }
+  let { w, h } = box;
   const soft = node.matches(".p-sky,.p-rays,.p-bulb,.p-room");
   const face = node.classList.contains("p-features");
   const shadow = node.classList.contains("p-shadow");
@@ -91,23 +106,16 @@ export function illustration(
     return filter;
   }
   type Region = NonNullable<ReturnType<typeof visibleArea>>;
-  function cached({ x0, x1, y0, y1, m }: Region) {
+  function covers({ x0, x1, y0, y1 }: Region) {
     // The padding absorbs head tilt and breeze without another paint.
     return (
-      detail.width &&
-      focus.zoomed &&
-      x0 >= left &&
-      x1 <= right &&
-      y0 >= top &&
-      y1 <= bottom &&
-      (!focus.sharp || 1 / Math.hypot(m.a, m.b) <= renderedAt * 1.08)
+      focus.zoomed && x0 >= left && x1 <= right && y0 >= top && y1 <= bottom
     );
   }
   function refine(view: Region, filter: string) {
-    if (cached(view)) {
-      return;
-    }
-    if (detail.width) {
+    // Keep a valid crop until a better one can replace it. A busy frame
+    // should never swap a sharp portrait for a preview and back.
+    if (detail.width && !covers(view)) {
       detail.width = 0;
     }
     if (!(focus.sharp && lens) || soft || focus.budget <= 0) {
@@ -115,15 +123,14 @@ export function illustration(
     }
     const { x0, y0, x1, y1, m } = view;
     const density = 1 / Math.hypot(m.a, m.b);
-    const start = performance.now();
-    renderedAt = density;
+    if (detail.width && density <= renderedAt * 1.08) {
+      return;
+    }
     const pad = 76 / density;
-    left = Math.max(0, Math.floor(x0 - pad));
-    top = Math.max(0, Math.floor(y0 - pad));
-    right = Math.min(w, Math.ceil(x1 + pad));
-    bottom = Math.min(h, Math.ceil(y1 + pad));
-    const width = right - left;
-    const height = bottom - top;
+    const x = Math.max(0, Math.floor(x0 - pad));
+    const y = Math.max(0, Math.floor(y0 - pad));
+    const width = Math.min(w, Math.ceil(x1 + pad)) - x;
+    const height = Math.min(h, Math.ceil(y1 + pad)) - y;
     // Some canvas engines rasterise the entire SVG before cropping. Limit
     // both surfaces so looking at a leaf cannot allocate a full-size wall.
     const sample = Math.min(
@@ -131,6 +138,15 @@ export function illustration(
       Math.sqrt(1_530_000 / (width * height)),
       Math.sqrt(focus.limit / (w * h))
     );
+    if (sample * w <= base.width * 1.04) {
+      return;
+    }
+    const start = performance.now();
+    left = x;
+    top = y;
+    right = x + width;
+    bottom = y + height;
+    renderedAt = density;
     detail.width = Math.ceil(width * sample);
     detail.height = Math.ceil(height * sample);
     lens.filter = filter;
@@ -148,7 +164,7 @@ export function illustration(
     focus.budget -= performance.now() - start;
   }
 
-  return (ctx) => {
+  const draw: Draw = (ctx) => {
     const view = visibleArea(ctx, w, h);
     if (!view) {
       if (detail.width) {
@@ -177,4 +193,17 @@ export function illustration(
       ctx.drawImage(base, 0, 0, w, h);
     }
   };
+  focus.textures.set(node, {
+    draw,
+    resize(size) {
+      if (w === size.w && h === size.h) {
+        return;
+      }
+      ({ w, h } = size);
+      if (detail.width) {
+        detail.width = 0;
+      }
+    },
+  });
+  return draw;
 }

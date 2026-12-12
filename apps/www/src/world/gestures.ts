@@ -1,9 +1,9 @@
 import type { Model } from "#www/src/state";
 import { Message } from "#www/src/state";
-import type { Viewfinder } from "./camera.ts";
+import { wheelInput } from "./inertia.ts";
 import { bookAt, printAt } from "./objects.ts";
 import { pointers } from "./pointers.ts";
-import { clamp } from "./weather.ts";
+import type { Viewfinder } from "./viewfinder.ts";
 
 export type Send = (message: Message) => void;
 
@@ -31,11 +31,23 @@ export function controls({
   // Safari reports trackpad pinches as scale gestures. iOS also dispatches
   // pointer events for the same fingers, so use only one source at a time.
   let previousScale = 1;
+  let gesturing = false;
+  function endGesture() {
+    gesturing = false;
+    previousScale = 1;
+  }
+  window.addEventListener("blur", endGesture, { signal });
+  window.addEventListener("gestureend", endGesture, { signal, capture: true });
   stage.addEventListener(
     "gesturestart",
     (event) => {
       event.preventDefault();
       previousScale = 1;
+      gesturing = true;
+      stage.removeAttribute("data-pointing");
+      if (!touch.active()) {
+        camera.grab();
+      }
     },
     { signal, passive: false }
   );
@@ -47,16 +59,21 @@ export function controls({
         touch.active() ||
         !("scale" in event) ||
         typeof event.scale !== "number" ||
+        !Number.isFinite(event.scale) ||
         event.scale <= 0
       ) {
         return;
       }
-      const { clientX, clientY } =
-        event instanceof MouseEvent
-          ? event
-          : { clientX: undefined, clientY: undefined };
+      const clientX =
+        "clientX" in event && typeof event.clientX === "number"
+          ? event.clientX
+          : undefined;
+      const clientY =
+        "clientY" in event && typeof event.clientY === "number"
+          ? event.clientY
+          : undefined;
       interrupt();
-      camera.zoom(event.scale / previousScale, clientX, clientY);
+      camera.zoom(event.scale / previousScale, clientX, clientY, true);
       previousScale = event.scale;
     },
     { signal, passive: false }
@@ -105,6 +122,9 @@ export function controls({
     },
     { signal, capture: true }
   );
+  const vertical = wheelInput();
+  const horizontal = wheelInput();
+  const magnify = wheelInput();
   stage.addEventListener(
     "wheel",
     (event) => {
@@ -112,30 +132,50 @@ export function controls({
         return;
       }
       event.preventDefault();
+      if (touch.active() || gesturing) {
+        return;
+      }
+      stage.removeAttribute("data-pointing");
+      const now = performance.now();
+      let unit = 1;
+      if (event.deltaMode === 1) {
+        unit = 16;
+      } else if (event.deltaMode === 2) {
+        unit = stage.clientHeight;
+      }
+      const dx = event.deltaX * unit;
+      const dy = event.deltaY * unit;
       interrupt();
       if (event.ctrlKey) {
-        camera.zoom(
-          Math.exp(-clamp(event.deltaY, -84, 84) * 0.012),
-          event.clientX,
-          event.clientY
+        const value = magnify(
+          dy * (1 + 1.4 * Math.exp(-Math.abs(dy) / 18)),
+          now
         );
+        if (value) {
+          camera.zoom(
+            Math.exp(-value * 0.001_65),
+            event.clientX,
+            event.clientY
+          );
+        }
         return;
       }
-      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
-        camera.pan(-event.deltaX, -event.deltaY);
+      if (Math.abs(dx) > Math.abs(dy) * 1.35) {
+        camera.pan(-horizontal(dx, now) * 0.63, 0);
         return;
       }
-      const delta = event.deltaY;
-      camera.wheel(
-        clamp(delta * (event.deltaMode === 0 ? 1 / 429 : 0.074), -0.6, 0.6)
-      );
+      camera.wheel(vertical(dy, now));
     },
     { passive: false, signal }
   );
   stage.addEventListener(
     "pointerover",
     (event) => {
-      if (event.pointerType === "mouse" && event.target instanceof Element) {
+      if (
+        event.pointerType === "mouse" &&
+        stage.hasAttribute("data-pointing") &&
+        event.target instanceof Element
+      ) {
         camera.caption(event.target.closest(".hit"));
       }
     },
@@ -192,8 +232,8 @@ export function controls({
         ArrowRight: () => camera.pan(-165, 0),
         ArrowDown: () => camera.pan(0, -120),
         ArrowUp: () => camera.pan(0, 120),
-        PageUp: () => camera.wheel(-1),
-        PageDown: () => camera.wheel(1),
+        PageUp: () => camera.step(-1),
+        PageDown: () => camera.step(1),
         Home: camera.reset,
         "+": () => camera.zoom(1.3),
         "=": () => camera.zoom(1.3),

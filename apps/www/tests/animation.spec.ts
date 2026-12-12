@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { Effect } from "effect";
+import { far, near } from "../src/world/joints.ts";
 import type { Plate } from "../src/world/layout.ts";
 import { shapes } from "../src/world/layout.ts";
 import { clearDesk, fromBedMs, toBedMs } from "../src/world/pose.ts";
@@ -140,12 +141,20 @@ async function checkPosture(page: Page) {
     );
     const collar = stack.findIndex((layer) => layer.querySelector(".p-cans"));
     return [...root.querySelectorAll(".sleeves")].every((arm) => {
-      const solid = [
+      const hands = [
         ...arm.querySelectorAll(
           ".p-nearHand,.p-nearPalm,.p-farHand,.p-farPalm"
         ),
-      ].some((part) => getComputedStyle(part).opacity === "1");
-      return solid && stack.indexOf(arm) < collar;
+      ].map((part) => Number(getComputedStyle(part).opacity));
+      const torso = stack.findIndex((layer) =>
+        layer.classList.contains("actor")
+      );
+      return (
+        hands.filter((value) => value > 0).length === 1 &&
+        hands.includes(1) &&
+        stack.indexOf(arm) > torso &&
+        stack.indexOf(arm) < collar
+      );
     });
   });
   expect(order).toBe(true);
@@ -165,11 +174,24 @@ test("keeps the wrist joins, shoulder span and mattress contact through both tur
       ["forearm", 922, 790],
       ["nearHand", 922, 790],
       ["nearPalm", 922, 790],
-      // Outside edges of the rolled sleeves at the deltoid and of the hair.
-      ["farSleeve", 779, 523],
-      ["nearSleeve", 1095, 549],
-      ["hair", 856, 374],
-      ["hair", 1066, 374],
+      ["farSleeve", far.shoulder.x, far.shoulder.y],
+      ["nearSleeve", near.shoulder.x, near.shoulder.y],
+      ["farSleeve", far.elbow.x, far.elbow.y],
+      ["farForearm", far.elbow.x, far.elbow.y],
+      ["nearSleeve", near.elbow.x, near.elbow.y],
+      ["forearm", near.elbow.x, near.elbow.y],
+      // Measure in the shirt's own frame. Comparing axis-aligned DOM boxes
+      // would count rolling onto the pillow as a change of proportions.
+      ["placket", 946, 530],
+      ["placket", 946, 890],
+      ["portrait", 887, 413],
+      ["portrait", 1021, 413],
+      ["portrait", 946, 350],
+      ["portrait", 946, 496],
+      ["features", 912, 398],
+      ["features", 972, 398],
+      ["features", 942, 398],
+      ["features", 942, 451],
     ]);
     const distance = (a: number, b: number) => {
       const first = points[a];
@@ -185,10 +207,22 @@ test("keeps the wrist joins, shoulder span and mattress contact through both tur
       expect(distance(start, start + 1)).toBeLessThan(0.75);
       expect(distance(start, start + 2)).toBeLessThan(0.75);
     }
-    if (progress >= 0.33 && progress <= 0.59) {
-      const ratio = distance(6, 7) / distance(8, 9);
-      expect(ratio).toBeGreaterThan(1.7);
-      expect(ratio).toBeLessThan(2.27);
+    expect(distance(8, 9)).toBeLessThan(0.75);
+    expect(distance(10, 11)).toBeLessThan(0.75);
+    const scale = distance(12, 13) / 360;
+    const clavicles = distance(6, 7) / scale;
+    // At most a 22 degree turn of a 270-unit shoulder line.
+    expect(clavicles).toBeGreaterThan(248);
+    expect(clavicles).toBeLessThan(273);
+    for (const [index, span] of [
+      [14, 134],
+      [16, 146],
+      [18, 60],
+      [20, 53],
+    ] as const) {
+      expect(Math.abs(distance(index, index + 1) - span * scale)).toBeLessThan(
+        0.4
+      );
     }
     if (progress === 0.75) {
       expect(points[5]?.x).toBeCloseTo(1652, 0);
@@ -223,10 +257,10 @@ test("keeps the wrist joins, shoulder span and mattress contact through both tur
     );
     await page.clock.runFor(duration - elapsed + 64);
   };
-  await checkPosture(page);
+  await check(0);
   await travel(false);
   await travel(true);
-  await checkPosture(page);
+  await check(0);
 });
 
 test("draws both heels behind the knees before lifting them onto the bed", async ({

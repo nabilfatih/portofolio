@@ -1,6 +1,6 @@
-import type { Viewfinder } from "./camera.ts";
 import type { Point } from "./inertia.ts";
 import { contact } from "./inertia.ts";
+import type { Viewfinder } from "./viewfinder.ts";
 import { clamp } from "./weather.ts";
 
 type Motion = "tap" | "tour" | "pan" | "pinch";
@@ -47,6 +47,15 @@ export function pointers(
   function hover(event: PointerEvent) {
     if (event.pointerType !== "mouse" || fingers.size) {
       return;
+    }
+    // Wheel zoom can move many targets under a stationary cursor. Resume
+    // hover hints only on a deliberate pointer move.
+    if (
+      !stage.hasAttribute("data-pointing") &&
+      event.target instanceof Element
+    ) {
+      stage.setAttribute("data-pointing", "");
+      camera.caption(event.target.closest(".hit"));
     }
     const x = (event.clientX / stage.clientWidth) * 2 - 1;
     const y = (event.clientY / stage.clientHeight) * 2 - 1;

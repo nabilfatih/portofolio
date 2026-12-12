@@ -1,44 +1,65 @@
 import { arm } from "./arms.ts";
 import type { Camera } from "./camera.ts";
-import { home, interpolate, mix, views } from "./camera.ts";
+import { home, interpolate, mix } from "./camera.ts";
 import { find, paint } from "./elements.ts";
+import type { Frame } from "./frames.ts";
 import { shapes } from "./layout.ts";
 import { clearDesk, fromBedMs, poseAt, toBedMs } from "./pose.ts";
 import { clamp, smooth } from "./weather.ts";
 
+// The camera tracks the crossing, never the head, footfalls or pillow.
+// A wide screen already sees most of the bed. On a phone, follow the aisle
+// first, leaving room to turn and lie down without a second change of lens.
+function crossing(t: number, span: number) {
+  const close = smooth((1750 - span) / 1080);
+  const aisle = smooth((t - 0.145) / 0.53);
+  const mattress = smooth((t - 0.55) / 0.397);
+  return mix(smooth((t - 0.15) / 0.79), aisle * 0.68 + mattress * 0.32, close);
+}
+
 export function sleepingCamera(
   t: number,
-  aspect: number,
-  direction = 1
+  span: number,
+  entry: Camera = home,
+  from = 0,
+  toBed = true
 ): Camera {
-  const path = interpolate(home, views.bed, smooth((t - 0.18) / 0.76));
-  const { x, y, lift, sway, stride } = poseAt(t, direction);
-  const portrait = smooth((1.38 - aspect) / 0.63);
-  const track = smooth((t - 0.09) / 0.22);
-  const rest = smooth((t - 0.72) / 0.27);
-  // Keep the eye line up in both orientations while he crosses the room.
-  // Pushing in toward the pillow too early cuts off the rising silhouette.
+  const destination = toBed
+    ? { x: 960 + clamp(1154 - span / 2.26, 0, 789), y: 572, zoom: 1.13 }
+    : home;
+  const start = crossing(from, span);
+  const remaining = Number(toBed) - start;
+  const duration = Number(toBed) - from;
+  // A reversal keeps the frame the visitor last saw. If already in the
+  // terminal hold, finish the remaining manual offset over that hold.
+  const fraction = duration ? clamp((t - from) / duration) : 1;
+  const progress =
+    Math.abs(remaining) > 0.001
+      ? clamp((crossing(t, span) - start) / remaining)
+      : smooth(fraction);
+  const view = interpolate(entry, destination, progress);
+  if (entry.zoom <= 1.2) {
+    return view;
+  }
+  // Release a close-up before the character stands fully upright. Do not
+  // race back to the chair and then retrace the same pan to the pillow.
+  const open = smooth(fraction / 0.48);
   return {
-    x: mix(
-      path.x,
-      mix(home.x, x - 27 * track + 37 * direction * stride - 3 * sway, track),
-      portrait
-    ),
-    y: mix(home.y, y + lift + 92 - 65 * rest, track),
-    zoom: mix(path.zoom, 1 + 0.38 * smooth((t - 0.58) / 0.42), portrait),
+    ...view,
+    y: mix(entry.y, destination.y, open),
+    zoom: mix(entry.zoom, destination.zoom, open),
   };
 }
 
 export function bedMotion(
   root: HTMLElement,
+  animation: Frame,
   frame: (time: number, direction: number) => void
 ) {
   const person = find(root, ".actor");
   const chest = paint(root, "body");
   const placket = paint(root, "placket");
   const neck = find(root, ".neck");
-  const face = paint(root, "features");
-  const jaw = paint(root, "portrait");
   const fringe = find(root, ".hairline");
   const leftArm = arm(root, false);
   const rightArm = arm(root, true);
@@ -61,7 +82,6 @@ export function bedMotion(
   const headphones = paint(root, "cans");
   let elapsed = 0;
   let target = 0;
-  let animation = 0;
   let last = 0;
   let direction = 1;
   let velocity = 1;
@@ -72,9 +92,7 @@ export function bedMotion(
       y,
       tilt,
       size,
-      standing,
       facing,
-      step,
       sway,
       turn,
       swing,
@@ -83,7 +101,6 @@ export function bedMotion(
       brace,
       pushOff,
       balance,
-      returning,
       reach,
       tuck,
       settle,
@@ -92,37 +109,21 @@ export function bedMotion(
     person.style.transform = transform;
     collar.style.transform = transform;
     collar.style.zIndex = t < clearDesk ? "6" : "2";
-    // The bridge of the nose describes a wider arc than the jaw and ears.
-    // Keep the head balanced over the neck as the shoulders rotate away.
-    const upright = smooth((t - 0.123) / 0.181);
-    const chestTurn = facing * upright;
-    const seam = chestTurn * 31 - swing * 6;
-    placket.style.transform = `translateX(${(100 * seam) / shapes.placket[2]}%) skewY(${swing * -1.3}deg)`;
-    // A sewn pocket wraps around the side seam as it nears the silhouette.
+    // The whole skeleton shares one projection. The neck turns about
+    // the centre of the collar, irrespective of how far away the bed is.
+    const chestTurn = facing * smooth((t - 0.123) / 0.181);
+    const seam = chestTurn * 12 - swing * 2;
+    placket.style.transform = `translateX(${(100 * seam) / shapes.placket[2]}%) rotate(${-swing * 0.36}deg)`;
     const wrap = Math.max(0, chestTurn);
-    pocket.style.transform = `translateX(${(100 * (seam * 0.92 - 3 * wrap)) / shapes.pocket[2]}%) scaleX(${1 - 0.55 * wrap}) skewY(${-4 * chestTurn - swing * 1.3}deg)`;
-    chest.style.transform = `skewX(${swing * 0.96}deg)`;
-    const lean = nod * -2.4 - brace * 2.5 - 8 * pushOff - 1.75 * balance;
-    const roll =
-      lean - 1.4 * facing - tilt * (turn * 0.79 + brace * 0.37) - swing * 0.84;
-    const glance = facing * (43 - returning * 19) + step * 1.3;
-    const flex =
-      nod * 6 + settle * 3.8 + brace * 4 + 8 * pushOff - 2 * standing;
-    // The chin rests 16 units below the neck pivot and 56 below the
-    // pivot of the face. Cancel its sideways drift as the face turns.
-    const headSize = 1 - 0.172 * standing;
-    const skew = facing * 4.7;
-    const jawShift = 0.37 * glance;
-    const radians = Math.PI / 180;
-    const chin = jawShift + 56 * Math.tan(skew * radians);
-    const neckX =
-      seam -
-      headSize *
-        (chin * Math.cos(roll * radians) - 16 * Math.sin(roll * radians));
-    neck.style.transform = `translate3d(${neckX / 24}%,${flex / 13.2}%,0) scale(${headSize}) rotate(${roll}deg)`;
-    jaw.style.transform = `translateX(${(100 * jawShift) / shapes.portrait[2]}%) skewX(${skew}deg) scaleX(${1 - turn * 0.046})`;
-    face.style.transform = `translate(${(100 * glance) / shapes.features[2]}%,${((nod * 4 + brace * 2 + 5 * pushOff) * 100) / shapes.features[3]}%) scaleX(${1 - turn * 0.176})`;
-    fringe.style.translate = `${(glance * 0.59) / 24}% ${-0.28 * turn - swing * 0.086}%`;
+    pocket.style.transform = `translateX(${(100 * (seam * 0.72 - 5 * wrap)) / shapes.pocket[2]}%) scaleX(${1 - 0.27 * wrap}) skewY(${-3 * chestTurn - swing}deg)`;
+    chest.style.transform = `skewX(${swing * 0.34}deg)`;
+    const lean = nod * -1.6 - brace * 1.4 - 3.5 * pushOff - 0.8 * balance;
+    const roll = lean - tilt * (turn * 0.78 + brace * 0.18) - swing * 0.42;
+    const flex = nod * 4 + settle * 3.8 + brace * 2 + 5 * pushOff;
+    // The full face and hair share a pivot above the collar. Only the
+    // pupils track the destination. Keep the jaw and eye spacing rigid.
+    neck.style.transform = `translate3d(${seam / 24}%,${flex / 13.2}%,0) rotate(${roll}deg)`;
+    fringe.style.translate = `${swing * -0.035}% ${-0.09 * turn - swing * 0.036}%`;
 
     strideFrame(p, transform);
     leftArm(t, p, transform);
@@ -131,7 +132,7 @@ export function bedMotion(
     shadow.style.opacity = String(1 - reach);
     const rollBack = smooth((t - 0.085) / 0.192);
     chair.style.transform = `translate3d(${-rollBack * 23}%,${rollBack * 3}%,0) rotate(${-rollBack * 4 + 0.7 * Math.sin(rollBack * Math.PI)}deg)`;
-    headphones.style.transform = `translate(${(100 * seam) / shapes.cans[2]}%,${tuck * 6 + Math.abs(sway) * 1.3 + nod * 2.3}%) rotate(${-sway * 1.65 + brace * 2.2}deg)`;
+    headphones.style.transform = `translate(${(100 * seam) / shapes.cans[2]}%,${tuck * 3 + sway * 0.68 + nod * 1.4}%) rotate(${-sway * 0.85 + brace * 1.25}deg)`;
 
     const push = Math.sin(settle * Math.PI) * 0.05;
     const knees = smooth((t - 0.655) / 0.16);
@@ -161,7 +162,9 @@ export function bedMotion(
   }
 
   const tick = (time: number) => {
-    const delta = last ? clamp(time - last, 0, 150) : 16;
+    // A long frame must not skip the weight transfer or the handoff at
+    // the desk. Resume with at most the same step as the camera.
+    const delta = last ? clamp(time - last, 0, 40) : 16;
     last = time;
     const travel = target ? 1 : -1;
     // Integrate the change of direction over the frame. Sampling the
@@ -175,17 +178,15 @@ export function bedMotion(
     elapsed = clamp(elapsed + distance / (target ? toBedMs : fromBedMs));
     if (Math.abs(target - elapsed) < 0.0001) {
       elapsed = target;
-      animation = 0;
       last = 0;
     } else {
-      animation = requestAnimationFrame(tick);
+      animation.request(tick);
     }
     show(elapsed);
   };
 
   function stop() {
-    cancelAnimationFrame(animation);
-    animation = 0;
+    animation.cancel();
     last = 0;
   }
 
@@ -193,8 +194,8 @@ export function bedMotion(
     run: (enabled: boolean) => {
       if (!enabled) {
         stop();
-      } else if (!animation && elapsed !== target) {
-        animation = requestAnimationFrame(tick);
+      } else if (!animation.scheduled && elapsed !== target) {
+        animation.request(tick);
       }
     },
     move: (asleep: boolean, reduced: boolean) => {
@@ -205,13 +206,13 @@ export function bedMotion(
         direction = asleep ? 1 : -1;
         velocity = direction;
         show(target);
-      } else if (!animation) {
+      } else if (!animation.scheduled) {
         // Take ownership of the wrists before the first frame. Otherwise
         // waking re-enables the keyboard animation for one refresh.
         root.setAttribute("data-walking", "");
         direction = asleep ? 1 : -1;
         velocity = direction;
-        animation = requestAnimationFrame(tick);
+        animation.request(tick);
       }
     },
     close: stop,

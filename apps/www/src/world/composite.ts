@@ -42,6 +42,8 @@ export function outside(node: Element, draw: Draw): Draw {
   };
 }
 
+export const cachePixels = 1_500_000;
+
 // On a slow surface, reuse unchanging sets of layers at device resolution.
 // A moving camera always paints from the original layers. Limit the extra
 // full-screen buffers when zooming on a high-density phone.
@@ -54,7 +56,7 @@ export function stationary(
   let previous: string | undefined;
   return (ctx) => {
     const { width, height } = ctx.canvas;
-    if (!focus.stationary || (!revision && width * height > 1_500_000)) {
+    if (!focus.stationary || (!revision && width * height > cachePixels)) {
       previous = undefined;
       draw(ctx);
       return;
@@ -89,7 +91,9 @@ export function stationary(
 
 export function lighting(node: Element, draw: Draw, focus: Focus) {
   const root = node.closest("main");
-  const controls = [...node.children].map((item) => getComputedStyle(item));
+  const controls = [
+    ...node.querySelectorAll(".exposure > *, [data-plate]"),
+  ].map((item) => getComputedStyle(item));
   return stationary(
     draw,
     focus,

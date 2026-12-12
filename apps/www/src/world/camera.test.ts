@@ -7,6 +7,7 @@ import {
   depth,
   home,
   pageCamera,
+  scan,
   stops,
   travel,
   views,
@@ -92,6 +93,29 @@ describe("camera bounds", () => {
       w / 2 + (left + books.length * shelf.spacing - v.x) * pixels
     ).toBeLessThan(w - 1);
   });
+  it("keeps the continuous tour gentle even between the two opposite walls", () => {
+    const w = 1512;
+    const h = 934;
+    const base = cameraScale(w, h);
+    const first = scan(0, 100, w, h, base);
+    expect(first.view.zoom).toBeGreaterThan(1);
+    expect(first.view.zoom).toBeLessThan(1.015);
+    let sample = { position: 0, view: home };
+    let peak = 0;
+    for (let frame = 0; frame < 1200 && sample.position < stops; frame += 1) {
+      const { view } = sample;
+      sample = scan(sample.position, 20, w, h, base);
+      const next = sample.view;
+      const shift =
+        Math.hypot(view.x - next.x, view.y - next.y) * next.zoom * base;
+      const zoom = (Math.abs(next.zoom / view.zoom - 1) * Math.hypot(w, h)) / 2;
+      peak = Math.max(peak, shift + zoom);
+      expect(next.zoom).toBeLessThanOrEqual(1.26);
+    }
+    expect(sample.position).toBe(stops);
+    expect(peak).toBeLessThan(16);
+  });
+
   it("moves the sun above the time controls on mobile", () => {
     const before = weatherCamera(375, 812, { ...goldenHour, minute: 720 });
     const after = weatherCamera(375, 812, goldenHour);
@@ -101,6 +125,28 @@ describe("camera bounds", () => {
 });
 
 describe("nap and return", () => {
+  it.each(viewports)(
+    "keeps a steady horizon in both directions at %i by %i",
+    (w, h) => {
+      const span = w / cameraScale(w, h);
+      const last = sleepingCamera(1, span);
+      let previous = home;
+      for (let index = 0; index <= 300; index += 1) {
+        const t = index / 300;
+        const v = sleepingCamera(t, span);
+        const reverse = sleepingCamera(t, span, last, 1, false);
+        expect(v.x).toBeGreaterThanOrEqual(previous.x);
+        expect(v.y).toBeGreaterThanOrEqual(previous.y);
+        expect(v.zoom).toBeGreaterThanOrEqual(previous.zoom);
+        expect(v.y - home.y).toBeLessThanOrEqual(32);
+        expect(v.zoom).toBeLessThanOrEqual(1.13);
+        expect(reverse.x).toBeCloseTo(v.x, 6);
+        expect(reverse.y).toBeCloseTo(v.y, 6);
+        expect(reverse.zoom).toBeCloseTo(v.zoom, 6);
+        previous = v;
+      }
+    }
+  );
   it("plants alternating legs and pushes from the pillow on the return", () => {
     const first = poseAt(0.222 + 0.395 * 0.25);
     const second = poseAt(0.222 + 0.395 * 0.5);
@@ -182,13 +228,13 @@ describe("nap and return", () => {
     "keeps the face in the frame going to bed and back at %i by %i",
     (w, h) => {
       const base = cameraScale(w, h);
-      const ratio = w / h;
+      const span = w / base;
       let closest = Number.POSITIVE_INFINITY;
       for (let index = 0; index <= 640; index += 1) {
         const t = 1 - Math.abs(320 - index) / 320;
         const direction = index < 320 ? 1 : -1;
         const pose = poseAt(t, direction);
-        const c = contain(sleepingCamera(t, ratio, direction), w, h, base);
+        const c = contain(sleepingCamera(t, span), w, h, base);
         const scale = c.zoom * base;
         const right =
           w / 2 - (Math.abs(c.x - pose.x) + pose.size * 139) * scale;

@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import sharp from "sharp";
 import { faceColumns, faceRows } from "#www/src/state";
+import { windowFrame } from "#www/src/world/geometry";
 import type { Bounds } from "#www/src/world/layout";
 import { shapes } from "#www/src/world/layout";
 import { favourites } from "./books.ts";
@@ -89,6 +90,39 @@ describe("detail at full zoom", () => {
       for (const name of joints) {
         const clearance = yield* contour(shapes[name], plates[name]());
         expect(clearance, name).toBeGreaterThanOrEqual(6);
+      }
+    })
+  );
+
+  it.effect("cuts one clear window through a solid wall", () =>
+    Effect.gen(function* () {
+      const room = plates.room();
+      // Android WebView can drop a masked group despite a successful decode.
+      expect(room).not.toContain("<mask");
+      const [x, y, width, height] = shapes.room;
+      const alpha = yield* Effect.promise(() =>
+        sharp(Buffer.from(svg(shapes.room, room)))
+          .ensureAlpha()
+          .extractChannel("alpha")
+          .raw()
+          .toBuffer()
+      );
+      const at = (u: number, v: number) => alpha[(v - y) * width + u - x];
+      const { left, right, top, trim } = windowFrame;
+      for (let u = x + 20; u < x + width - 18; u += 19) {
+        for (let v = y + 20; v < y + height - 19; v += 17) {
+          if (
+            u < left + trim ||
+            u >= right - trim ||
+            v < top + trim ||
+            v >= windowFrame.bottom
+          ) {
+            expect(at(u, v), `wall at ${u}, ${v}`).toBe(255);
+          }
+        }
+      }
+      for (const v of [top + trim + 12, 340, 540, 607]) {
+        expect(at(1482, v)).toBe(0);
       }
     })
   );

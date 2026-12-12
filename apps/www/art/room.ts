@@ -73,48 +73,50 @@ function plaster() {
 }
 
 function roomWall() {
-  const outer = rect(-250, -130, 2450, 1030, "white");
-  const shade = path(aperture, "black");
-  return (
-    `<defs><mask id="open">${outer + shade}</mask></defs><g mask="url(#open)">` +
+  // Trace the opening in the opposite direction to the outer wall.
+  // A geometric clip also works when a WebView drops luminance masks
+  // while rasterising a decoded SVG onto an accelerated canvas.
+  const wall = path(`M-250 -130V900H2200V-130Z${aperture}`, ink);
+  return clip(
+    "open",
+    wall,
     plaster() +
-    rect(-260, 554, 2500, 292, paint("walnut")) +
-    repeat(26, (i) =>
-      rect(-247 + i * 96, 570, 95, 269, paint("upright"), 0, ink, 3)
-    ) +
-    fade(0.48, rect(-264, 571, 2515, 274, "#25172b")) +
-    fade(0.7, path("M995 575L793 835L460 843L903 569Z", "#e28a40")) +
-    plank(-248, 551, 2430, 26) +
-    plank(-250, 785, 2520, 49, "walnut") +
-    line("M-247 577H2177M-254 832H2173", "#341923", 7) +
-    path("M-248 581H1022L990 608H-262Z", "#432128") +
-    rect(1939, -70, 240, 901, paint("upright"), 2, ink, 6) +
-    fade(0.46, rect(1963, 0, 222, 849, ink)) +
-    repeat(5, (i) => line(`M${1981 + i * 48} -120v956`, ink, 3)) +
-    path("M311 -47H2284V-125H-270L-263 125L94 111Z", "#2b202c") +
-    repeat(11, (i) =>
-      line(`M${-280 + i * 258} -122L${i * 217 - 104} 2`, "#6b392e", 5)
-    ) +
-    plank(-259, -21, 2447, 70, "darkwood") +
-    plank(-252, 46, 2428, ceilingTrim - 46, "walnut") +
-    fade(0.53, path("M-248 65H1653L1058 93L276 99L-248 175Z", "#271830")) +
-    path(
-      "M-291 -170L110 -70L426 -19L331 63L-245 202Z",
-      paint("walnut"),
-      ink,
-      6
-    ) +
-    path("M-268 139L274 -31L385 -20L-249 216Z", paint("darkwood"), ink, 4) +
-    path("M-270 209L387 -25L438 11L-268 238Z", "#231623") +
-    fade(0.5, path("M910 60H1010L879 156L910 112Z", "#40233a")) +
-    fade(0.52, move(-17, 15, path(arch, ink))) +
-    path(arch, paint("upright"), ink, 7) +
-    path(casing(14), paint("goldwood"), sepia, 4) +
-    path(casing(25), "#63302a", ink, 3) +
-    line(casing(29), "#ffc467", 3.5) +
-    line(aperture, ink, 10) +
-    line(casing(34), "#ffe191", 3) +
-    "</g>"
+      rect(-260, 554, 2500, 292, paint("walnut")) +
+      repeat(26, (i) =>
+        rect(-247 + i * 96, 570, 95, 269, paint("upright"), 0, ink, 3)
+      ) +
+      fade(0.48, rect(-264, 571, 2515, 274, "#25172b")) +
+      fade(0.7, path("M995 575L793 835L460 843L903 569Z", "#e28a40")) +
+      plank(-248, 551, 2430, 26) +
+      plank(-250, 785, 2520, 49, "walnut") +
+      line("M-247 577H2177M-254 832H2173", "#341923", 7) +
+      path("M-248 581H1022L990 608H-262Z", "#432128") +
+      rect(1939, -70, 240, 901, paint("upright"), 2, ink, 6) +
+      fade(0.46, rect(1963, 0, 222, 849, ink)) +
+      repeat(5, (i) => line(`M${1981 + i * 48} -120v956`, ink, 3)) +
+      path("M311 -47H2284V-125H-270L-263 125L94 111Z", "#2b202c") +
+      repeat(11, (i) =>
+        line(`M${-280 + i * 258} -122L${i * 217 - 104} 2`, "#6b392e", 5)
+      ) +
+      plank(-259, -21, 2447, 70, "darkwood") +
+      plank(-252, 46, 2428, ceilingTrim - 46, "walnut") +
+      fade(0.53, path("M-248 65H1653L1058 93L276 99L-248 175Z", "#271830")) +
+      path(
+        "M-291 -170L110 -70L426 -19L331 63L-245 202Z",
+        paint("walnut"),
+        ink,
+        6
+      ) +
+      path("M-268 139L274 -31L385 -20L-249 216Z", paint("darkwood"), ink, 4) +
+      path("M-270 209L387 -25L438 11L-268 238Z", "#231623") +
+      fade(0.5, path("M910 60H1010L879 156L910 112Z", "#40233a")) +
+      fade(0.52, move(-17, 15, path(arch, ink))) +
+      path(arch, paint("upright"), ink, 7) +
+      path(casing(14), paint("goldwood"), sepia, 4) +
+      path(casing(25), "#63302a", ink, 3) +
+      line(casing(29), "#ffc467", 3.5) +
+      line(aperture, ink, 10) +
+      line(casing(34), "#ffe191", 3)
   );
 }
 

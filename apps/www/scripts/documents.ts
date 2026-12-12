@@ -15,6 +15,7 @@ import {
 } from "#www/src/content/story";
 import { ProjectId, projectPath, projects } from "#www/src/content/work";
 import { pages, Routes, redirects } from "#www/src/routes";
+import { prepaintHash } from "./prepaint.ts";
 
 interface PageText {
   readonly body: string;
@@ -159,7 +160,7 @@ function headers() {
   );
   return [
     `/*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-${prepaintHash}'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
   Permissions-Policy: camera=(), geolocation=(), microphone=(), payment=()

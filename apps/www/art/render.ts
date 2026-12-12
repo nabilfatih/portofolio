@@ -221,7 +221,7 @@ const plane = Effect.fn("art.plane")(function* (
         width,
         height,
         channels: 4,
-        background: front ? "#00000000" : "#271827",
+        background: "#00000000",
       },
     })
       .composite(layers)
@@ -245,7 +245,6 @@ const plane = Effect.fn("art.plane")(function* (
       .avif({ quality: front ? 50 : 43, effort: 5, chromaSubsampling: "4:2:0" })
       .toFile(`generated/art/${name}-small.avif`)
   );
-  return data;
 });
 
 const firstFrame = Effect.fn("art.firstFrame")(function* (frames: Frame[]) {
@@ -256,29 +255,42 @@ const firstFrame = Effect.fn("art.firstFrame")(function* (frames: Frame[]) {
   const near: OverlayOptions[] = [];
   const far: OverlayOptions[] = [];
   let desk = false;
+  // Leave the dial and sky clear. The very first frame already follows
+  // the clock, even while the individual moving pieces are still decoding.
   for (const { name, layer } of frames) {
     if (name === "seat") {
       desk = true;
     }
-    if (!desk || name === "duvet" || name === "rays") {
+    if (
+      name === "sky" ||
+      name === "sun" ||
+      name === "glints" ||
+      name === "rays"
+    ) {
+      continue;
+    }
+    if (!desk || name === "duvet") {
       far.push(layer);
     } else {
       near.push(layer);
     }
-    if (name === "rays") {
-      near.push({ ...layer, blend: "atop" });
-    }
   }
-  far.push({
-    input: hands,
-    left: shapes.clock[0] - x,
-    top: shapes.clock[1] - y,
-  });
-  const back = yield* plane("horizon", far);
-  const front = yield* plane("studio", near);
+  yield* plane("horizon", far);
+  yield* plane("studio", near);
+  // Link previews have no visitor clock, so keep the sunset edition.
   const data = yield* encode("studio", () =>
-    sharp(back)
-      .composite([{ input: front }])
+    sharp({
+      create: {
+        width: world[2],
+        height: world[3],
+        channels: 4,
+        background: "#271827",
+      },
+    })
+      .composite([
+        ...frames.map((frame) => frame.layer),
+        { input: hands, left: shapes.clock[0] - x, top: shapes.clock[1] - y },
+      ])
       .png()
       .toBuffer()
   );

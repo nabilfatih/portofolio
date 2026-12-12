@@ -97,6 +97,16 @@
 .clock-toggle span {
   min-width: 39px;
 }
+:where([data-light] .portfolio:not([data-season])) .clock-toggle span {
+  position: relative;
+  color: transparent;
+}
+:where([data-light] .portfolio:not([data-season])) .clock-toggle span::before {
+  position: absolute;
+  inset: 0;
+  color: var(--ivory);
+  content: var(--now);
+}
 .clock-toggle .i-up,
 .clock-toggle .i-down {
   margin-left: 1px;
@@ -326,8 +336,10 @@
   padding: 6px;
   font-size: inherit;
 }
-.float .local-info .local-switch:not([hidden]) {
+.local-info button.local-switch {
+  display: inline-flex;
   gap: 6px;
+  align-items: center;
 }
 .local-info .local-switch::before {
   width: 7px;

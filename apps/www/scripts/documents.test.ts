@@ -5,6 +5,7 @@ import { experience, identity, milestones } from "#www/src/content/story";
 import { ProjectId, projectPath, projects } from "#www/src/content/work";
 import { pages, redirects } from "#www/src/routes";
 import { documents } from "./documents.ts";
+import { prepaintHash } from "./prepaint.ts";
 
 const output = documents();
 
@@ -56,7 +57,8 @@ describe("static discovery", () => {
     expect(headers).toContain(
       "/assets/*\n  Cache-Control: public, max-age=31536000, immutable"
     );
-    expect(headers).toContain("script-src 'self';");
+    expect(headers).toContain(`script-src 'self' 'sha256-${prepaintHash}';`);
+    expect(headers).toContain("script-src-attr 'none';");
     expect(headers).toContain("microphone=()");
   });
 });

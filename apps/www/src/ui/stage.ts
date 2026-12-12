@@ -17,10 +17,10 @@ function Layer(h: H, name: Plate) {
   });
 }
 
-function Hands(h: H, minute: number) {
+function Hands(h: H, minute: number, preview = false) {
   const box: Bounds = [wallClock.x - 50, wallClock.y - 50, 100, 100];
   return h.svg
-    .class("dial")
+    .class("dial", preview ? "first-dial" : "")
     .attrs({
       viewBox: "0 0 100 100",
       style: placement(box),
@@ -28,13 +28,13 @@ function Hands(h: H, minute: number) {
       "stroke-linecap": "round",
     })
     .children(
-      h.path.class("hour").attrs({
+      h.path.class(preview ? "first-hour" : "hour").attrs({
         d: "M50 56V23",
         stroke: "#271922",
         "stroke-width": "5.4",
         transform: `rotate(${minute / 2} 50 50)`,
       }),
-      h.path.class("minute").attrs({
+      h.path.class(preview ? "first-minute" : "minute").attrs({
         d: "M50 58V12",
         stroke: "#932e27",
         "stroke-width": "3.8",
@@ -163,8 +163,17 @@ export const Stage = (h: H, m: Model) =>
     .children(
       h.div.class("world").children(
         h.div.class("lens").children(
-          Poster(h, "horizon"),
-          Poster(h, "studio"),
+          h.div
+            .class("plane", "first-frame")
+            .children(
+              h.div
+                .class("paint", "first-sky")
+                .attr("style", placement(shapes.sky)),
+              Poster(h, "horizon"),
+              Poster(h, "studio"),
+              Hands(h, m.climate.minute, true),
+              h.div.class("plane", "first-shade")
+            ),
           h.div
             .class("planes")
             .attr("aria-hidden", "true")

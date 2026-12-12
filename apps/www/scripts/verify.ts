@@ -5,6 +5,7 @@ import { origin } from "#www/src/content/copy";
 import { pages } from "#www/src/routes";
 import { shapes } from "#www/src/world/layout";
 import { documents } from "./documents.ts";
+import { prepaint } from "./prepaint.ts";
 
 class InvalidBuild extends Schema.TaggedError<InvalidBuild>()("InvalidBuild", {
   file: Schema.String,
@@ -64,6 +65,11 @@ const checkPage = Effect.fn("verify.page")(function* (
     file,
     html.includes('id="state"') && html.includes('srcset="/assets/'),
     "Missing hydration data or first frame"
+  );
+  yield* check(
+    file,
+    html.includes(`<script>${prepaint}</script>`),
+    "Clock script differs from the content security policy"
   );
   yield* check(file, !unprocessed.test(html), "Unresolved asset URL");
   yield* check(

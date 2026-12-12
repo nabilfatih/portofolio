@@ -1,6 +1,7 @@
 import { plugin as htmlServer } from "effect/ui/html/HtmlServerVite";
 import type { PreviewServer, ViteDevServer } from "vite";
 import { defineConfig } from "vite";
+import { prepaint } from "./scripts/prepaint.ts";
 
 // Only Cloudflare supplies a region. Use the same no-location response
 // during local development that the Worker sends without this information.
@@ -17,6 +18,9 @@ export default defineConfig({
   plugins: [
     {
       name: "studio-weather",
+      transformIndexHtml: () => [
+        { tag: "script", children: prepaint, injectTo: "head" },
+      ],
       configureServer: localWeather,
       configurePreviewServer: localWeather,
     },

@@ -59,13 +59,59 @@
   transform-origin: center;
   will-change: transform;
 }
-.poster,
+.first-frame,
 .planes {
   pointer-events: none;
 }
-.poster {
+.first-frame {
   z-index: 1;
-  transition: opacity 160ms ease;
+  transition:
+    opacity 175ms ease,
+    visibility 175ms;
+}
+.first-sky {
+  background:
+    radial-gradient(
+      circle at var(--sun-x, 46%) var(--sun-y, 91%),
+      #fff7cd 0 4%,
+      #ffe89891 5%,
+      transparent 15%
+    ),
+    linear-gradient(#584870, #f6a26a 62%, #ffe6a9);
+}
+[data-light="day"] .first-sky {
+  background:
+    radial-gradient(
+      circle at var(--sun-x) var(--sun-y),
+      #fffce7 0 4%,
+      #ffe69280 5%,
+      transparent 13%
+    ),
+    linear-gradient(#2b6baf, #75d4e5 60%, #def9ea);
+}
+[data-light="night"] .first-sky {
+  background:
+    #282551 url("/generated/art/night-lite.webp") center / cover no-repeat;
+}
+[data-light="night"] .first-shade {
+  background: radial-gradient(
+    ellipse 29% 56% at 52% 32%,
+    transparent 13%,
+    #11123c56 57%,
+    #11123c95
+  );
+}
+[data-light="day"] .first-shade {
+  background: #2471b717;
+}
+[data-light] .first-dial path {
+  transform-origin: 50% 50%;
+}
+[data-light] .first-hour {
+  transform: rotate(var(--hour));
+}
+[data-light] .first-minute {
+  transform: rotate(var(--minute));
 }
 .poster-studio {
   top: 27.272727%;
@@ -82,7 +128,8 @@
 [data-developed] .planes {
   opacity: 1;
 }
-[data-developed] .poster {
+[data-developed] .first-frame {
+  visibility: hidden;
   opacity: 0;
 }
 .paint,
@@ -513,6 +560,10 @@
       black 95%,
       transparent
     );
+  }
+  .viewport[data-extended] .first-sky,
+  .portfolio:not([data-page="Studio"]) .first-sky {
+    visibility: hidden;
   }
   .viewport[data-extended]:not([data-developed]) .lens,
   .portfolio:not([data-page="Studio"]) .viewport:not([data-developed]) .lens {

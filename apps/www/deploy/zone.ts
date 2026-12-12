@@ -2,16 +2,9 @@ import { Ruleset, Zone } from "@alchemy.run/cloudflare";
 import { adopt } from "alchemy/AdoptPolicy";
 import { Effect } from "effect";
 import { SITE_ZONE } from "#www/deploy/stage";
-import { CASE_SLUGS } from "#www/src/lib/case-slugs";
+import { pages } from "#www/src/routes";
 
-/** The pages whose Markdown document sits at the same path with `.md` added. */
-const MARKDOWN_PAGES = [
-  "/case-studies",
-  "/collaborate",
-  "/privacy",
-  "/work",
-  ...Object.values(CASE_SLUGS).map((slug) => `/work/${slug}`),
-];
+const MARKDOWN_PAGES = pages.filter((path) => path !== "/");
 
 /** A request whose Accept header asks for Markdown. */
 const ACCEPTS_MARKDOWN =
@@ -24,7 +17,7 @@ const ACCEPTS_MARKDOWN =
  * writes its own.
  *
  * Plain HTTP moves to HTTPS. Email obfuscation stays off, because it rewrites the
- * contact links of the static HTML, which React then fails to hydrate.
+ * contact links of the static HTML, which the browser must hydrate unchanged.
  *
  * The transform rules answer a page with its Markdown document when the request
  * asks for Markdown. They run before the asset layer, so the static site keeps

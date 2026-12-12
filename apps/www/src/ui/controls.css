@@ -1,0 +1,642 @@
+.dock {
+  position: absolute;
+  right: max(var(--edge), env(safe-area-inset-right));
+  bottom: var(--bottom);
+  left: max(var(--edge), env(safe-area-inset-left));
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ivory);
+  pointer-events: none;
+}
+.dock > * {
+  pointer-events: auto;
+}
+.main-nav {
+  position: absolute;
+  top: var(--top);
+  right: max(var(--edge), env(safe-area-inset-right));
+  z-index: 6;
+  gap: 2px;
+  padding: 5px;
+  color: var(--ivory);
+}
+/* Keep controls on independent surfaces above the moving illustration. */
+.main-nav,
+.dock {
+  isolation: isolate;
+  transform: translateZ(0);
+}
+.main-nav,
+.glass {
+  display: inline-flex;
+  align-items: center;
+  background: var(--glass);
+  border: 1px solid var(--rim);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+}
+.main-nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 19px;
+  font-size: 15px;
+  letter-spacing: -0.025em;
+  border-radius: 99px;
+}
+.main-nav a[aria-current="page"] {
+  background-color: #fff0d429;
+}
+.main-nav .contact-link {
+  gap: 9px;
+  padding: 0 17px 0 19px;
+  margin-left: 3px;
+  color: var(--ink);
+  background: var(--ivory);
+}
+.contact-link .i-mail {
+  display: none;
+}
+.main-nav .contact-link[aria-current="page"] {
+  background-color: var(--accent);
+}
+.tool,
+.zoom-controls,
+.explore span,
+.wake,
+.clock-toggle,
+.quick-links :is(button, a),
+.lamp-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.tool {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+}
+.main-nav .tool {
+  width: 36px;
+  height: 36px;
+  color: var(--accent);
+}
+.tool .i-pause,
+.tool .i-play {
+  width: 16px;
+}
+.glass {
+  min-height: 46px;
+  font-size: 15px;
+  color: var(--ivory);
+}
+.clock-box {
+  position: relative;
+}
+.clock-toggle {
+  gap: 11px;
+  padding: 0 15px 0 17px;
+  font-variant-numeric: tabular-nums;
+}
+.clock-toggle svg:first-child {
+  color: var(--accent);
+}
+.clock-toggle span {
+  min-width: 39px;
+}
+:where([data-light] .portfolio:not([data-season])) .clock-toggle span {
+  position: relative;
+  color: transparent;
+}
+:where([data-light] .portfolio:not([data-season])) .clock-toggle span::before {
+  position: absolute;
+  inset: 0;
+  color: var(--ivory);
+  content: var(--now);
+}
+.clock-toggle .i-up,
+.clock-toggle .i-down {
+  margin-left: 1px;
+}
+.sound-box {
+  padding: 1px 5px;
+}
+.sound-box .music {
+  gap: 6px;
+  width: auto;
+  padding-inline: 11px;
+  font-size: 14px;
+  border-radius: 26px;
+}
+.music .icon {
+  color: var(--accent);
+}
+.sound-box .tool[aria-pressed="true"] {
+  color: var(--accent);
+}
+.explore,
+.wake {
+  position: absolute;
+  left: 50%;
+  white-space: nowrap;
+  border-radius: 30px;
+  translate: -50% 0;
+}
+.explore {
+  font-size: 14px;
+  color: var(--ivory);
+  letter-spacing: -0.015em;
+  text-shadow: 0 1px 4px #160e1b;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #211322b8 16%,
+    #211322b8 84%,
+    transparent
+  );
+}
+.explore span {
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 29px;
+}
+.explore .touch-hint,
+.explore .roaming {
+  display: none;
+}
+.explore .icon {
+  color: var(--accent);
+}
+.explore[aria-expanded="true"] {
+  color: var(--accent);
+}
+.wake {
+  gap: 9px;
+  padding: 0 18px;
+}
+.wake .icon {
+  color: var(--accent);
+}
+[data-moved] .explore :is(.desktop-hint, .touch-hint) {
+  display: none;
+}
+[data-moved] .explore .roaming {
+  display: flex;
+}
+.float {
+  position: absolute;
+  bottom: calc(100% + 15px);
+  left: 0;
+  width: min(344px, calc(100vw - var(--edge) * 2));
+  max-height: calc(100dvh - 166px);
+  padding: 15px 18px 19px;
+  overflow: auto;
+  font-size: 15px;
+  color: var(--ivory);
+  background: var(--glass);
+  border: 1px solid var(--rim);
+  border-radius: 25px;
+  transform-origin: bottom left;
+  transition:
+    opacity 140ms ease,
+    transform 210ms var(--ease-out);
+}
+.float[inert] {
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(6px) scale(0.96);
+  transition-duration: 110ms, 145ms;
+}
+/* biome-ignore lint/suspicious/useBaseline: Older engines open the panel immediately and keep the exit transition. */
+@starting-style {
+  .float {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+}
+.guide {
+  left: 50%;
+  transform-origin: bottom center;
+  translate: -50% 0;
+}
+.guide p {
+  margin: 8px 0 14px;
+  line-height: 1.45;
+}
+.zoom-controls,
+.quick-links {
+  display: flex;
+  gap: 4px;
+  justify-content: space-around;
+  padding-top: 9px;
+  border-top: 1px solid var(--rim);
+}
+.zoom-controls {
+  padding-bottom: 8px;
+}
+.quick-links :is(button, a) {
+  gap: 5px;
+  min-height: 35px;
+  font-size: 13px;
+}
+.clock-head,
+.date,
+.clock-readout,
+.time-points,
+.weather-options,
+.season-options {
+  display: flex;
+  align-items: center;
+}
+.clock-head {
+  margin-right: -8px;
+}
+.clock-head h2 {
+  margin-right: auto;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.038em;
+}
+.clock-readout {
+  gap: 11px;
+  margin: 11px 0;
+}
+.clock-readout > .icon {
+  color: var(--accent);
+}
+.clock-readout output {
+  font-size: 35px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+.lamp-switch {
+  gap: 5px;
+  margin-left: auto;
+}
+.float button:not(.tool),
+.float a {
+  padding: 7px;
+  font-size: 13px;
+  border-radius: 12px;
+}
+.float button[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--ivory);
+}
+.float input[type="range"] {
+  width: 100%;
+  height: 34px;
+  padding: 0;
+  margin: 2px 0;
+  appearance: none;
+  cursor: pointer;
+  background:
+    linear-gradient(
+      to right,
+      #49488e,
+      #f59764,
+      #f8da84,
+      #95d7e5,
+      #f99b59,
+      #49488e
+    )
+    center / 100% 7px no-repeat;
+}
+.float input[type="range"]::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  appearance: none;
+  background: var(--ivory);
+  border: 2px solid #341d2b;
+  border-radius: 50%;
+}
+.float input[type="range"]::-moz-range-thumb {
+  width: 17px;
+  height: 17px;
+  background: var(--ivory);
+  border: 2px solid #341d2b;
+  border-radius: 50%;
+}
+.time-points,
+.weather-options,
+.season-options {
+  gap: 1px;
+  justify-content: space-between;
+}
+.time-points {
+  margin: -5px -5px 9px;
+}
+.weather-options {
+  padding: 11px 0;
+  border-block: 1px solid var(--rim);
+}
+.weather-options > :where(button) {
+  display: grid;
+  gap: 6px;
+  place-items: center;
+  min-width: 17%;
+}
+.date {
+  gap: 8px;
+  margin: 9px 0;
+}
+.local-info {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 10px;
+  margin-top: 9px;
+  font-size: 12px;
+  border-top: 1px solid var(--rim);
+}
+.float .local-info a,
+.float .local-info .local-switch {
+  padding: 6px;
+  font-size: inherit;
+}
+.local-info button.local-switch {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.local-info .local-switch::before {
+  width: 7px;
+  height: 7px;
+  content: "";
+  background: currentColor;
+  border-radius: 50%;
+}
+.local-info .local-switch[aria-pressed="true"]::before {
+  background: #34745d;
+}
+.date input {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 7px;
+  margin-left: auto;
+  color-scheme: dark;
+  background: transparent;
+  border: 1px solid var(--rim);
+  border-radius: 10px;
+}
+/* Avoid a large offscreen blur on tiled mobile compositors. The border
+   gives touch panels a distinct edge even above the darkest bedroom. */
+@media (hover: hover) and (pointer: fine) {
+  .float {
+    box-shadow: var(--lift);
+  }
+  .main-nav a:not(.contact-link):hover,
+  .main-nav .tool:hover,
+  .glass .tool:hover,
+  .float :is(button, a):not([aria-pressed="true"]):hover {
+    background-color: #ffedc720;
+  }
+  .contact-link:hover {
+    background-color: var(--accent);
+  }
+  .explore:hover {
+    color: var(--accent);
+  }
+  .clock-toggle:hover,
+  .wake:hover {
+    background-color: #422836;
+  }
+}
+@media (pointer: coarse) {
+  .explore .desktop-hint {
+    display: none;
+  }
+  .explore .touch-hint {
+    display: inline-flex;
+  }
+}
+@media (max-width: 680px) {
+  .main-nav {
+    gap: 0;
+    padding: 3px;
+  }
+  .main-nav a {
+    min-height: 36px;
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+  .main-nav .contact-link {
+    width: 36px;
+    padding: 0;
+    margin-left: 4px;
+  }
+  .contact-link span,
+  .contact-link .i-outside {
+    display: none;
+  }
+  .contact-link .i-mail {
+    display: block;
+  }
+  .glass {
+    font-size: 14px;
+  }
+  .clock-toggle {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .clock-toggle svg:last-child {
+    display: none;
+  }
+  .sound-box {
+    padding: 1px 2px;
+  }
+  .sound-box .tool:not(.music) {
+    width: 39px;
+  }
+  .sound-box .music {
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+  .explore span {
+    padding: 0;
+  }
+  .explore {
+    font-size: 13px;
+  }
+  .explore :is(.desktop-hint, .touch-hint) {
+    display: none;
+  }
+  .explore,
+  .wake {
+    position: static;
+    width: 46px;
+    height: 46px;
+    overflow: hidden;
+    background: var(--glass);
+    border: 1px solid var(--rim);
+    box-shadow: var(--shadow);
+    translate: none;
+  }
+  .explore .roaming {
+    display: flex;
+    gap: 0;
+    justify-content: center;
+    font-size: 0;
+  }
+  .explore .i-compass {
+    width: 23px;
+    height: 23px;
+  }
+  .wake {
+    gap: 0;
+    padding: 0;
+    font-size: 0;
+  }
+  .guide {
+    translate: -50% 0;
+  }
+}
+@media (max-width: 370px) {
+  .main-nav a {
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+  .float button:not(.tool),
+  .float a {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .sound-box .tool,
+  .sound-box .tool:not(.music) {
+    width: 34px;
+  }
+  .music span {
+    display: none;
+  }
+  .clock-toggle {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 319px) {
+  .clock-toggle svg:first-child {
+    display: none;
+  }
+  .dock .float {
+    padding-inline: 10px;
+  }
+  .dock .clock-head h2 {
+    font-size: 16px;
+  }
+  .dock .float :is(button:not(.tool), a) {
+    padding-inline: 3px;
+  }
+}
+@media (max-height: 520px) {
+  .main-nav {
+    padding: 3px;
+  }
+  .main-nav a {
+    min-height: 34px;
+    padding-inline: 14px;
+    font-size: 14px;
+  }
+
+  .glass {
+    min-height: 40px;
+  }
+  .tool {
+    width: 36px;
+    height: 36px;
+  }
+  .float {
+    max-height: calc(100dvh - 128px);
+  }
+}
+@media (max-height: 660px) {
+  .time-panel {
+    padding: 10px 15px 13px;
+  }
+  .clock-readout {
+    margin: 3px 0;
+  }
+  .clock-readout output {
+    font-size: 29px;
+  }
+  .time-points {
+    margin: -5px 0 2px;
+  }
+  .weather-options {
+    padding: 6px 0;
+  }
+  .date {
+    margin: 4px 0;
+  }
+}
+@media (max-height: 525px) and (min-width: 700px) {
+  .time-panel {
+    display: grid;
+    grid-template-columns: 1fr 1.12fr;
+    column-gap: 16px;
+    width: min(514px, 63vw);
+    padding: 13px;
+  }
+  .time-panel .local-info {
+    padding-top: 4px;
+    margin-top: 4px;
+  }
+  .time-panel .clock-head {
+    grid-area: 1 / 1;
+  }
+  .time-panel .clock-head h2 {
+    font-size: 15px;
+  }
+  .time-panel .clock-readout {
+    grid-area: 2 / 1;
+  }
+  .time-panel input[type="range"] {
+    grid-area: 3 / 1;
+  }
+  .time-panel .time-points {
+    grid-area: 4 / 1;
+  }
+  .time-panel .weather-options {
+    grid-area: 1 / 2 / 3 / 3;
+    border-top: 0;
+  }
+  .time-panel .date {
+    grid-area: 3 / 2;
+  }
+  .time-panel .season-options {
+    grid-area: 4 / 2;
+  }
+  .time-panel button:not(.tool) {
+    padding: 4px;
+    font-size: 12px;
+  }
+  .time-panel .clock-readout output {
+    font-size: 24px;
+  }
+}
+.restore {
+  position: absolute;
+  bottom: var(--bottom);
+  left: 50%;
+  z-index: 8;
+  padding: 0 20px;
+  pointer-events: none;
+  opacity: 0;
+  translate: -50% 0;
+}
+.restore:focus-visible {
+  pointer-events: auto;
+  opacity: 1;
+}
+[data-clean] :is(.main-nav, .dock, .targets) {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.2s ease,
+    visibility 0.2s;
+}

@@ -1,53 +1,41 @@
 {
   "name": "nabil-fatih-portfolio",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "workspaces": [
-    "apps/*",
-    "packages/*"
+    "apps/www"
   ],
   "scripts": {
     "agent-docs": "bun run --filter www agent-docs",
-    "build": "turbo run build",
-    "bump-deps": "bunx npm-check-updates --workspaces --root -u -x bun,@types/node && bun install",
+    "build": "bun run --filter www build",
     "check": "bun run filenames && bun run effect:source:check && bun run lint && bun run effect:diagnostics && bun run typecheck && bun run test && bun run build",
     "deploy:prod": "bun run --filter www deploy --yes",
-    "dev": "turbo run dev --filter=www",
+    "dev": "bun run --filter www dev",
     "effect:diagnostics": "effect-tsgo diagnostics --project apps/www/tsconfig.json --format text --strict",
-    "effect:source:check": "node scripts/effect-source.mjs",
-    "filenames": "node scripts/filenames.mjs",
+    "effect:source:check": "bun scripts/effect-source.mjs",
+    "filenames": "bun scripts/filenames.mjs",
     "format": "ultracite fix",
     "lint": "ultracite check",
     "prepare": "effect-tsgo patch --typescript --no-oxlint",
-    "react-doctor": "bunx react-doctor@0.9.7 . --no-cache --no-telemetry --blocking warning",
-    "security:audit": "bun audit --audit-level=low --ignore=GHSA-gcqx-w48m-w2h4",
-    "shadcn:diff": "bunx shadcn@latest diff -c packages/design-system",
-    "shadcn:info": "bunx shadcn@latest info -c packages/design-system",
-    "start": "turbo run start --filter=www",
-    "test": "turbo run test",
-    "typecheck": "turbo run typecheck"
+    "security:audit": "bun audit --audit-level=low",
+    "start": "bun run --filter www start",
+    "test": "bun run --filter www test",
+    "test:browser": "bun run --filter www test:browser",
+    "typecheck": "tsc -p apps/www --noEmit"
   },
   "overrides": {
-    "@vitest/mocker": "^4.1.12",
-    "dompurify": "^3.4.17",
-    "katex": "^0.18.2",
-    "nanoid": "^3.3.18",
-    "postcss-selector-parser": "^6.1.5",
-    "source-map-js": "^1.2.2",
-    "zod": "^4.6.6"
+    "css-what": "8.1.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.9",
-    "@effect/tsgo": "0.63.0",
-    "@types/node": "^24.13.3",
-    "turbo": "2.10.11",
+    "@biomejs/biome": "2.6.10",
+    "@effect/tsgo": "0.76.2",
     "typescript": "7.0.2",
-    "ultracite": "7.10.5"
+    "ultracite": "8.3.2"
   },
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.4.5",
   "engines": {
-    "bun": "^1.4.4",
+    "bun": "^1.4.5",
     "node": "^24.0.0"
   },
   "trustedDependencies": [

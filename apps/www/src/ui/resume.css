@@ -1,0 +1,174 @@
+.chapter-meta,
+.cv-actions,
+.cv-link,
+.profiles {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 15px;
+  color: var(--warm);
+}
+.chapter-meta,
+.cv-actions {
+  justify-content: space-between;
+}
+.cv-link {
+  min-height: 34px;
+}
+.resume {
+  width: min(808px, 90vw);
+  padding: clamp(22px, 4vw, 48px);
+}
+.cv-actions {
+  margin: 0 40px 30px 0;
+}
+.resume .go {
+  padding: 9px 15px;
+}
+.resume h1 {
+  font-size: clamp(31px, 3.8vw, 48px);
+}
+.resume h2 {
+  padding-top: 16px;
+  margin-top: 24px;
+  font-size: 23px;
+  border-top: 1px solid #c39567;
+}
+.resume h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.job {
+  margin-top: 10px;
+  font-weight: 520;
+}
+.profiles {
+  flex-wrap: wrap;
+  gap: 4px 19px;
+  margin-top: 8px;
+}
+.entry {
+  display: grid;
+  grid-template-columns: minmax(138px, 25%) 1fr;
+  gap: 16px;
+  margin-top: 16px;
+}
+.cv-period,
+.cv-role {
+  font-size: 14px;
+  color: var(--muted);
+}
+.cv-period {
+  font-variant-numeric: tabular-nums;
+}
+.cv-text p {
+  margin-top: 4px;
+}
+.resume > p:last-child {
+  margin-top: 9px;
+}
+@media (max-width: 575px) {
+  .entry {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .resume {
+    font-size: 15px;
+  }
+  .resume .go {
+    padding: 8px 11px;
+    font-size: 13px;
+  }
+  .cv-actions {
+    margin-right: 29px;
+    font-size: 14px;
+  }
+  .profiles {
+    font-size: 14px;
+  }
+  .cv-link {
+    font-size: 14px;
+  }
+}
+@media print {
+  /* biome-ignore lint/suspicious/useBaseline: Print engines without page sizing keep the paper size chosen by the reader. */
+  @page {
+    size: A4;
+    margin: 13mm 15mm;
+  }
+  :root,
+  body,
+  .portfolio,
+  .page,
+  .reading,
+  .resume {
+    position: static;
+    display: block;
+    width: auto;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    padding: 0;
+    margin: 0;
+    overflow: visible;
+    color: #261920;
+    background: white;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+  }
+  .main-nav,
+  .viewport,
+  .veil,
+  .close-page,
+  .cv-actions,
+  .page::before,
+  .status,
+  .dock {
+    display: none;
+  }
+  .resume {
+    font-size: 10pt;
+    line-height: 1.28;
+  }
+  .resume h1 {
+    font-size: 24pt;
+  }
+  .job {
+    margin-top: 4pt;
+    font-size: 11pt;
+  }
+  .resume h2 {
+    padding-top: 7pt;
+    margin: 10pt 0 4pt;
+    font-size: 14pt;
+  }
+  .entry {
+    display: grid;
+    grid-template-columns: 38mm 1fr;
+    gap: 1mm;
+    margin-top: 8pt;
+    break-inside: avoid;
+  }
+  .resume h3 {
+    font-size: 11pt;
+  }
+  .resume p {
+    line-height: 1.32;
+  }
+  .profiles,
+  .cv-role,
+  .cv-period {
+    font-size: 9pt;
+    color: #513524;
+  }
+  .profiles {
+    margin-top: 4pt;
+  }
+  .cv-text p {
+    margin-top: 2pt;
+  }
+}

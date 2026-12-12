@@ -25,7 +25,7 @@ jobs:
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
           no-cache: true
 
       - name: Set up Node.js
@@ -41,3 +41,11 @@ jobs:
 
       - name: Verify repository
         run: bun run check
+
+      - name: Install Chromium for the production browser checks
+        working-directory: apps/www
+        run: bun run playwright install --only-shell --with-deps chromium
+
+      - name: Exercise studio navigation and motion
+        working-directory: apps/www
+        run: bun run playwright test --project=chromium

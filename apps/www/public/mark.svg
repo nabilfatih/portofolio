@@ -1,0 +1,16 @@
+<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <title>Nabil Fatih</title>
+  <rect fill="#331f28" height="62" rx="18" width="62" x="1" y="1" />
+  <path
+    d="M12 46L17 18L38 44L43 17"
+    fill="none"
+    stroke="#ffe7bd"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="6"
+  />
+  <path
+    d="M51 31Q52 42 60 43Q52 44 51 55Q50 44 42 43Q50 42 51 31"
+    fill="#ffa447"
+  />
+</svg>

@@ -1,0 +1,221 @@
+@import "./ui/room.css";
+@import "./ui/controls.css";
+@import "./ui/pages.css";
+@import "./ui/resume.css";
+
+@font-face {
+  font-family: Allo;
+  font-weight: 400 780;
+  font-style: normal;
+  font-display: swap;
+  src: url("/src/allo.woff2") format("woff2");
+}
+
+:root {
+  --ink: #2b1d23;
+  --coffee: #56372e;
+  --muted: #71544a;
+  --ivory: #fff6dc;
+  --sheet: #fff3d8;
+  --accent: #ffc675;
+  --warm: #943918;
+  --rim: rgba(255, 230, 182, 0.28);
+  --glass: rgba(36, 23, 29, 0.91);
+  --shadow: 0 2px 6px #21101d2e, 0 6px 21px #31162330;
+  --lift: 0 2px 4px #1a0f1f29, 0 10px 24px #29142240, 0 27px 64px #1d0f194a;
+  --edge: clamp(20px, 3vw, 54px);
+  --top: max(env(safe-area-inset-top), clamp(18px, 3.8vh, 44px));
+  --bottom: max(env(safe-area-inset-bottom), clamp(20px, 3.6vh, 48px));
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  font:
+    400 16px / 1.5 Allo,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-synthesis: none;
+  color: var(--ink);
+  background: #321e26;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p,
+ol,
+ul {
+  padding: 0;
+  margin: 0;
+}
+a,
+button,
+input {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+a {
+  text-decoration: none;
+}
+button,
+a {
+  transition:
+    color 145ms ease,
+    background-color 145ms ease,
+    scale 125ms var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+  font-weight: 400;
+  cursor: pointer;
+}
+button {
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+button:active,
+a:active {
+  scale: 0.97;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+:focus-visible {
+  outline: 3px solid #fff3a7;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px #2c1729;
+}
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+img {
+  height: auto;
+  -webkit-user-drag: none;
+}
+.icon {
+  flex: none;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+.portfolio {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: clip;
+
+  background: #38232b;
+  isolation: isolate;
+}
+@supports not (height: 1dvh) {
+  .portfolio {
+    height: 100vh;
+  }
+}
+@supports (user-select: none) {
+  img,
+  .viewport {
+    user-select: none;
+  }
+}
+@supports (overscroll-behavior: contain) {
+  .portfolio {
+    overscroll-behavior: none;
+  }
+  .page,
+  .float {
+    overscroll-behavior: contain;
+  }
+}
+.status {
+  position: absolute;
+  top: 15%;
+  left: 50%;
+  z-index: 20;
+  max-width: 95%;
+  padding: 12px 18px;
+  color: var(--ink);
+  pointer-events: none;
+  background: var(--sheet);
+  border-radius: 14px;
+  opacity: 0;
+  translate: -50% 0;
+}
+@media (max-width: 640px) {
+  :root {
+    --edge: 16px;
+    --top: max(18px, env(safe-area-inset-top));
+    --bottom: max(18px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 520px) {
+  :root {
+    --edge: 18px;
+    --top: max(9px, env(safe-area-inset-top));
+    --bottom: max(9px, env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    animation: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .portfolio button,
+  .portfolio a,
+  .portfolio .page {
+    border: 1px solid ButtonText;
+  }
+}
+[data-static] .dock,
+[data-static] .hit:is(button) {
+  display: none;
+}
+@media (scripting: none) {
+  .page,
+  .veil,
+  .memory.current {
+    animation: none;
+  }
+  .memory + .memory .cv-link {
+    display: none;
+  }
+  .dock,
+  .hit:is(button),
+  .pager,
+  .cv-actions button,
+  [data-copy] {
+    display: none;
+  }
+  .chapter {
+    display: block;
+  }
+  .memory.inactive {
+    visibility: visible;
+  }
+  .memory + .memory {
+    padding-top: 18px;
+    margin-top: 24px;
+    border-top: 1px solid #be946e;
+  }
+  .photo,
+  .shelf button {
+    pointer-events: none;
+  }
+}

@@ -20,6 +20,9 @@ function Navigation(h: H, m: Model) {
     .class("main-nav")
     .attr("aria-label", "Portfolio")
     .children(
+      m.sound &&
+        m.route._tag !== "Studio" &&
+        tool(h, "Mute music", "sound", Message.ToggledSound()),
       h.a
         .attrs({
           href: Routes.Work.href(),

@@ -80,6 +80,11 @@
   height: 42px;
   border-radius: 50%;
 }
+.main-nav .tool {
+  width: 36px;
+  height: 36px;
+  color: var(--accent);
+}
 .tool .i-pause,
 .tool .i-play {
   width: 16px;
@@ -375,6 +380,7 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .main-nav a:not(.contact-link):hover,
+  .main-nav .tool:hover,
   .glass .tool:hover,
   .float :is(button, a):not([aria-pressed="true"]):hover {
     background-color: #ffedc720;

@@ -235,13 +235,18 @@ test("starts audio on the first mic gesture and suspends the same context on mut
         return node;
       }
 
-      constructor() {
-        super();
+      constructor(options?: AudioContextOptions) {
+        super(options);
         const report = () => {
           document.documentElement.dataset.sound = this.state;
+          document.documentElement.dataset.output =
+            "sinkId" in this && typeof this.sinkId === "object"
+              ? "silent"
+              : "default";
         };
         report();
         this.addEventListener("statechange", report);
+        this.addEventListener("sinkchange", report);
       }
     };
   });
@@ -250,11 +255,56 @@ test("starts audio on the first mic gesture and suspends the same context on mut
   await expect(html).not.toHaveAttribute("data-sound", "running");
   await page.locator(".hit-mic").click();
   await expect(html).toHaveAttribute("data-sound", "running");
+  await expect(html).toHaveAttribute("data-output", "default");
   await expect
     .poll(async () => Number(await html.getAttribute("data-voices")))
     .toBeGreaterThan(12);
-  await page.getByRole("button", { name: "Mute music", exact: true }).click();
+  await navigation(page).getByRole("link", { name: "Story" }).click();
+  const mute = navigation(page).getByRole("button", { name: "Mute music" });
+  await expect(mute).toBeVisible();
+  await mute.click();
   await expect(html).toHaveAttribute("data-sound", "suspended");
+  await expect(mute).not.toBeAttached();
+  await page.locator(".close-page").click();
+  await expect(page.locator("[data-audio]")).toHaveAttribute(
+    "aria-pressed",
+    "false"
+  );
+});
+
+test("retries with a normal audio context when routing the output fails", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(AudioContext.prototype, "setSinkId", {
+      value: () =>
+        Promise.reject(new DOMException("Device unavailable", "NotFoundError")),
+    });
+    window.AudioContext = new Proxy(AudioContext, {
+      construct(target, [options]) {
+        const audio = new target();
+        const silent = options && "sinkId" in options;
+        document.documentElement.dataset.mode = silent ? "silent" : "direct";
+        Object.defineProperty(audio, "sinkId", {
+          value: silent ? { type: "none" } : "",
+        });
+        return audio;
+      },
+    });
+  });
+  await enter(page);
+  const audio = page.locator("[data-audio]");
+  const html = page.locator("html");
+  await audio.click();
+  await expect(html).toHaveAttribute("data-mode", "silent");
+  await expect(page.locator(".status")).toHaveText(
+    "Sound is unavailable in this browser"
+  );
+  await expect(audio).toHaveAttribute("aria-pressed", "false");
+  await audio.click();
+  await expect(html).toHaveAttribute("data-mode", "direct");
+  await expect(audio).toHaveAttribute("aria-pressed", "true");
+  await audio.click();
 });
 
 test("blocked audio leaves the room muted and the action available", async ({

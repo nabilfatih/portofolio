@@ -1,6 +1,40 @@
 import { music } from "./music.ts";
 import type { Sky } from "./weather.ts";
 
+interface SilentContext extends AudioContext {
+  readonly setSinkId: (id: string) => Promise<void>;
+  readonly sinkId: { readonly type: "none" };
+}
+
+function isSilent(audio: AudioContext): audio is SilentContext {
+  return (
+    "setSinkId" in audio &&
+    typeof audio.setSinkId === "function" &&
+    "sinkId" in audio &&
+    audio.sinkId !== null &&
+    typeof audio.sinkId === "object" &&
+    "type" in audio.sinkId &&
+    audio.sinkId.type === "none"
+  );
+}
+
+function openAudio(allowRouting: boolean) {
+  // Opening the physical device synchronously can stall the first tap.
+  // Start the graph silently when supported, then attach the system default.
+  if (allowRouting && "setSinkId" in AudioContext.prototype) {
+    try {
+      const options = {
+        latencyHint: "interactive",
+        sinkId: { type: "none" },
+      } as const;
+      return new AudioContext(options);
+    } catch {
+      return new AudioContext();
+    }
+  }
+  return new AudioContext();
+}
+
 /** Local, opt-in foley. No remote audio or microphone permission. */
 export function soundscape(blocked: () => void) {
   let context: AudioContext | undefined;
@@ -9,14 +43,30 @@ export function soundscape(blocked: () => void) {
   let volume: GainNode | undefined;
   let rumble: GainNode | undefined;
   let muting = 0;
+  let routing = true;
   let song: ReturnType<typeof music> | undefined;
 
   function connect() {
     if (context) {
       return context;
     }
-    const audio = new AudioContext();
+    const audio = openAudio(routing);
     context = audio;
+    if (isSilent(audio)) {
+      audio
+        .setSinkId("")
+        .catch(() => {
+          if (context !== audio || audio.state === "closed") {
+            return;
+          }
+          routing = false;
+          song?.stop();
+          context = undefined;
+          blocked();
+          return audio.close();
+        })
+        .catch(() => undefined);
+    }
     const output = audio.createGain();
     output.gain.value = 0;
     const limiter = audio.createDynamicsCompressor();
@@ -67,7 +117,7 @@ export function soundscape(blocked: () => void) {
     unlock: () => {
       try {
         const audio = connect();
-        if (audio.state === "suspended") {
+        if (audio.state !== "running" && audio.state !== "closed") {
           audio.resume().catch(blocked);
         }
         return true;
@@ -86,9 +136,13 @@ export function soundscape(blocked: () => void) {
       } else {
         song?.stop();
       }
-      if (playing && context.state === "suspended") {
+      if (
+        playing &&
+        context.state !== "running" &&
+        context.state !== "closed"
+      ) {
         context.resume().catch(blocked);
-      } else if (!playing && context.state === "running") {
+      } else if (!playing && context.state !== "closed") {
         muting = window.setTimeout(
           () => context?.suspend().catch(() => undefined),
           405

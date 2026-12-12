@@ -12,5 +12,4 @@ playwright-report/
 apps/www/generated/
 .turbo/
 apps/www/.next/
-apps/www/.vercel/
 next-env.d.ts

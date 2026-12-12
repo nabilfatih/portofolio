@@ -47,8 +47,7 @@
       #1a0e2380 110%
     );
 }
-.surface,
-.transit {
+.surface {
   position: absolute;
   inset: 0;
   display: none;
@@ -56,8 +55,7 @@
   height: 100%;
   pointer-events: none;
 }
-[data-raster] .surface,
-[data-raster] .transit[data-visible] {
+[data-raster] .surface {
   display: block;
 }
 /* The small compositor already paints its own light and shade. Avoid

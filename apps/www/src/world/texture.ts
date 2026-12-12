@@ -8,15 +8,16 @@ interface Texture {
 
 export interface Focus {
   budget: number;
+  deferred: number;
   limit: number;
-  sharp: boolean;
-  stationary: boolean;
+  reuse: boolean;
   readonly textures: WeakMap<Element, Texture>;
   warmup: Array<() => void> | undefined;
-  zoomed: boolean;
 }
 
 const number = Number.parseFloat;
+const texturePixels = 1_600_000;
+const margin = 160;
 
 // Map the four corners of the screen through the lens, parallax and joints.
 // The sum of the two absolute half-extents covers a rotated rectangle.
@@ -34,7 +35,41 @@ function visibleArea(ctx: CanvasRenderingContext2D, w: number, h: number) {
   const y0 = Math.max(0, cy - ry);
   const x1 = Math.min(w, cx + rx);
   const y1 = Math.min(h, cy + ry);
-  return x1 > x0 && y1 > y0 ? { x0, y0, x1, y1, m } : undefined;
+  return { x0, y0, x1, y1, m };
+}
+
+type Region = ReturnType<typeof visibleArea>;
+
+// Leave room to pan and pinch before the next sample. Small drawings such
+// as the eyes and book spines can be kept in full. Bound the SVG paint and
+// the cropped texture independently for engines that rasterise before cropping.
+function sampleBox(
+  { x0, y0, x1, y1 }: Region,
+  w: number,
+  h: number,
+  density: number,
+  limit: number
+) {
+  const target = density * 1.19;
+  const desired = Math.min(target, Math.sqrt(limit / (w * h)));
+  const full = w * h * desired * desired <= texturePixels;
+  // A thin slice of a large drawing leaves room in the same texture.
+  // Solve (width + 2p)(height + 2p) for that spare margin, keeping
+  // the projected density. A short reversal then needs no new SVG paint.
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const side = Math.sqrt(texturePixels) / desired;
+  const spare = (Math.hypot(dx - dy, 2 * side) - dx - dy) / 4;
+  const pad = Math.max(
+    margin / density,
+    Math.min((3 * margin) / density, spare)
+  );
+  const x = full ? 0 : Math.max(0, Math.floor(x0 - pad));
+  const y = full ? 0 : Math.max(0, Math.floor(y0 - pad));
+  const width = full ? w : Math.min(w, Math.ceil(x1 + pad)) - x;
+  const height = full ? h : Math.min(h, Math.ceil(y1 + pad)) - y;
+  const sample = Math.min(desired, Math.sqrt(texturePixels / (width * height)));
+  return { height, sample, target, width, x, y };
 }
 
 function layer() {
@@ -43,8 +78,8 @@ function layer() {
   return tile;
 }
 
-// Both the motion preview and the close-up come from the original drawing.
-// Crop in local coordinates so breathing and swaying move the ink with the rig.
+// Paint at the projected density of the drawing. Local crop coordinates
+// let breathing and swaying move the ink with the joints.
 export function illustration(
   node: Element,
   style: CSSStyleDeclaration,
@@ -64,6 +99,7 @@ export function illustration(
   const soft = node.matches(".p-sky,.p-rays,.p-bulb,.p-room");
   const face = node.classList.contains("p-features");
   const shadow = node.classList.contains("p-shadow");
+  const lettering = node.matches(".p-spines,.p-envelope,.p-notes,.p-board");
   const tinted = node.matches(
     ".p-clouds,.p-water,.p-glints,.p-islands,.p-beach,.p-ivy,.p-trail,.p-tendrils,.p-palm,.p-fronds,.p-fan"
   );
@@ -82,7 +118,7 @@ export function illustration(
   let sx = 0;
   let sy = 0;
 
-  function preview() {
+  function foundation() {
     const position = face ? style.backgroundPosition : "";
     const filter = tinted ? style.filter : "none";
     const key = position + filter;
@@ -94,7 +130,9 @@ export function illustration(
         sy = sh * Math.round((number(y) * (faceRows.length - 1)) / 100);
       }
       const size = node.classList.contains("p-room") ? 1_180_000 : 315_000;
-      const scale = Math.min(1.65, Math.sqrt(size / (sw * sh)));
+      const scale = lettering
+        ? Math.min(2.4, Math.sqrt(620_000 / (sw * sh)))
+        : Math.min(1.65, Math.sqrt(size / (sw * sh)));
       base.width = Math.ceil(sw * scale);
       base.height = Math.ceil(sh * scale);
       if (ink) {
@@ -105,40 +143,36 @@ export function illustration(
     }
     return filter;
   }
-  type Region = NonNullable<ReturnType<typeof visibleArea>>;
   function covers({ x0, x1, y0, y1 }: Region) {
-    // The padding absorbs head tilt and breeze without another paint.
-    return (
-      focus.zoomed && x0 >= left && x1 <= right && y0 >= top && y1 <= bottom
-    );
+    return x0 >= left && x1 <= right && y0 >= top && y1 <= bottom;
   }
+
   function refine(view: Region, filter: string) {
-    // Keep a valid crop until a better one can replace it. A busy frame
-    // should never swap a sharp portrait for a preview and back.
-    if (detail.width && !covers(view)) {
-      detail.width = 0;
-    }
-    if (!(focus.sharp && lens) || soft || focus.budget <= 0) {
+    if (!lens || soft) {
       return;
     }
-    const { x0, y0, x1, y1, m } = view;
-    const density = 1 / Math.hypot(m.a, m.b);
-    if (detail.width && density <= renderedAt * 1.08) {
+    const density = 1 / Math.hypot(view.m.a, view.m.b);
+    if (density * w <= base.width * (detail.width ? 0.94 : 1.04)) {
+      if (detail.width) {
+        detail.width = 0;
+      }
       return;
     }
-    const pad = 76 / density;
-    const x = Math.max(0, Math.floor(x0 - pad));
-    const y = Math.max(0, Math.floor(y0 - pad));
-    const width = Math.min(w, Math.ceil(x1 + pad)) - x;
-    const height = Math.min(h, Math.ceil(y1 + pad)) - y;
-    // Some canvas engines rasterise the entire SVG before cropping. Limit
-    // both surfaces so looking at a leaf cannot allocate a full-size wall.
-    const sample = Math.min(
+    if (detail.width && covers(view) && density <= renderedAt * 1.06) {
+      return;
+    }
+    const { x, y, width, height, target, sample } = sampleBox(
+      view,
+      w,
+      h,
       density,
-      Math.sqrt(1_530_000 / (width * height)),
-      Math.sqrt(focus.limit / (w * h))
+      focus.limit
     );
     if (sample * w <= base.width * 1.04) {
+      return;
+    }
+    if (focus.budget <= 0 && !(face || lettering)) {
+      focus.deferred += 1;
       return;
     }
     const start = performance.now();
@@ -146,7 +180,7 @@ export function illustration(
     top = y;
     right = x + width;
     bottom = y + height;
-    renderedAt = density;
+    renderedAt = target;
     detail.width = Math.ceil(width * sample);
     detail.height = Math.ceil(height * sample);
     lens.filter = filter;
@@ -164,10 +198,29 @@ export function illustration(
     focus.budget -= performance.now() - start;
   }
 
+  // A fast pan may outrun the crop by a few pixels. Fill just the newly
+  // exposed margin until the next sample. Never replace the whole image
+  // with a smaller texture, or paint twice through a translucent edge.
+  function extend(ctx: CanvasRenderingContext2D) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, w, h);
+    ctx.rect(left, top, right - left, bottom - top);
+    ctx.clip("evenodd");
+    ctx.drawImage(base, 0, 0, w, h);
+    ctx.restore();
+  }
+
   const draw: Draw = (ctx) => {
     const view = visibleArea(ctx, w, h);
-    if (!view) {
-      if (detail.width) {
+    if (!(view.x1 > view.x0 && view.y1 > view.y0)) {
+      // Retain a nearby crop when it just left the frame. Release it
+      // beyond the margin even if the visitor keeps dragging.
+      const distance = Math.max(view.x0 - view.x1, view.y0 - view.y1);
+      if (
+        detail.width &&
+        distance > 2 * margin * Math.hypot(view.m.a, view.m.b)
+      ) {
         detail.width = 0;
       }
       return;
@@ -175,10 +228,10 @@ export function illustration(
     // Only queue visible regions. A narrow portrait crop leaves most of
     // the bookcase, bed and desk out of sight until the visitor turns.
     if (focus.warmup) {
-      focus.warmup.push(preview);
+      focus.warmup.push(foundation);
       return;
     }
-    const filter = preview();
+    const filter = foundation();
     if (shadow) {
       ctx.globalCompositeOperation = "multiply";
     }
@@ -188,6 +241,9 @@ export function illustration(
     }
     refine(view, filter);
     if (detail.width) {
+      if (!covers(view)) {
+        extend(ctx);
+      }
       ctx.drawImage(detail, left, top, right - left, bottom - top);
     } else {
       ctx.drawImage(base, 0, 0, w, h);

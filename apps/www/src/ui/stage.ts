@@ -175,7 +175,6 @@ export const Stage = (h: H, m: Model) =>
     .attr("inert", m.route._tag === "Studio" && !m.dialog ? undefined : "")
     .children(
       h.canvas.class("surface").attr("aria-hidden", "true"),
-      h.canvas.class("transit").attr("aria-hidden", "true"),
       h.div.class("world").children(
         h.div.class("lens").children(
           h.div

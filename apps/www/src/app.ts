@@ -113,6 +113,6 @@ export const Portfolio = Html.component({
       Message.ChangedRoute({ route })
     ),
   ],
-  head: ({ model }) => metadata(model.route),
+  head: ({ model }) => metadata(model.route, model.studioEntry),
   view: Studio,
 });

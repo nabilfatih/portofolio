@@ -82,12 +82,12 @@ function Project(h: H, id: ProjectId) {
       h.div.class("print-mount").children(
         h.img.class("hero-print").attrs({
           src: art(`work-${id}.webp`),
-          srcset: `${art(`print-${id}.webp`)} 400w, ${art(`work-${id}.webp`)} 960w`,
+          srcset: `${art(`print-${id}.webp`)} 400w, ${art(`detail-${id}.webp`)} 512w, ${art(`work-${id}.webp`)} 960w`,
           sizes: "(max-width: 520px) 57vw, (max-width: 800px) 72vw, 460px",
           fetchpriority: "high",
           alt: "",
-          width: "800",
-          height: "490",
+          width: "960",
+          height: "588",
         })
       )
     );

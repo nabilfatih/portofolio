@@ -136,7 +136,10 @@
 .poster-studio {
   top: 27.272727%;
 }
+.backdrop,
+.backdrop img,
 .poster img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: fill;
@@ -592,8 +595,7 @@
   .portfolio:not([data-page="Studio"]) .first-sky {
     visibility: hidden;
   }
-  .viewport[data-extended]:not([data-developed]) .lens,
-  .portfolio:not([data-page="Studio"]) .viewport:not([data-developed]) .lens {
+  .viewport[data-extended]:not([data-developed], [data-direct]) .lens {
     background:
       url("/generated/art/overview.webp") center / 100% 100% no-repeat;
   }

@@ -29,6 +29,7 @@ export const actions = Schema.Literals([
 
 export const Model = Schema.Struct({
   route: Routes,
+  studioEntry: Schema.Boolean,
   climate: Climate,
   clock: Schema.Boolean,
   clean: Schema.Boolean,
@@ -52,6 +53,7 @@ export type Model = typeof Model.Type;
 
 export const initial = (route: Model["route"]): Model => ({
   route,
+  studioEntry: route._tag === "Studio",
   climate: goldenHour,
   clock: false,
   clean: false,

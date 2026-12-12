@@ -130,6 +130,21 @@ function Poster(h: H, layer: "studio" | "horizon") {
   );
 }
 
+// A document opened directly needs only a single dimmed background.
+// Keep it behind the sheet until the visitor first enters the room.
+function Backdrop(h: H) {
+  return h.picture.class("backdrop").children(
+    h.source.attrs({ type: "image/avif", srcset: art("backdrop.avif") }),
+    h.img.attrs({
+      src: art("overview.webp"),
+      alt: "",
+      width: "536",
+      height: "295",
+      fetchpriority: "low",
+    })
+  );
+}
+
 function Arms(h: H) {
   return h.div
     .class("plane", "sleeves")
@@ -156,6 +171,7 @@ export const Stage = (h: H, m: Model) =>
   h.div
     .key("room")
     .class("viewport")
+    .attr("data-direct", m.studioEntry ? undefined : "")
     .attr(
       "inert",
       m.route._tag === "Studio" && !m.clock && !m.help ? undefined : ""
@@ -167,12 +183,13 @@ export const Stage = (h: H, m: Model) =>
           h.div
             .class("plane", "first-frame")
             .children(
-              h.div
-                .class("paint", "first-sky")
-                .attr("style", placement(shapes.sky)),
-              Poster(h, "horizon"),
-              Poster(h, "studio"),
-              Hands(h, m.climate.minute, true),
+              m.studioEntry &&
+                h.div
+                  .class("paint", "first-sky")
+                  .attr("style", placement(shapes.sky)),
+              m.studioEntry ? Poster(h, "horizon") : Backdrop(h),
+              m.studioEntry && Poster(h, "studio"),
+              m.studioEntry && Hands(h, m.climate.minute, true),
               h.div.class("plane", "first-shade")
             ),
           h.div

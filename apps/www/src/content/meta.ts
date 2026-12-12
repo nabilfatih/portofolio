@@ -35,13 +35,35 @@ const person = {
   },
 };
 
-export function metadata(route: Page): HtmlHead.Entry[] {
+export function metadata(route: Page, studioEntry: boolean): HtmlHead.Entry[] {
   const { title, description } = info(route);
   const tags: HtmlHead.Entry[] = [
     Head.title(title),
     HtmlHead.meta({ name: "description", content: description }),
     HtmlHead.meta({ name: "author", content: identity.fullName }),
   ];
+  const preload = { rel: "preload", as: "image", fetchpriority: "high" };
+  if (studioEntry && route._tag === "Studio") {
+    for (const file of ["horizon-small.avif", "studio-small.avif"]) {
+      tags.push(
+        HtmlHead.link({
+          ...preload,
+          media: "(max-aspect-ratio: 3/4)",
+          href: art(file),
+          type: "image/avif",
+        })
+      );
+    }
+  }
+  if (route._tag !== "Studio") {
+    const cork = route._tag === "Story" || route._tag === "Project";
+    const textures = cork ? ["cork.webp", "paper.webp"] : ["paper.webp"];
+    for (const texture of textures) {
+      tags.push(
+        HtmlHead.link({ ...preload, href: art(texture), type: "image/webp" })
+      );
+    }
+  }
   if (route._tag === "NotFound") {
     return [...tags, HtmlHead.meta({ name: "robots", content: "noindex" })];
   }

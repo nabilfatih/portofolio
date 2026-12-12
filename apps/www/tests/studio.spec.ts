@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 const startsWithMove = /^M/u;
+const roomPoster = /\/assets\/(?:studio|horizon)-[\w-]+\.(?:webp|avif)$/u;
 const room = (page: Page) => page.locator(".viewport[data-developed]");
 const navigation = (page: Page) =>
   page.getByRole("navigation", { name: "Portfolio" });
@@ -66,7 +67,11 @@ test("loads the layered room only on the first visit to the studio", async ({
   page,
 }) => {
   const portraits: string[] = [];
+  const posters: string[] = [];
   page.on("request", (request) => {
+    if (roomPoster.test(request.url())) {
+      posters.push(request.url());
+    }
     if (request.url().includes("/assets/portrait-")) {
       portraits.push(request.url());
     }
@@ -84,6 +89,14 @@ test("loads the layered room only on the first visit to the studio", async ({
     "Schneider Electric"
   );
   await expect(room(page)).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page
+        .locator(".backdrop img")
+        .evaluate((image: HTMLImageElement) => image.naturalWidth)
+    )
+    .toBeGreaterThan(0);
+  expect(posters).toHaveLength(0);
   expect(portraits).toHaveLength(0);
   await page
     .getByRole("link", { name: "Close and return to the studio" })

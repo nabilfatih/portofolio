@@ -153,6 +153,7 @@ const details = Effect.fn("art.details")(function* () {
   for (const [id, draw] of Object.entries(posters)) {
     const master = image([0, 0, 400, 245], draw(), 2.4);
     yield* save(`work-${id}`, master.clone(), 85);
+    yield* save(`detail-${id}`, master.clone().resize(512), 80);
     yield* save(`print-${id}`, master.resize(400, 245), 80);
   }
   for (const m of milestones) {
@@ -295,6 +296,12 @@ const firstFrame = Effect.fn("art.firstFrame")(function* (frames: Frame[]) {
       .toBuffer()
   );
   yield* save("overview", sharp(data).resize(536), 48);
+  yield* encode("backdrop", () =>
+    sharp(data)
+      .resize(1030)
+      .avif({ quality: 34, effort: 5, chromaSubsampling: "4:2:0" })
+      .toFile("generated/art/backdrop.avif")
+  );
   yield* encode("share", () =>
     sharp(data)
       .extract({ left: -x, top: 36 - y, width: 1920, height: 1008 })
@@ -310,6 +317,7 @@ function inventory(items: readonly Plate[]) {
     ...Object.keys(compactScale).map((name) => `${name}-lite.webp`),
     ...Object.keys(posters).flatMap((name) => [
       `work-${name}.webp`,
+      `detail-${name}.webp`,
       `print-${name}.webp`,
     ]),
     ...books.map((book) => `book-${book.cover}.webp`),
@@ -328,6 +336,7 @@ function inventory(items: readonly Plate[]) {
     "apple.png",
     "studio.jpg",
     "overview.webp",
+    "backdrop.avif",
   ];
 }
 

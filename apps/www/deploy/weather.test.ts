@@ -107,6 +107,7 @@ describe("regional sky", () => {
         const same = yield* forecastAt(berlin, december + 30 * 60_000, cache);
         expect(same).toEqual(first);
         expect(requests).toHaveLength(1);
+        expect(requests[0]?.redirect).toBe("manual");
         expect(requests[0]?.url).toBe(
           "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=52.5&lon=13.5"
         );

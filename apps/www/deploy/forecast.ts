@@ -90,7 +90,9 @@ const load = Effect.fnUntraced(function* (
   const response = yield* Effect.tryPromise((signal) =>
     request(url, {
       signal,
-      redirect: "error",
+      // Workerd on this compatibility date accepts manual or follow.
+      // A 3xx result fails the response.ok check without leaving MET.
+      redirect: "manual",
       headers: {
         "User-Agent": "NabilFatihStudio/2.0 (+https://nabilfatih.com/contact)",
         "CF-Connecting-IP": "0.0.0.0",

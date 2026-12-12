@@ -18,7 +18,10 @@ export const weather = Effect.fn("weather.serve")(function* (
   }
   const region = regionOf(request.cf);
   if (!region) {
-    return new Response(null, { status: 204, headers });
+    return new Response(null, {
+      status: 204,
+      headers: { ...headers, "Cache-Control": "no-store" },
+    });
   }
   const now = yield* Clock.currentTimeMillis;
   const cache = (
@@ -30,7 +33,11 @@ export const weather = Effect.fn("weather.serve")(function* (
       ...daylightAt(region, now),
       ...observation,
     } satisfies Forecast,
-    { headers }
+    {
+      headers: observation.weather
+        ? headers
+        : { ...headers, "Cache-Control": "private, max-age=60" },
+    }
   );
 });
 

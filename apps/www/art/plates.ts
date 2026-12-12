@@ -1,3 +1,4 @@
+import { pendant } from "#www/src/world/geometry";
 import type { Plate } from "#www/src/world/layout";
 import {
   farForearm,
@@ -78,8 +79,8 @@ export const plates = {
   spines: favourites,
   board,
   clock: clockBase,
-  lamp: () => move(1140, 108, shadeLamp(), 0, 0.85),
-  bulb: () => move(1140, 108, bulbGlow(), 0, 0.85),
+  lamp: () => move(pendant.x, pendant.y, shadeLamp(), 0, pendant.scale),
+  bulb: () => move(pendant.x, pendant.y, bulbGlow(), 0, pendant.scale),
   ivy: greenery,
   trail,
   tendrils,
@@ -94,7 +95,6 @@ export const plates = {
   body: torso,
   placket,
   pocket,
-  cans: headphones,
   profile,
   portrait: faceBase,
   features: () => features(),
@@ -120,6 +120,7 @@ export const plates = {
   nearHand,
   nearPalm: () => relaxedHand(true),
   nearSleeve,
+  cans: headphones,
   cup: coffee,
   notes,
   envelope,

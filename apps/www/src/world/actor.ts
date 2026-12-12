@@ -9,7 +9,7 @@ const centre = (faceColumns.length - 1) / 2;
 export function actor(root: HTMLElement, random: Random.Random) {
   const eyes = paint(root, "features");
   const head = find(root, ".head");
-  const torso = find(root, ".actor");
+  const shoulders = [find(root, ".actor"), find(root, ".collar")];
   const hair = find(root, ".hairline");
   const catFace = find(root, ".feline");
   const sleepy = paint(root, "catHead");
@@ -40,12 +40,12 @@ export function actor(root: HTMLElement, random: Random.Random) {
       };
     }
     if (focus || pose === "Focus") {
-      return { row: 3, column: 1, lean: -4, nod: 3 };
+      return { row: 3, column: 1, lean: -1.5, nod: 2 };
     }
     return {
       row: expressions.literals.indexOf(pose),
       column: centre + Math.round(gaze * (centre - 1)),
-      lean: gaze * 2.7,
+      lean: gaze * 1.25,
       nod: pitch,
     };
   }
@@ -62,14 +62,16 @@ export function actor(root: HTMLElement, random: Random.Random) {
     eyes.style.backgroundPosition = `${(target.column * 100) / (faceColumns.length - 1)}% ${(row * 100) / (faceRows.length - 1)}%`;
     const lean = still || sleeping ? 0 : target.lean;
     const nod = still || sleeping ? 0 : target.nod;
-    head.style.transform = `translate3d(${lean / 9}%,${nod / 6.5}%,0) rotate(${lean}deg)`;
+    head.style.transform = `translate3d(${lean / 24}%,${nod / 6.5}%,0) rotate(${lean}deg)`;
     hair.style.transform = `translate(${lean * 0.064}%,${nod * 0.18}%) rotate(${lean * -0.32}deg)`;
   }
   // Keep the palms planted. A glance at the screen carries only a small
   // amount of the shoulder line, with a much longer settle than the eyes.
   function shift(weight: number) {
-    torso.style.translate = `${weight * 0.26}% ${weight * -0.22}%`;
-    torso.style.rotate = `${weight * 1.15}deg`;
+    for (const layer of shoulders) {
+      layer.style.translate = `${weight * 0.12}% ${weight * -0.14}%`;
+      layer.style.rotate = `${weight * 0.55}deg`;
+    }
   }
 
   function reopen() {

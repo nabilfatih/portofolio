@@ -1,6 +1,7 @@
 import type { Point } from "#www/src/world/geometry";
 import {
   laptopDeck,
+  macBook,
   display as monitor,
   laptop as notebook,
   project,
@@ -162,107 +163,150 @@ export function display() {
   );
 }
 
-function catDecal() {
+// Millimetres on the centre of the lid. The glossy inlay reflects the
+// window differently from the anodised aluminium around it.
+function appleMark() {
+  const apple =
+    "M0 -13C-6 -13 -10 -19 -18 -14C-29 -7 -23 13 -15 23C-9 31 -6 25 0 25C7 25 11 31 16 24Q22 18 24 11C13 6 13 -5 22 -11Q16 -18 8 -16C4 -15 2 -13 0 -13ZM-1 -16C-2 -23 5 -29 12 -30C12 -23 6 -16 -1 -16Z";
   return (
-    path(
-      "M-46 -7L-46 -47L-16 -32Q-4 -37 18 -33L41 -49L46 -12Q63 16 32 37Q-4 60 -38 36Q-59 21 -46 -7Z",
-      "#ffedca",
-      "#5a302c",
-      4.4
-    ) +
-    path("M-38 -37L-21 -23L-37 -16ZM22 -23L36 -37L39 -16Z", "#e5795a") +
-    path(
-      "M-24 -25L-14 -12L-9 -19L-2 -8L6 -23L12 -16L18 -27Q-7 -32 -24 -25Z",
-      "#d8773c"
-    ) +
-    oval(-22, 1, 6, 9, ink) +
-    oval(19, 1, 6, 9, ink) +
-    line("M-12 13Q-5 20 0 11Q9 20 14 12", ink, 3.8) +
-    line("M-49 10L-33 12M-49 18L-35 17M36 8L52 7M36 16L53 20", "#653632", 2.4)
+    gradient("polish", ["#191320", "#332939", "#12101b", "#251a26"], 0.3, 1) +
+    path(apple, paint("polish"), "#927f79", 0.65) +
+    line("M-21 -10Q-16 -18 -8 -15M3 -18Q9 -21 10 -26", "#66545a", 0.95)
+  );
+}
+
+function keycaps(top: Projection) {
+  // Read each row from the seat, looking back towards the visitor.
+  const units = (count: number) => Array.from({ length: count }, () => 1);
+  const rows = [
+    [1.5, ...units(12), 1.5],
+    [...units(13), 2],
+    [1.5, ...units(12), 1.5],
+    [1.75, ...units(11), 2.25],
+    [2.25, ...units(10), 2.75],
+    [1, 1, 1, 1.25, 6.5, 1.25, 1, 1, 1],
+  ];
+  const pitch = 0.88 / 15;
+  return (
+    path(contour(top, 0.053, 0.088, 0.894, 0.534), "#171421", ink, 2.1) +
+    rows
+      .map((row, j) => {
+        let u = 0.94;
+        const v = 0.102 + j * 0.086;
+        return row
+          .map((span, i) => {
+            u -= span * pitch;
+            const key = contour(
+              top,
+              u + 0.003,
+              v,
+              pitch * span - 0.006,
+              0.075,
+              0.008
+            );
+            const touch = j === 0 && i === row.length - 1;
+            const arrows = j === 5 && i >= row.length - 3;
+            return (
+              path(key, "#393343", "#14111b", 1.3) +
+              line(
+                `M${top(u + 0.011, v + 0.005)}L${top(u + span * pitch - 0.011, v + 0.005)}`,
+                "#8f776f",
+                0.9
+              ) +
+              (touch
+                ? path(
+                    contour(top, u + 0.022, v + 0.008, 0.043, 0.06, 0.022),
+                    "#191621"
+                  )
+                : "") +
+              (arrows
+                ? line(
+                    `M${top(u + 0.003, v + 0.037)}L${top(u + pitch - 0.003, v + 0.037)}`,
+                    ink,
+                    1.4
+                  )
+                : "")
+            );
+          })
+          .join("");
+      })
+      .join("")
   );
 }
 
 export function laptop() {
   const face: Projection = (u, v) => notebook.surface(u, v, 0);
   const top: Projection = (u, v) => project(laptopDeck(u, v));
-  const base: Projection = (u, v) => project(laptopDeck(u, v, -0.016));
+  const base: Projection = (u, v) =>
+    project(laptopDeck(u, v, -macBook.chassis));
+  const side: Projection = (u, v) =>
+    project(laptopDeck(1, u, -v * macBook.chassis));
+  const back = notebook.surface;
   return (
-    gradient("lid", ["#957381", "#c59b85", "#e7bb91", "#b48f84"], 0.9, 0.72) +
-    fade(0.6, path("M-184 913L174 790L528 869L170 970L-187 923Z", "#221326")) +
-    path(contour(base), "#725563", ink, 5) +
-    path(
-      `M${top(0, 0)}L${top(1, 0)}L${top(1, 1)}L${base(1, 1)}L${base(1, 0)}L${base(0, 0)}Z`,
-      "#9d7165",
-      ink,
-      4
+    gradient(
+      "lid",
+      ["#433849", "#595461", "#80706b", "#494554", "#322d3b"],
+      0.94,
+      0.56
     ) +
-    path(contour(top), paint("lid"), ink, 4.2) +
-    repeat(5, (j) =>
-      repeat(14, (i) =>
-        path(
-          contour(
-            top,
-            0.047 + i * 0.065,
-            j * 0.093 + 0.12,
-            0.059,
-            0.077,
-            0.006
-          ),
-          "#473143",
-          ink,
-          1.5
-        )
+    gradient("aluminium", ["#373044", "#736371", "#968074"], 1, 0.22) +
+    fade(
+      0.52,
+      group("translate(-35 11)", path(contour(base), "#221326", "#221326", 11))
+    ) +
+    path(contour(base), "#3c3444", ink, 4.2) +
+    path(
+      `M${top(0, 0)}L${top(1, 0)}L${top(1, 0.965)}Q${base(1, 1)} ${base(1, 0.96)}L${base(1, 0.03)}L${base(0, 0.03)}Z`,
+      "#675867",
+      ink,
+      3
+    ) +
+    path(contour(top, 0, 0, 1, 1, 0.042), paint("aluminium"), ink, 3) +
+    // The power connector, two USB-C ports and audio jack on the left edge.
+    path(
+      contour(side, 0.077, 0.25, 0.072, 0.45, 0.019),
+      "#2c2134",
+      "#cca485",
+      1.3
+    ) +
+    path(contour(side, 0.19, 0.28, 0.044, 0.42, 0.021), ink) +
+    path(contour(side, 0.26, 0.28, 0.044, 0.42, 0.021), ink) +
+    path(contour(side, 0.365, 0.28, 0.021, 0.43, 0.01), "#171421") +
+    keycaps(top) +
+    repeat(4, (i) =>
+      line(
+        `M${top(0.955 + i * 0.008, 0.106)}L${top(0.955 + i * 0.008, 0.59)}`,
+        "#393042",
+        1.2
       )
     ) +
     path(
-      contour(top, 0.31, 0.65, 0.38, 0.29, 0.022),
-      "#c6a08b",
-      "#73443d",
-      2.3
+      contour(top, 0.295, 0.646, 0.41, 0.321, 0.024),
+      "#766777",
+      "#3b2e3b",
+      2
     ) +
-    path(contour(face), "#613746", ink, 5.2) +
-    path(contour(notebook.surface), paint("lid"), ink, 4.7) +
+    path(contour(top, 0.064, 0.012, 0.872, 0.047), "#211d29", ink, 2) +
+    path(contour(face, 0, 0, 1, 1, 0.045), "#907871", ink, 4) +
+    path(contour(back, 0, 0, 1, 1, 0.045), paint("lid"), ink, 4.6) +
     clip(
       "brushed",
-      path(contour(notebook.surface), ink),
+      path(contour(back, 0, 0, 1, 1, 0.045), ink),
       fade(
-        0.18,
+        0.065,
         path(
-          "M-23 558L213 957L266 973L23 553ZM40 578L269 951H292L53 562Z",
-          "#fff8d5"
+          `M${back(0.22, 0)}L${back(0.62, 0)}L${back(1, 0.84)}L${back(1, 1)}L${back(0.7, 1)}Z`,
+          "#ffe2bb"
         )
       ) +
+        line(contour(back, 0.009, 0.009, 0.982, 0.982, 0.037), "#9d8a85", 1.9) +
         line(
-          contour(notebook.surface, 0.012, 0.011, 0.976, 0.972),
-          "#ffe6b7",
-          2.7
+          `M${back(0.55, 0.009)}L${back(0.95, 0.009)}Q${back(0.991, 0.009)} ${back(0.991, 0.075)}L${back(0.991, 0.4)}`,
+          "#f6cd8f",
+          2.5
         )
     ) +
-    sticker(notebook, 0.52, 0.52, move(0, 0, catDecal(), -11, 0.82)) +
-    sticker(
-      notebook,
-      0.78,
-      0.225,
-      dot(0, 0, 22, "#db5336", "#ffecc4", 3) + star(0, 0, 14, "#ffe297")
-    ) +
-    sticker(
-      notebook,
-      0.79,
-      0.78,
-      move(
-        0,
-        0,
-        rect(-35, -29, 70, 53, "#315861", 7, "#fff3cf", 5) +
-          line("M-17 -12L-6 0L-17 10M1 12H17", "#ffedbd", 4),
-        7,
-        0.72
-      )
-    ) +
-    line(
-      `M${base(1, 0.08)}L${base(1, 0.19)}M${base(1, 0.25)}L${base(1, 0.35)}`,
-      ink,
-      4.6
-    )
+    sticker(notebook, 0.5, 0.5, appleMark())
   );
 }
 

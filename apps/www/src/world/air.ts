@@ -109,9 +109,9 @@ function skyGlimmers(
       672 * fraction(0.6187 * i) +
       daylight * 24 * Math.sin(seed + t * 0.29);
     const y =
-      84 +
-      108 * fraction(0.271 * i) +
-      daylight * (85 + 24 * Math.cos(seed + t * 0.37));
+      203 +
+      101 * fraction(0.271 * i) +
+      daylight * (27 + 16 * Math.cos(seed + t * 0.37));
     const radius = (0.91 + 0.3 * (i % 4)) * (0.8 + 0.48 * shimmer);
     ctx.globalAlpha = (0.43 + 0.36 * shimmer) * (0.51 + night * 0.48);
     ctx.beginPath();
@@ -133,7 +133,7 @@ function birds(ctx: CanvasRenderingContext2D, t: number) {
   ctx.beginPath();
   for (let i = 0; i < 4; i += 1) {
     const x = fraction(t * 0.039 + 0.245) * 1214 - 182 + i * 39;
-    const y = 193 + Math.sin(i * 1.31 + t * 0.44) * 24 - i * 10;
+    const y = 262 + Math.sin(i * 1.31 + t * 0.44) * 18 - i * 8;
     const glide = 0.5 + 0.5 * Math.sin(t * 1.64 + i * 0.88);
     const wing =
       4 + Math.sin(t * (6.6 + i * 0.31) + i * 0.64) * (1.3 + glide * 6.1);
@@ -262,11 +262,11 @@ export function atmosphere(root: HTMLElement, thunder: () => void) {
     surface.lineWidth = 3.5;
     surface.beginPath();
     surface.moveTo(519, 0);
-    surface.lineTo(464, 103);
-    surface.lineTo(472, 139);
-    surface.lineTo(435, 192);
-    surface.lineTo(479, 173);
-    surface.lineTo(399, 345);
+    surface.lineTo(464, 191);
+    surface.lineTo(472, 216);
+    surface.lineTo(435, 265);
+    surface.lineTo(479, 246);
+    surface.lineTo(399, 369);
     surface.stroke();
     light.style.opacity = String(1 - intensity * 0.8);
   }

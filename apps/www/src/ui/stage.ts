@@ -94,7 +94,6 @@ function Actor(h: H) {
       Layer(h, "body"),
       Layer(h, "placket"),
       Layer(h, "pocket"),
-      Layer(h, "cans"),
       h.div
         .class("plane", "neck")
         .children(
@@ -237,12 +236,16 @@ export const Stage = (h: H, m: Model) =>
               h.div
                 .class("plane", "architecture")
                 .children(
-                  Layer(h, "room"),
+                  h.div
+                    .class("plane", "fixtures")
+                    .children(
+                      Layer(h, "room"),
+                      Layer(h, "bookcase"),
+                      Layer(h, "spines"),
+                      Layer(h, "board"),
+                      Layer(h, "clock")
+                    ),
                   Layer(h, "curtain"),
-                  Layer(h, "bookcase"),
-                  Layer(h, "spines"),
-                  Layer(h, "board"),
-                  Layer(h, "clock"),
                   Hands(h, m.climate.minute),
                   Layer(h, "ivy"),
                   Layer(h, "trail"),
@@ -276,16 +279,21 @@ export const Stage = (h: H, m: Model) =>
                 h.div
                   .class("plane", "desk")
                   .children(
-                    Layer(h, "table"),
-                    Layer(h, "display"),
-                    Layer(h, "laptop"),
-                    Layer(h, "boom"),
-                    Layer(h, "microphone"),
-                    Layer(h, "keyboard"),
+                    h.div
+                      .class("plane", "equipment")
+                      .children(
+                        Layer(h, "table"),
+                        Layer(h, "display"),
+                        Layer(h, "laptop"),
+                        Layer(h, "boom"),
+                        Layer(h, "microphone"),
+                        Layer(h, "keyboard")
+                      ),
                     Layer(h, "shadow")
                   ),
                 Arm(h, false),
                 Arm(h, true),
+                h.div.class("plane", "collar").children(Layer(h, "cans")),
                 h.div.class("plane", "props").children(
                   Layer(h, "cup"),
                   Layer(h, "notes"),
@@ -306,10 +314,14 @@ export const Stage = (h: H, m: Model) =>
                     .children(h.i(), h.i(), h.i())
                 )
               ),
-              h.div.class("plane", "light"),
-              h.div.class("plane", "lamplight"),
-              Layer(h, "bulb"),
-              Layer(h, "rays"),
+              h.div
+                .class("plane", "lighting")
+                .children(
+                  h.div.class("plane", "light"),
+                  h.div.class("plane", "lamplight"),
+                  Layer(h, "bulb"),
+                  Layer(h, "rays")
+                ),
               Layer(h, "foliage"),
               Layer(h, "leaves")
             ),

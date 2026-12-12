@@ -12,6 +12,7 @@ import {
   views,
   weatherCamera,
 } from "./camera.ts";
+import { pendant } from "./geometry.ts";
 import type { Bounds } from "./layout.ts";
 import {
   boardBox,
@@ -129,9 +130,11 @@ describe("nap and return", () => {
     (direction) => {
       for (let frame = 0; frame <= 320; frame += 1) {
         const { x, y, size } = poseAt(frame / 320, direction);
-        const horizontal = Math.abs(x - 1140);
-        if (horizontal < 25 + 143 * size) {
-          expect(y - 164 * size).toBeGreaterThan(183);
+        const horizontal = Math.abs(x - pendant.x);
+        if (horizontal < 126 * pendant.scale + 143 * size) {
+          expect(y - 164 * size).toBeGreaterThan(
+            pendant.y + 90 * pendant.scale + 18
+          );
         }
       }
     }

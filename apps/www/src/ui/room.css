@@ -212,6 +212,7 @@
 }
 .stride,
 .actor,
+.collar,
 .sleeves {
   transform-origin: 49.416667% 40.90909%;
 }
@@ -220,10 +221,13 @@
 }
 .neck,
 .head {
-  transform-origin: 49.5% 45.45%;
+  transform-origin: 49.416667% 45.454545%;
 }
 .head {
   transition: transform 300ms var(--ease-out);
+}
+.p-pocket {
+  transform-origin: 13.636364% 50%;
 }
 .p-portrait {
   transform-origin: 43.137255% 68.493151%;
@@ -279,7 +283,7 @@
   transform-origin: 49.72% 25.75%;
 }
 .p-curtain {
-  transform-origin: 55% 1%;
+  transform-origin: 59% 7.28%;
 }
 .palm-tree {
   transform-origin: 92.4% 53.5%;
@@ -399,7 +403,7 @@
 }
 .lamplight {
   background:
-    radial-gradient(ellipse 11% 22% at 57.5% 21%, #ffb04769, transparent),
+    radial-gradient(ellipse 11% 22% at 56.17% 20.11%, #ffb04769, transparent),
     radial-gradient(ellipse 19% 15% at 53% 66%, #ffcf6d30, transparent);
 }
 .p-skiff::after {
@@ -432,6 +436,7 @@
 .desk {
   z-index: 5;
 }
+.collar,
 .sleeves {
   z-index: 6;
 }
@@ -693,13 +698,14 @@
   .feline {
     animation: nuzzle 12.1s ease-in-out infinite;
   }
-  .actor {
+  .actor,
+  .collar {
     transition:
       translate 1.45s var(--ease-drawer),
       rotate 1.58s var(--ease-drawer);
   }
-  [data-rest="true"] .actor,
-  [data-walking] .actor {
+  [data-rest="true"] :is(.actor, .collar),
+  [data-walking] :is(.actor, .collar) {
     transition-duration: 280ms;
   }
   .p-body {

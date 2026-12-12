@@ -133,42 +133,28 @@ function seat() {
   );
 }
 
-export function teePrint() {
-  return (
-    path(
-      "M-24 0Q-10 -25 0 -29L6 -11L24 -28L21 -2Q37 27 3 28Q-27 28 -24 0Z",
-      "#413244",
-      "#542c2c",
-      1.5
-    ) +
-    dot(-12, 4, 3, "#ffe4aa") +
-    dot(11, 4, 3, "#ffe4aa") +
-    line("M-8 12Q-4 17 0 12Q5 17 9 12", "#ffe4aa", 2.5)
-  );
-}
-
 export function pocket() {
   return (
     cloth() +
     path(
-      "M1002 622L1068 631L1061 708L1027 722L993 698Z",
+      "M1023 620L1077 627L1071 691L1044 703L1017 683Z",
       paint("sleeve"),
       ink,
       3.8
     ) +
     fade(
       0.32,
-      path("M1001 649L1065 651L1063 670L1029 688L999 663Z", "#452237")
+      path("M1022 643L1075 645L1073 660L1046 674L1020 655Z", "#452237")
     ) +
     path(
-      "M1001 621L1069 630L1067 649L1029 658L998 642Z",
+      "M1022 619L1078 626L1076 642L1046 650L1020 636Z",
       paint("far"),
       ink,
       3.2
     ) +
-    dot(1031, 647, 4.9, "#ffdc90", ink, 2.1) +
+    dot(1047, 640, 4.4, "#ffdc90", ink, 2.1) +
     stitching(
-      "M1004 638L1029 653L1064 646M1002 651L999 695L1027 716L1055 704L1061 660"
+      "M1025 633L1046 645L1072 639M1025 645L1022 681L1045 698L1066 688L1070 652"
     )
   );
 }
@@ -201,22 +187,28 @@ export function headphones() {
       0.88,
       0.35
     ) +
-    path(
-      "M852 494Q823 511 832 554L855 586L878 541L871 512Z",
-      "#292136",
-      ink,
-      5
+    // The band goes around the nape. Only the two padded ends and the
+    // short metal yokes come forward over the lapels.
+    fade(
+      0.33,
+      oval(881, 563, 37, 45, "#4b2031") + oval(1014, 565, 38, 46, "#4b2031")
     ) +
     path(
-      "M1004 491Q1039 499 1040 550L1022 578L1001 574L995 528Z",
-      "#372135",
+      "M903 478Q865 482 855 522L863 552L883 535Q882 501 902 489Z",
+      paint("headphones"),
       ink,
       4
     ) +
-    line("M1004 491Q1034 498 1038 541", "#f5af64", 4) +
-    earpiece(-16, 862, 557, 0.64) +
-    earpiece(18, 991, 561, 0.74) +
-    line("M986 601Q960 659 968 707L981 745", ink, 4) +
-    line("M987 602Q964 661 972 699", "#e49462", 1.3)
+    path(
+      "M989 477Q1026 481 1037 522L1029 552L1009 534Q1010 501 990 488Z",
+      paint("headphones"),
+      ink,
+      4
+    ) +
+    line("M860 515Q872 486 897 483", "#96767a", 3.2) +
+    line("M995 482Q1021 487 1032 514", "#ffcb7a", 3.2) +
+    // Both cushions face the centreline. The near cup catches the light.
+    group("translate(1756 0) scale(-1 1)", earpiece(13, 878, 555, 0.67)) +
+    earpiece(13, 1014, 557, 0.7)
   );
 }

@@ -107,12 +107,57 @@ test("clears the rear edge of the desk before the wrists pass behind it", async 
   expect(Math.min(...third, ...(await clearance()))).toBeGreaterThan(0);
 });
 
+// Compare points along the line between the cups, in the character's own
+// units. The same constraint holds after the camera and torso have rolled.
+async function checkPosture(page: Page) {
+  const [chin, neck, left, right, tee] = await trackInk(page, "bed", [
+    ["portrait", 946.5, 496],
+    ["placket", 946, 496],
+    ["cans", 878, 556],
+    ["cans", 1014, 556],
+    ["placket", 946, 530],
+  ]);
+  if (!(chin && neck && left && right && tee)) {
+    throw new Error("Missing collar landmark");
+  }
+  const dx = right.x - left.x;
+  const dy = right.y - left.y;
+  const inverse = 136 / (dx * dx + dy * dy);
+  const alignment = (x: number, y: number) =>
+    ((x - neck.x) * dx + (y - neck.y) * dy) * inverse;
+  const length = ((tee.y - chin.y) * dx - (tee.x - chin.x) * dy) * inverse;
+  expect(Math.abs(alignment(chin.x, chin.y))).toBeLessThan(5);
+  expect(
+    Math.abs(alignment((left.x + right.x) / 2, (left.y + right.y) / 2))
+  ).toBeLessThan(5);
+  expect(length).toBeGreaterThan(16);
+  expect(length).toBeLessThan(46);
+  const order = await page.locator(".rig").evaluate((root) => {
+    const stack = [...root.children].sort(
+      (a, b) =>
+        (Number(getComputedStyle(a).zIndex) || 0) -
+        (Number(getComputedStyle(b).zIndex) || 0)
+    );
+    const collar = stack.findIndex((layer) => layer.querySelector(".p-cans"));
+    return [...root.querySelectorAll(".sleeves")].every((arm) => {
+      const solid = [
+        ...arm.querySelectorAll(
+          ".p-nearHand,.p-nearPalm,.p-farHand,.p-farPalm"
+        ),
+      ].some((part) => getComputedStyle(part).opacity === "1");
+      return solid && stack.indexOf(arm) < collar;
+    });
+  });
+  expect(order).toBe(true);
+}
+
 test("keeps the wrist joins, shoulder span and mattress contact through both turns", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await enter(page);
   const check = async (progress: number) => {
+    await checkPosture(page);
     const points = await trackInk(page, "bed", [
       ["farForearm", 694, 741],
       ["farHand", 694, 741],
@@ -151,8 +196,8 @@ test("keeps the wrist joins, shoulder span and mattress contact through both tur
     }
   };
   const phases = [
-    0.19, 0.235, 0.27, 0.315, 0.34, 0.39, 0.45, 0.48, 0.53, 0.57, 0.67, 0.75,
-    0.83,
+    0.08, 0.19, 0.235, 0.27, 0.3, 0.31, 0.315, 0.32, 0.34, 0.39, 0.45, 0.48,
+    0.53, 0.57, 0.67, 0.75, 0.83, 0.88, 0.925, 0.96,
   ];
   const travel = async (returning: boolean) => {
     const duration = returning ? fromBedMs : toBedMs;
@@ -178,8 +223,10 @@ test("keeps the wrist joins, shoulder span and mattress contact through both tur
     );
     await page.clock.runFor(duration - elapsed + 64);
   };
+  await checkPosture(page);
   await travel(false);
   await travel(true);
+  await checkPosture(page);
 });
 
 test("draws both heels behind the knees before lifting them onto the bed", async ({

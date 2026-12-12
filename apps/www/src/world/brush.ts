@@ -116,7 +116,7 @@ function light(node: Element, s: CSSStyleDeclaration, box: Size): Draw {
           c.restore();
         };
         if (lamp) {
-          glow(0.575, 0.21, 0.11, 0.22, "#ffb04769");
+          glow(0.5617, 0.2011, 0.11, 0.22, "#ffb04769");
           glow(0.53, 0.66, 0.19, 0.15, "#ffcf6d30");
         } else {
           glow(0.52, 0.32, 0.2, 0.44, "transparent");

@@ -155,7 +155,9 @@ export function sunlight(climate: Climate) {
     angle,
     altitude,
     x: 1392 + 90 * -Math.cos(angle),
-    y: 416 - 286 * altitude,
+    // Keep the low rays at the horizon while fitting the midday arc
+    // beneath the lintel. The first paint uses the same sky projection.
+    y: 416 - (286 * altitude) / (1 + 0.94 * altitude * altitude),
     morning: light * (1 - noon) * smooth((12 - hour) / 1.4),
     daylight: light,
     noon,

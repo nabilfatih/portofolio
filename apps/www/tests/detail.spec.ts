@@ -130,9 +130,7 @@ test("keeps the vector scene usable without a canvas context", async ({
   expect(position).toBeCloseTo(100 / 6, 2);
 });
 
-test("recovers a sharp close-up after a slow pan without a new gesture", async ({
-  page,
-}) => {
+async function slowDisplay(page: Page) {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "deviceMemory", { value: 2 });
@@ -150,6 +148,50 @@ test("recovers a sharp close-up after a slow pan without a new gesture", async (
   });
   await page.goto("/");
   await expect(page.locator(".viewport[data-raster]")).toBeAttached();
+}
+
+test("repaints the bulb after toggling the lamp on a stationary surface", async ({
+  page,
+}) => {
+  await page.route("**/api/weather", (route) => route.fulfill({ status: 204 }));
+  await slowDisplay(page);
+  const lamp = page.locator(".hit-lamp");
+  await expect(lamp).toBeInViewport();
+  const brightness = () =>
+    page.locator("canvas.surface").evaluate((screen: HTMLCanvasElement) => {
+      const target = document.querySelector(".hit-lamp");
+      const ink = screen.getContext("2d");
+      if (!(target && ink)) {
+        throw new Error("Missing lamp or composited canvas");
+      }
+      const box = target.getBoundingClientRect();
+      const x = ((box.x + box.width / 2) * screen.width) / screen.clientWidth;
+      // Sample the glass below the amber filament, clear of its outline.
+      const y =
+        ((box.y + box.height * 0.87) * screen.height) / screen.clientHeight;
+      const patch = ink.getImageData(x - 2, y - 2, 4, 4).data;
+      let light = 0;
+      for (let i = 0; i < patch.length; i += 4) {
+        light += (patch[i] ?? 0) + (patch[i + 1] ?? 0) + (patch[i + 2] ?? 0);
+      }
+      return light / 16;
+    });
+  const bulb = page.locator(".p-bulb");
+  await expect(bulb).toHaveCSS("opacity", "1");
+  const lit = await brightness();
+  await lamp.tap();
+  await expect(bulb).toHaveCSS("opacity", "0");
+  await expect.poll(brightness).toBeLessThan(lit - 75);
+  const dark = await brightness();
+  await lamp.tap();
+  await expect(bulb).toHaveCSS("opacity", "1");
+  await expect.poll(brightness).toBeGreaterThan(dark + 75);
+});
+
+test("recovers a sharp close-up after a slow pan without a new gesture", async ({
+  page,
+}) => {
+  await slowDisplay(page);
   const screen = page.locator("canvas.surface");
   const measure = () =>
     screen.evaluate((node: HTMLCanvasElement) => node.width / node.clientWidth);

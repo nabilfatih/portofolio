@@ -26,7 +26,7 @@ const samples: Partial<Record<Plate, number>> = {
   farHand: 2,
   keyboard: 1.75,
   display: 1.5,
-  laptop: 1.5,
+  laptop: 2,
   body: 1.25,
   placket: 2,
   room: 0.62,

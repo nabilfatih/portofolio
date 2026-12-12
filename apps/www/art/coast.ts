@@ -151,11 +151,14 @@ export function clouds() {
   const pick = random(31_087);
   return (
     gradient("suncloud", ["#ffbd70", "#ff9960", "#ffdc87", "#fff4a8"]) +
-    group("translate(0 42) scale(1 0.82)", cloud(931, 944, 216, 1.33)) +
-    cloud(617, 2100, 201, 1.28, true) +
-    group("translate(0 -35) scale(1 1.14)", cloud(29, 1802, 281, 0.95, true)) +
-    group("translate(0 130) scale(1.34 0.46)", cloud(412, 890, 277, 0.45)) +
-    group("translate(0 32) scale(1 0.63)", cloud(2315, 1504, 195, 0.33, true)) +
+    group("translate(0 98) scale(1 0.82)", cloud(931, 993, 216, 1.14)) +
+    cloud(617, 2100, 254, 1.24, true) +
+    cloud(29, 1844, 313, 0.88, true) +
+    group("translate(0 163) scale(1.34 0.46)", cloud(412, 890, 277, 0.45)) +
+    group(
+      "translate(0 112) scale(1 0.63)",
+      cloud(2315, 1504, 195, 0.33, true)
+    ) +
     fade(
       0.6,
       repeat(78, (i) => {

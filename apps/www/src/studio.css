@@ -165,6 +165,11 @@ img {
     --bottom: max(18px, env(safe-area-inset-bottom));
   }
 }
+@media (max-height: 660px) and (max-width: 680px) {
+  :root {
+    --top: max(8px, env(safe-area-inset-top));
+  }
+}
 @media (max-height: 520px) {
   :root {
     --edge: 18px;

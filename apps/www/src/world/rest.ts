@@ -3,7 +3,7 @@ import type { Camera } from "./camera.ts";
 import { home, interpolate, mix, views } from "./camera.ts";
 import { find, paint } from "./elements.ts";
 import { shapes } from "./layout.ts";
-import { fromBedMs, poseAt, toBedMs } from "./pose.ts";
+import { clearDesk, fromBedMs, poseAt, toBedMs } from "./pose.ts";
 import { clamp, smooth } from "./weather.ts";
 
 export function sleepingCamera(
@@ -57,6 +57,7 @@ export function bedMotion(
   const hand = paint(root, "restHand");
   const cushion = paint(root, "cushion");
   const shadow = paint(root, "shadow");
+  const collar = find(root, ".collar");
   const headphones = paint(root, "cans");
   let elapsed = 0;
   let target = 0;
@@ -89,24 +90,37 @@ export function bedMotion(
     } = p;
     const transform = `translate3d(${(x - 946) / 24}%,${(y - 420) / 13.2}%,0) rotate(${tilt}deg) scale(${size})`;
     person.style.transform = transform;
+    collar.style.transform = transform;
+    collar.style.zIndex = t < clearDesk ? "6" : "2";
     // The bridge of the nose describes a wider arc than the jaw and ears.
     // Keep the head balanced over the neck as the shoulders rotate away.
     const upright = smooth((t - 0.123) / 0.181);
     const chestTurn = facing * upright;
-    const seam = upright * 17 + chestTurn * 38 - swing * 8;
+    const seam = chestTurn * 31 - swing * 6;
     placket.style.transform = `translateX(${(100 * seam) / shapes.placket[2]}%) skewY(${swing * -1.3}deg)`;
     // A sewn pocket wraps around the side seam as it nears the silhouette.
     const wrap = Math.max(0, chestTurn);
-    pocket.style.transform = `translateX(${(100 * (seam * 0.81 - 6 * wrap)) / shapes.pocket[2]}%) scaleX(${1 - 0.46 * wrap}) skewY(${-4 * chestTurn - swing * 1.3}deg)`;
+    pocket.style.transform = `translateX(${(100 * (seam * 0.92 - 3 * wrap)) / shapes.pocket[2]}%) scaleX(${1 - 0.55 * wrap}) skewY(${-4 * chestTurn - swing * 1.3}deg)`;
     chest.style.transform = `skewX(${swing * 0.96}deg)`;
-    const lean = nod * -3.4 - brace * 3.2 - 12 * pushOff - 2 * balance;
+    const lean = nod * -2.4 - brace * 2.5 - 8 * pushOff - 1.75 * balance;
     const roll =
       lean - 1.4 * facing - tilt * (turn * 0.79 + brace * 0.37) - swing * 0.84;
     const glance = facing * (43 - returning * 19) + step * 1.3;
     const flex =
       nod * 6 + settle * 3.8 + brace * 4 + 8 * pushOff - 2 * standing;
-    neck.style.transform = `translate3d(${(facing * 16 - 10 * pushOff + brace * (5 - returning * 9)) / 24}%,${flex / 13.2}%,0) scale(${1 - 0.172 * standing}) rotate(${roll}deg)`;
-    jaw.style.transform = `translateX(${(100 * glance * 0.37) / shapes.portrait[2]}%) skewX(${facing * 4.7}deg) scaleX(${1 - turn * 0.046})`;
+    // The chin rests 16 units below the neck pivot and 56 below the
+    // pivot of the face. Cancel its sideways drift as the face turns.
+    const headSize = 1 - 0.172 * standing;
+    const skew = facing * 4.7;
+    const jawShift = 0.37 * glance;
+    const radians = Math.PI / 180;
+    const chin = jawShift + 56 * Math.tan(skew * radians);
+    const neckX =
+      seam -
+      headSize *
+        (chin * Math.cos(roll * radians) - 16 * Math.sin(roll * radians));
+    neck.style.transform = `translate3d(${neckX / 24}%,${flex / 13.2}%,0) scale(${headSize}) rotate(${roll}deg)`;
+    jaw.style.transform = `translateX(${(100 * jawShift) / shapes.portrait[2]}%) skewX(${skew}deg) scaleX(${1 - turn * 0.046})`;
     face.style.transform = `translate(${(100 * glance) / shapes.features[2]}%,${((nod * 4 + brace * 2 + 5 * pushOff) * 100) / shapes.features[3]}%) scaleX(${1 - turn * 0.176})`;
     fringe.style.translate = `${(glance * 0.59) / 24}% ${-0.28 * turn - swing * 0.086}%`;
 
@@ -117,7 +131,7 @@ export function bedMotion(
     shadow.style.opacity = String(1 - reach);
     const rollBack = smooth((t - 0.085) / 0.192);
     chair.style.transform = `translate3d(${-rollBack * 23}%,${rollBack * 3}%,0) rotate(${-rollBack * 4 + 0.7 * Math.sin(rollBack * Math.PI)}deg)`;
-    headphones.style.transform = `translate(${(seam * 0.8) / 3.33}%,${tuck * 9 + Math.abs(sway) * 0.87 + nod * 1.8}%) rotate(${-sway * 2.3 + brace * 2.6}deg)`;
+    headphones.style.transform = `translate(${(100 * seam) / shapes.cans[2]}%,${tuck * 6 + Math.abs(sway) * 1.3 + nod * 2.3}%) rotate(${-sway * 1.65 + brace * 2.2}deg)`;
 
     const push = Math.sin(settle * Math.PI) * 0.05;
     const knees = smooth((t - 0.655) / 0.16);

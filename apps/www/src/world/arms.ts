@@ -176,16 +176,17 @@ export function arm(root: HTMLElement, onRight: boolean) {
     layer.style.zIndex = t < clearDesk ? "6" : depth;
     sleeve.place(shoulder, tilt, width, upper / top.length, top.angle);
     skin.place(elbow, bend, width, lower / bottom.length, bottom.angle);
-    // The fingers leave the keys open. They curl once they have passed
-    // behind the desk, and unfold in the same shelter on the way back.
-    const curl = smooth((open - 0.79) / 0.21);
-    fingers.node.style.opacity = String(1 - curl);
-    palm.node.style.opacity = String(curl);
+    // Rotate onto the edge of the palm before curling the fingers. Keep a
+    // solid silhouette at the wrist throughout the handover in either direction.
+    const curl = smooth((open - 0.67) / 0.29);
+    fingers.node.style.opacity = String(1 - smooth(2 * curl - 1));
+    palm.node.style.opacity = String(smooth(2 * curl));
+    const drop = smooth(open / 0.77);
     fingers.place(
       wrist,
-      mix(lift + hinge + roll, -81 + handoff.hand, open),
-      1 - open * 0.35,
-      1 - open * 0.32
+      mix(lift + hinge + roll, -88 + handoff.hand, drop),
+      mix(1, onRight ? 0.59 : 0.88, drop),
+      mix(1, onRight ? 0.65 : 0.84, drop)
     );
     palm.place(wrist, handoff.hand, width, 1);
   };

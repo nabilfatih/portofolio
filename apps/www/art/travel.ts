@@ -1,4 +1,4 @@
-import { cloth, stitching, teePrint } from "./clothes.ts";
+import { cloth, stitching } from "./clothes.ts";
 import {
   clip,
   dot,
@@ -183,9 +183,9 @@ function standingCollar() {
   );
 }
 
-function lapels() {
+export function placket() {
   const cotton =
-    "M876 511Q915 538 944 538Q984 538 1010 511L995 618L999 731L1004 862L999 889Q958 904 882 889L894 714L887 620Z";
+    "M876 505Q915 530 946 530Q984 530 1010 505L995 618L999 731L1004 862L999 889Q958 904 882 889L894 714L887 620Z";
   return (
     cloth() +
     standingCollar() +
@@ -207,13 +207,12 @@ function lapels() {
           "#e3b58a"
         ) +
         line(
-          "M876 520Q947 591 1015 516M943 851L965 858M977 733L986 719",
+          "M876 514Q947 581 1015 510M943 851L965 858M977 733L986 719",
           "#af7057",
           3
         ) +
-        stitching("M881 531Q945 596 1010 528", "#c48463", 1.9) +
-        line("M878 516Q948 580 1012 515M952 888L990 883", "#fff3d4", 3.5) +
-        move(945, 648, teePrint(), -4, 0.92)
+        stitching("M881 525Q945 586 1010 522", "#c48463", 1.9) +
+        line("M878 510Q948 570 1012 509M952 888L990 883", "#fff3d4", 3.5)
     ) +
     rect(880, 887, 128, 16, "#472735", 4, ink, 3.8) +
     rect(929, 886, 32, 20, "#d69d63", 4, ink, 3.4) +
@@ -257,6 +256,3 @@ function lapels() {
     stitching("M859 535L870 533L864 560L892 608M1026 534L1030 555L994 609")
   );
 }
-
-// The desk is to his right. Start with the shirt turned toward the monitor.
-export const placket = () => move(-17, 0, lapels());

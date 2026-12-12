@@ -1,5 +1,6 @@
 import type { Draw, Size } from "./brush.ts";
 import { brush } from "./brush.ts";
+import { lighting, outside, stationary } from "./composite.ts";
 import type { Plate } from "./layout.ts";
 import type { Focus } from "./texture.ts";
 
@@ -89,7 +90,7 @@ function transform(ctx: Context, s: CSSStyleDeclaration, b: Box) {
 
 type Images = ReadonlyMap<Plate, HTMLImageElement>;
 
-function piece(node: Element, images: Images, focus: Focus) {
+function piece(node: Element, images: Images, focus: Focus, index = 0) {
   const s = getComputedStyle(node);
   const b = measure(s);
   const source = node.getAttribute("data-plate") as Plate | null;
@@ -102,15 +103,17 @@ function piece(node: Element, images: Images, focus: Focus) {
   );
   const children: Piece[] = paint
     ? []
-    : [...node.children].map((child) => piece(child, images, focus));
+    : [...node.children].map((child, i) => piece(child, images, focus, i));
   const order = number(s.zIndex) || 0;
-  const sort = (left: Piece, right: Piece) => left.order - right.order;
+  // Match CSS paint order even after a sleeve has crossed behind the
+  // torso and returned to the same elevation as the headphones.
+  const sort = (left: Piece, right: Piece) =>
+    left.order - right.order || left.index - right.index;
   children.sort(sort);
-  // Each arm can pass in front of the desk or behind the turning chest.
-  const arms = node.classList.contains("rig")
-    ? children.filter((child) => child.sleeves)
+  const articulated = node.classList.contains("rig")
+    ? children.filter((child) => child.articulated)
     : [];
-  const draw: Draw = (ctx) => {
+  const render: Draw = (ctx) => {
     const alpha = Number(s.opacity);
     if (!alpha) {
       return;
@@ -120,10 +123,10 @@ function piece(node: Element, images: Images, focus: Focus) {
     transform(ctx, s, b);
     paint?.(ctx);
     let reorder = false;
-    for (const arm of arms) {
-      const layer = number(arm.style.zIndex);
-      if (layer !== arm.order) {
-        arm.order = layer;
+    for (const joint of articulated) {
+      const layer = number(joint.style.zIndex);
+      if (layer !== joint.order) {
+        joint.order = layer;
         reorder = true;
       }
     }
@@ -135,13 +138,28 @@ function piece(node: Element, images: Images, focus: Focus) {
     }
     ctx.restore();
   };
-  return { draw, order, style: s, sleeves: node.classList.contains("sleeves") };
+  let draw = render;
+  if (node.classList.contains("vista")) {
+    draw = outside(node, render);
+  } else if (node.classList.contains("lighting")) {
+    draw = lighting(node, render, focus);
+  } else if (node.matches(".fixtures, .equipment")) {
+    draw = stationary(render, focus);
+  }
+  return {
+    articulated: node.matches(".sleeves, .collar"),
+    draw,
+    index,
+    order,
+    style: s,
+  };
 }
 
 interface Piece {
+  readonly articulated: boolean;
   readonly draw: Draw;
+  readonly index: number;
   order: number;
-  readonly sleeves: boolean;
   readonly style: CSSStyleDeclaration;
 }
 
@@ -200,6 +218,7 @@ export function surface(
   const queue: Array<() => void> = [];
   const focus: Focus = {
     sharp: false,
+    stationary: false,
     zoomed: false,
     budget: 0,
     limit: 0,
@@ -260,6 +279,7 @@ export function surface(
     ctx.translate(-worldWidth * 0.5, -worldHeight * 0.5);
     focus.zoomed = m.a > 1.08;
     focus.sharp = time >= movingUntil && focus.zoomed;
+    focus.stationary = slowFrames >= 4 && time >= movingUntil && !focus.warmup;
     // Leave the rest of each frame to the gesture, the rig and compositing.
     focus.budget = 2;
     focus.limit = slowFrames >= 4 ? 1_900_000 : 7_000_000;

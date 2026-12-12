@@ -5,6 +5,7 @@ export interface Focus {
   budget: number;
   limit: number;
   sharp: boolean;
+  stationary: boolean;
   warmup: Array<() => void> | undefined;
   zoomed: boolean;
 }

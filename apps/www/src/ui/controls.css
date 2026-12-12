@@ -104,6 +104,16 @@
 .sound-box {
   padding: 1px 5px;
 }
+.sound-box .music {
+  gap: 6px;
+  width: auto;
+  padding-inline: 11px;
+  font-size: 14px;
+  border-radius: 26px;
+}
+.music .icon {
+  color: var(--accent);
+}
 .sound-box .tool[aria-pressed="true"] {
   color: var(--accent);
 }
@@ -376,8 +386,12 @@
   .sound-box {
     padding: 1px 2px;
   }
-  .sound-box .tool {
+  .sound-box .tool:not(.music) {
     width: 39px;
+  }
+  .sound-box .music {
+    padding-inline: 9px;
+    font-size: 13px;
   }
   .explore span {
     padding: 0;
@@ -390,12 +404,14 @@
   }
   .explore,
   .wake {
+    position: static;
     width: 46px;
     height: 46px;
     overflow: hidden;
     background: var(--glass);
     border: 1px solid var(--rim);
     box-shadow: var(--shadow);
+    translate: none;
   }
   .explore .roaming {
     display: flex;
@@ -426,19 +442,18 @@
     padding: 6px;
     font-size: 12px;
   }
-  .sound-box .tool {
+  .sound-box .tool,
+  .sound-box .tool:not(.music) {
     width: 34px;
+  }
+  .music span {
+    display: none;
   }
   .clock-toggle {
     padding: 0 10px;
   }
 }
 @media (max-width: 319px) {
-  .explore,
-  .wake {
-    position: static;
-    translate: none;
-  }
   .clock-toggle svg:first-child {
     display: none;
   }

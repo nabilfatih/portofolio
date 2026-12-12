@@ -146,14 +146,17 @@ function Dock(h: H, m: Model) {
             ),
       h.div.class("glass", "sound-box").children(
         m.help && help(h),
-        tool(
-          h,
-          m.sound ? "Mute sound" : "Play sound",
-          m.sound ? "sound" : "mute",
-          Message.ToggledSound()
-        )
-          .attr("aria-pressed", m.sound ? "true" : "false")
-          .attr("data-audio", ""),
+        h.button
+          .class("music", "tool")
+          .attrs({
+            type: "button",
+            title: m.sound ? "Mute music" : "Play music",
+            "aria-label": m.sound ? "Mute music" : "Play music",
+            "aria-pressed": m.sound ? "true" : "false",
+            "data-audio": "",
+          })
+          .on("click", Message.ToggledSound())
+          .children(Icon(h, m.sound ? "sound" : "music", 19), h.span("Music")),
         tool(
           h,
           m.paused ? "Resume motion" : "Pause motion",

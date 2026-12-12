@@ -121,7 +121,7 @@ export const targets = (model: Model): readonly Target[] => [
   },
   {
     id: "mic",
-    label: model.sound ? "Mute the studio" : "Listen to the studio",
+    label: model.sound ? "Mute the studio" : "Listen to the music",
     message: Message.ToggledSound(),
     pressed: model.sound,
     box: [596, 477, 147, 111],

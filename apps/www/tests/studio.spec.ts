@@ -227,6 +227,14 @@ test("starts audio on the first mic gesture and suspends the same context on mut
 }) => {
   await page.addInitScript(() => {
     window.AudioContext = class extends AudioContext {
+      override createOscillator() {
+        const node = super.createOscillator();
+        const value =
+          Number(document.documentElement.dataset.voices ?? "0") + 1;
+        document.documentElement.dataset.voices = String(value);
+        return node;
+      }
+
       constructor() {
         super();
         const report = () => {
@@ -242,7 +250,10 @@ test("starts audio on the first mic gesture and suspends the same context on mut
   await expect(html).not.toHaveAttribute("data-sound", "running");
   await page.locator(".hit-mic").click();
   await expect(html).toHaveAttribute("data-sound", "running");
-  await page.getByRole("button", { name: "Mute sound", exact: true }).click();
+  await expect
+    .poll(async () => Number(await html.getAttribute("data-voices")))
+    .toBeGreaterThan(12);
+  await page.getByRole("button", { name: "Mute music", exact: true }).click();
   await expect(html).toHaveAttribute("data-sound", "suspended");
 });
 

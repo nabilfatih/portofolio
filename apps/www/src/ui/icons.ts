@@ -24,6 +24,7 @@ import Minimize from "@hugeicons/core-free-icons/MinimizeIcon";
 import Minus from "@hugeicons/core-free-icons/MinusIcon";
 import Moon01 from "@hugeicons/core-free-icons/Moon01Icon";
 import MouseScroll01 from "@hugeicons/core-free-icons/MouseScroll01Icon";
+import MusicNote from "@hugeicons/core-free-icons/MusicNote02Icon";
 import Pause from "@hugeicons/core-free-icons/PauseIcon";
 import Play from "@hugeicons/core-free-icons/PlayIcon";
 import Refresh from "@hugeicons/core-free-icons/RefreshIcon";
@@ -32,7 +33,6 @@ import Sun01 from "@hugeicons/core-free-icons/Sun01Icon";
 import Sunset from "@hugeicons/core-free-icons/SunsetIcon";
 import Tick01 from "@hugeicons/core-free-icons/Tick01Icon";
 import VolumeHigh from "@hugeicons/core-free-icons/VolumeHighIcon";
-import VolumeOff from "@hugeicons/core-free-icons/VolumeOffIcon";
 import type { Html } from "effect/ui/html";
 
 const icons = {
@@ -46,7 +46,7 @@ const icons = {
   down: ArrowDown01,
   more: Add01,
   less: Minus,
-  mute: VolumeOff,
+  music: MusicNote,
   sound: VolumeHigh,
   pause: Pause,
   play: Play,

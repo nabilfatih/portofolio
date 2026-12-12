@@ -1,3 +1,4 @@
+import { music } from "./music.ts";
 import type { Sky } from "./weather.ts";
 
 /** Local, opt-in foley. No remote audio or microphone permission. */
@@ -8,6 +9,7 @@ export function soundscape(blocked: () => void) {
   let volume: GainNode | undefined;
   let rumble: GainNode | undefined;
   let muting = 0;
+  let song: ReturnType<typeof music> | undefined;
 
   function connect() {
     if (context) {
@@ -17,7 +19,14 @@ export function soundscape(blocked: () => void) {
     context = audio;
     const output = audio.createGain();
     output.gain.value = 0;
-    output.connect(audio.destination);
+    const limiter = audio.createDynamicsCompressor();
+    limiter.threshold.value = -14;
+    limiter.knee.value = 9;
+    limiter.ratio.value = 5;
+    limiter.attack.value = 0.005;
+    limiter.release.value = 0.3;
+    output.connect(limiter).connect(audio.destination);
+    song = music(audio, output);
     volume = output;
     const buffer = audio.createBuffer(
       1,
@@ -49,7 +58,7 @@ export function soundscape(blocked: () => void) {
     const modulation = audio.createOscillator();
     modulation.frequency.value = 0.129;
     const strength = audio.createGain();
-    strength.gain.value = 0.055;
+    strength.gain.value = 0.037;
     modulation.connect(strength).connect(waves.gain);
     modulation.start();
     return audio;
@@ -72,6 +81,11 @@ export function soundscape(blocked: () => void) {
         return;
       }
       clearTimeout(muting);
+      if (playing) {
+        song?.start();
+      } else {
+        song?.stop();
+      }
       if (playing && context.state === "suspended") {
         context.resume().catch(blocked);
       } else if (!playing && context.state === "running") {
@@ -86,9 +100,13 @@ export function soundscape(blocked: () => void) {
         rumble.gain.setTargetAtTime(0, now, 0.14);
       }
       volume.gain.setTargetAtTime(playing ? 0.62 : 0, now, 0.07);
-      waves.gain.setTargetAtTime(weather === "Storm" ? 0.26 : 0.17, now, 0.36);
+      waves.gain.setTargetAtTime(
+        weather === "Storm" ? 0.195 : 0.101,
+        now,
+        0.36
+      );
       rain.gain.setTargetAtTime(
-        weather === "Rain" || weather === "Storm" ? 0.092 : 0,
+        weather === "Rain" || weather === "Storm" ? 0.067 : 0,
         now,
         0.3
       );
@@ -126,6 +144,7 @@ export function soundscape(blocked: () => void) {
     },
     close: () => {
       clearTimeout(muting);
+      song?.stop();
       return context?.close();
     },
   };

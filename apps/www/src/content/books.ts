@@ -1,0 +1,51 @@
+export const books = [
+  {
+    title: "Bumi",
+    author: "Tere Liye",
+    subject: "Indonesian fiction",
+    cover: "earth",
+    color: "#236963",
+  },
+  {
+    title: "Bulan",
+    author: "Tere Liye",
+    subject: "Indonesian fiction",
+    cover: "moon",
+    color: "#34385e",
+  },
+  {
+    title: "Matahari",
+    author: "Tere Liye",
+    subject: "Indonesian fiction",
+    cover: "sun",
+    color: "#b94228",
+  },
+  {
+    title: "Six Easy Pieces",
+    author: "Richard P. Feynman",
+    subject: "Physics",
+    cover: "atom",
+    color: "#28556e",
+  },
+  {
+    title: "The Joy of x",
+    author: "Steven Strogatz",
+    subject: "Mathematics",
+    cover: "spiral",
+    color: "#a7492c",
+  },
+  {
+    title: "Cosmos",
+    author: "Carl Sagan",
+    subject: "Astronomy",
+    cover: "cosmos",
+    color: "#3d3053",
+  },
+  {
+    title: "The Cartoon Guide to Physics",
+    author: "Larry Gonick & Art Huffman",
+    subject: "Comics",
+    cover: "comic",
+    color: "#366441",
+  },
+] as const;

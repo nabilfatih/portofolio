@@ -1,0 +1,91 @@
+import { Schema } from "effect";
+import { UiSchema } from "effect/ui";
+import { Routes } from "#www/src/routes";
+import { Climate, goldenHour, skies } from "#www/src/world/weather";
+
+export const expressions = Schema.Literals([
+  "Smile",
+  "Wink",
+  "Wonder",
+  "Focus",
+]);
+export const actions = Schema.Literals([
+  "keys",
+  "cup",
+  "leaves",
+  "ship",
+  "chair",
+  "curtain",
+  "reset",
+  "closer",
+  "wider",
+]);
+
+export const Model = Schema.Struct({
+  route: Routes,
+  climate: Climate,
+  clock: Schema.Boolean,
+  sound: Schema.Boolean,
+  sleeping: Schema.Boolean,
+  expression: expressions,
+  story: Schema.Int,
+  book: Schema.Int,
+  paused: Schema.Boolean,
+  previous: Schema.NullOr(Routes),
+  catAwake: Schema.Boolean,
+  fullscreen: Schema.Boolean,
+  help: Schema.Boolean,
+  today: Schema.String,
+  audioBlocked: Schema.Boolean,
+  interaction: Schema.Int,
+  object: actions,
+});
+
+export type Model = typeof Model.Type;
+
+export const initial = (route: Model["route"]): Model => ({
+  route,
+  climate: goldenHour,
+  clock: false,
+  sound: false,
+  sleeping: false,
+  expression: "Smile",
+  story: 0,
+  book: 0,
+  paused: false,
+  previous: null,
+  catAwake: false,
+  fullscreen: false,
+  help: false,
+  today: "",
+  audioBlocked: false,
+  interaction: 0,
+  object: "reset",
+});
+
+export const Message = UiSchema.TaggedEnum({
+  ChangedRoute: { route: Routes },
+  DismissedPage: {},
+  FinishedExit: {},
+  OpenedClock: {},
+  SetToday: { date: Schema.String },
+  ToggledHelp: {},
+  ToggledCat: {},
+  BlockedAudio: {},
+  ChangedFullscreen: { active: Schema.Boolean },
+  Touched: { object: actions },
+  ClosedClock: {},
+  ChangedTime: { minute: Schema.Int },
+  ChangedDate: { date: Schema.String },
+  ChangedWeather: { weather: skies },
+  ToggledLamp: {},
+  ToggledSound: {},
+  ToggledPause: {},
+  ToggledSleep: {},
+  ChangedExpression: {},
+  SelectedMemory: { index: Schema.Int },
+  SelectedBook: { index: Schema.Int },
+  ResetClock: {},
+});
+
+export type Message = typeof Message.Type;

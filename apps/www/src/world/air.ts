@@ -1,0 +1,277 @@
+import { find, paint } from "./elements.ts";
+import { surf } from "./waves.ts";
+import type { Climate } from "./weather.ts";
+import { seasonOf, sunlight } from "./weather.ts";
+
+const fraction = (value: number) => value - Math.floor(value);
+const tau = 2 * Math.PI;
+
+function precipitation(
+  ctx: CanvasRenderingContext2D,
+  t: number,
+  climate: Climate
+) {
+  const { weather } = climate;
+  const storm = weather === "Storm";
+  const snow = weather === "Snow";
+  const rain = storm || weather === "Rain";
+  if (!(rain || snow)) {
+    return;
+  }
+  ctx.beginPath();
+  const amount = storm ? 284 : 159;
+  for (let i = 0; i < amount; i++) {
+    const seed = fraction(i * 0.618_039);
+    const depth = 0.4 + seed;
+    const dx = Math.sin(t * 0.92 + i) * 10;
+    const y =
+      fraction(i * 0.731 + t * depth * (snow ? 0.098 : 1.55)) * 700 - 29;
+    const wind = storm ? 0.48 : 0.14;
+    const x = fraction(i * 0.372_91 - t * 0.04) * 1117 - (snow ? dx : wind * y);
+    const px = x < 0 ? x + 1117 : x;
+    if (snow) {
+      ctx.moveTo(px + depth * 2.7, y);
+      ctx.arc(px, y, depth * 2.7, 0, tau);
+    } else {
+      const length = depth * (storm ? 34 : 22);
+      ctx.moveTo(px, y);
+      ctx.lineTo(px - wind * length, y + length);
+    }
+  }
+  if (snow) {
+    ctx.fillStyle = "rgba(251,252,255,.92)";
+    ctx.fill();
+  } else {
+    ctx.lineWidth = 1.75;
+    ctx.strokeStyle = storm ? "rgba(230,246,255,.6)" : "rgba(220,244,255,.53)";
+    ctx.stroke();
+  }
+}
+
+function breeze(ctx: CanvasRenderingContext2D, t: number, climate: Climate) {
+  const season = seasonOf(climate.date);
+  if (season === "Summer") {
+    if (climate.weather !== "Clear") {
+      return;
+    }
+    const dusk = climate.minute > 950 || climate.minute < 378;
+    ctx.fillStyle = dusk ? "#fff887" : "#fff7c0";
+    for (let i = 0; i < 20; i++) {
+      const x = 168 + fraction(i * 0.71) * 632 + Math.cos(t * 0.51 + i) * 29;
+      const y = 441 + fraction(i * 0.341) * 161 + Math.sin(t * 0.74 + i) * 21;
+      ctx.globalAlpha =
+        (dusk ? 0.66 : 0.23) * (0.63 + 0.37 * Math.sin(i * 3 + t * 2));
+      ctx.beginPath();
+      ctx.arc(x, y, dusk ? 2.45 : 1.75, 0, tau);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    return;
+  }
+  if (season === "Winter") {
+    return;
+  }
+  for (let i = 0; i < 15; i++) {
+    const x =
+      819 - fraction(t * 0.038 + i * 0.381) * 843 + Math.sin(i + t) * 41;
+    const y = fraction(i * 0.756 + t * (0.053 + 0.006 * (i % 4))) * 644;
+    ctx.beginPath();
+    ctx.fillStyle = season === "Autumn" ? "#d96525" : "#ffcede";
+    ctx.ellipse(
+      x,
+      y,
+      5 + Math.cos(i + t * 2) * 4,
+      3.8,
+      Math.sin(t + i),
+      0,
+      tau
+    );
+    ctx.fill();
+  }
+}
+
+function birds(ctx: CanvasRenderingContext2D, t: number) {
+  ctx.strokeStyle = "#4a2d37";
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  for (let i = 0; i < 4; i++) {
+    const x = fraction(t * 0.024 + 0.33) * 1130 - 54 + i * 39;
+    const y = 218 + Math.sin(i * 1.31 + t * 0.44) * 17 - i * 11;
+    const wing = 5 + Math.sin(t * 4.4 + i * 0.64) * 5;
+    ctx.moveTo(x - 12, y - wing);
+    ctx.quadraticCurveTo(x - 3, y - wing * 0.9, x, y);
+    ctx.quadraticCurveTo(x + 2, y - wing * 0.7, x + 12, y - wing);
+  }
+  ctx.stroke();
+}
+
+export function atmosphere(root: HTMLElement, thunder: () => void) {
+  const glass = root.querySelector<HTMLCanvasElement>("canvas.weather");
+  const ctx = glass?.getContext("2d");
+  const sea = root
+    .querySelector<HTMLCanvasElement>("canvas.ripples")
+    ?.getContext("2d");
+  const night = paint(root, "night");
+  const morning = find(root, ".morning");
+  const midday = find(root, ".midday");
+  const overcastSky = find(root, ".overcast");
+  const lagoon = find(root, ".lagoon");
+  const sun = paint(root, "sun"),
+    water = paint(root, "water");
+  const clouds = paint(root, "clouds"),
+    rays = paint(root, "rays"),
+    sparkle = paint(root, "glints");
+  const light = find(root, ".light"),
+    lamplight = find(root, ".lamplight");
+  const bulb = paint(root, "bulb");
+  const ship = paint(root, "skiff");
+
+  let elapsed = 0;
+  let last = 0;
+  let frame = 0;
+  let enabled = false;
+  let inView = true;
+  let climate: Climate;
+  let solar: ReturnType<typeof sunlight>;
+  let lastStrike = -1;
+
+  function illuminate() {
+    const { daylight, noon, sun: direct, golden, overcast, x, y } = solar;
+    const nightfall = 1 - daylight;
+    const snow = climate.weather === "Snow";
+    morning.style.opacity = String(solar.morning);
+    midday.style.opacity = String(noon);
+    night.style.opacity = String(nightfall);
+    overcastSky.style.opacity = String(overcast * (snow ? 1 : 0.86));
+    lagoon.style.opacity = String(
+      Math.min(0.88, 0.76 * noon + 0.43 * overcast + 0.24 * solar.morning)
+    );
+    clouds.style.opacity = String(Math.min(1, daylight + 0.19 + overcast));
+    clouds.style.filter = `saturate(${(1 - overcast * 0.92) * (1 - noon * 0.85)}) brightness(${1 + noon * 0.69 - overcast * 0.28})`;
+    water.style.filter = `saturate(${1 - nightfall * 0.66}) brightness(${1 - nightfall * 0.55})`;
+    sun.style.opacity = String(direct);
+    sun.style.transform = `translate(${(x - 1482) / 3.6}%,${(y - 378) / 3.6}%)`;
+    sparkle.style.opacity = String((direct * 0.88 + 0.12) * (1 - noon * 0.36));
+    sparkle.style.translate = `${((x - 1482) * daylight) / 4.55}% 0`;
+    sparkle.style.filter = `saturate(${1 - noon * 0.74 - nightfall * 0.95})`;
+    rays.style.opacity = String(golden * 0.86 + direct * noon * 0.18);
+    rays.style.translate = `${(x - 1482) / 14.56}% ${((y - 378) * daylight) / 9.42}%`;
+    const tint = snow ? "93,132,180" : noon > 0.5 ? "50,119,186" : "16,17,59";
+    const shade = Math.min(
+      0.71,
+      0.55 * nightfall + 0.32 * overcast + 0.109 * noon
+    );
+    light.style.backgroundColor = `rgba(${tint},${shade})`;
+    bulb.style.opacity = climate.lamp ? "1" : "0";
+    lamplight.style.opacity = climate.lamp
+      ? String(0.07 + nightfall * 0.72 + overcast * 0.42)
+      : "0";
+    root.dataset.weather = climate.weather;
+    root.dataset.season = seasonOf(climate.date);
+    root.dataset.night = String(nightfall > 0.65);
+    root.style.setProperty("--wind", String(Math.sqrt(solar.wind)));
+    root.style.setProperty("--sway", `${Math.round(6400 / solar.wind)}ms`);
+  }
+
+  function paintAir() {
+    if (!(ctx && glass)) {
+      return;
+    }
+    const t = elapsed / 1000;
+    ctx.clearRect(0, 0, glass.width, glass.height);
+    if (climate.weather === "Clouds" || climate.weather === "Storm") {
+      ctx.fillStyle =
+        climate.weather === "Storm"
+          ? "rgba(13,17,50,.41)"
+          : "rgba(89,101,142,.17)";
+      ctx.fillRect(0, 0, glass.width, glass.height);
+    }
+    if (sea) {
+      surf(sea, t, solar);
+    }
+    if (
+      climate.weather === "Clear" &&
+      climate.minute > 318 &&
+      climate.minute < 1160
+    ) {
+      birds(ctx, t);
+    }
+    breeze(ctx, t, climate);
+    precipitation(ctx, t, climate);
+    if (climate.weather === "Storm" && enabled) {
+      const offset = elapsed % 8450;
+      const intensity =
+        offset > 3100 && offset < 3560 ? Math.exp(-(offset - 3100) / 117) : 0;
+      if (intensity > 0) {
+        const strike = Math.floor(elapsed / 8450);
+        if (lastStrike !== strike) {
+          lastStrike = strike;
+          thunder();
+        }
+        ctx.fillStyle = `rgba(230,240,255,${intensity * 0.65})`;
+        ctx.fillRect(0, 0, glass.width, glass.height);
+        ctx.strokeStyle = `rgba(250,248,255,${intensity})`;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(519, 0);
+        ctx.lineTo(464, 103);
+        ctx.lineTo(472, 139);
+        ctx.lineTo(435, 192);
+        ctx.lineTo(479, 173);
+        ctx.lineTo(399, 345);
+        ctx.stroke();
+      }
+      light.style.opacity = String(1 - intensity * 0.8);
+    }
+    ship.style.transform = `translateY(${Math.sin(t * 1.85) * 1.8}%) rotate(${Math.sin(t * 1.4) * 1.6}deg)`;
+  }
+  function tick(now: number) {
+    elapsed += last ? Math.min(now - last, 50) : 0;
+    last = now;
+    paintAir();
+    frame = requestAnimationFrame(tick);
+  }
+  function sync() {
+    if (enabled && inView && !frame && !document.hidden) {
+      frame = requestAnimationFrame(tick);
+    } else if (!(enabled && inView) || document.hidden) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      last = 0;
+    }
+  }
+  const observer = new IntersectionObserver(([entry]) => {
+    inView = entry?.isIntersecting ?? false;
+    sync();
+  });
+  if (glass) {
+    observer.observe(glass);
+  }
+
+  return {
+    change: (value: Climate, play: boolean) => {
+      if (
+        enabled === play &&
+        climate &&
+        value.weather === climate.weather &&
+        value.date === climate.date &&
+        value.minute === climate.minute &&
+        value.lamp === climate.lamp
+      ) {
+        return;
+      }
+      climate = value;
+      solar = sunlight(climate);
+      enabled = play;
+      light.style.opacity = "1";
+      illuminate();
+      paintAir();
+      sync();
+    },
+    close: () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    },
+  };
+}

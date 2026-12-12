@@ -1,0 +1,315 @@
+import { Html } from "effect/ui/html";
+import { books } from "#www/src/content/books";
+import { identity, milestones } from "#www/src/content/story";
+import { ProjectId, projectPath, projects } from "#www/src/content/work";
+import { art } from "#www/src/images";
+import type { Page } from "#www/src/routes";
+import { Routes } from "#www/src/routes";
+import type { Model } from "#www/src/state";
+import { Message } from "#www/src/state";
+import { Icon } from "./icons.ts";
+
+export const PanelRef = Html.ref("Reading", "div");
+type H = Html.H<Message>;
+
+const Back = (h: H) =>
+  h.a
+    .class("back")
+    .attr("href", Routes.Work.href())
+    .children(Icon(h, "back", 18), "All work");
+
+function Work(h: H) {
+  return h.article.class("projects").children(
+    h.h1("Selected work"),
+    h.div.class("projects-list").children(
+      ProjectId.literals.map((id) => {
+        const project = projects[id];
+        return h.a
+          .key(id)
+          .class("project")
+          .attr("href", projectPath(id))
+          .children(
+            h.img.attrs({
+              src: art(`work-${id}.webp`),
+              alt: "",
+              width: "400",
+              height: "245",
+            }),
+            h.div
+              .class("project-title")
+              .children(h.h2(project.name), Icon(h, "outside", 17))
+          );
+      })
+    )
+  );
+}
+
+function Project(h: H, id: ProjectId) {
+  const project = projects[id];
+  const ids = ProjectId.literals;
+  const next = ids[(ids.indexOf(id) + 1) % ids.length] ?? ids[0];
+  return h.article
+    .key(id)
+    .class("project-detail", "page-turn")
+    .children(
+      h.img
+        .class("hero-print")
+        .attrs({
+          src: art(`work-${id}.webp`),
+          alt: "",
+          width: "800",
+          height: "490",
+        }),
+      h.div.class("project-copy").children(
+        Back(h),
+        h.h1(project.name),
+        h.p.class("category").children(project.medium),
+        h.h2(project.line),
+        h.p(project.craft),
+        h.a
+          .class("go")
+          .attr("href", project.href)
+          .children(project.action, Icon(h, "outside", 18)),
+        h.a
+          .class("next-project")
+          .attr("href", projectPath(next))
+          .children("Next project", Icon(h, "next", 18))
+      )
+    );
+}
+
+function Pager(
+  h: H,
+  position: number,
+  total: number,
+  noun: string,
+  select: (index: number) => Message
+) {
+  const button = (direction: -1 | 1) =>
+    h.button
+      .class("tool")
+      .attrs({
+        type: "button",
+        "aria-label": `${direction === -1 ? "Previous" : "Next"} ${noun}`,
+      })
+      .on("click", select((position + direction + total) % total))
+      .children(Icon(h, direction === -1 ? "back" : "next", 17));
+  return h.div
+    .class("pager")
+    .children(button(-1), h.span(`${position + 1} / ${total}`), button(1));
+}
+
+function Story(h: H, index: number) {
+  const moment = milestones[index] ?? milestones[0];
+  return h.article.class("story").children(
+    h.div.class("cork").children(
+      h.svg
+        .class("string")
+        .attrs({
+          viewBox: "0 0 300 300",
+          preserveAspectRatio: "none",
+          "aria-hidden": "true",
+          fill: "none",
+        })
+        .children(
+          h.path.attrs({
+            d: "M50 9Q100 6 150 8Q207 11 250 9L303 12L307 89L250 109Q192 105 150 108Q106 113 50 109L-8 113L-7 196L50 209Q91 207 150 209L250 209",
+            stroke: "#b43226",
+            "stroke-width": "2.2",
+          })
+        ),
+      milestones.map((item, i) =>
+        h.button
+          .key(item.key)
+          .class("photo")
+          .attrs({
+            type: "button",
+            "aria-label": `${item.year}, ${item.title}`,
+            "aria-pressed": i === index ? "true" : "false",
+          })
+          .on("click", Message.SelectedMemory({ index: i }))
+          .children(
+            h.img.attrs({
+              src: art(`story-${item.key}.webp`),
+              alt: "",
+              width: "200",
+              height: "136",
+            }),
+            h.span(item.year),
+            h.i.class("pin")
+          )
+      )
+    ),
+    h.div.class("story-note").children(
+      h.h1("My story"),
+      h.div
+        .class("chapter")
+        .attr("aria-live", "polite")
+        .children(
+          h.div
+            .key(moment.key)
+            .class("page-turn")
+            .children(
+              h.span.class("year").children(moment.year),
+              h.h2(moment.title),
+              h.p.class("role").children(moment.caption),
+              h.p.class("location").children(Icon(h, "pin", 15), moment.place),
+              h.p(moment.detail),
+              "project" in moment &&
+                h.a
+                  .class("case-link")
+                  .attr("href", projectPath(moment.project))
+                  .children("See the project", Icon(h, "outside", 16))
+            )
+        ),
+      Pager(h, index, milestones.length, "chapter", (i) =>
+        Message.SelectedMemory({ index: i })
+      )
+    )
+  );
+}
+
+function Library(h: H, index: number) {
+  const current = books[index] ?? books[0];
+  return h.article.class("library").children(
+    h.div
+      .key(current.cover)
+      .class("volume", "page-turn")
+      .style({ backgroundColor: current.color })
+      .children(
+        h.p(current.author),
+        h.h2(current.title),
+        h.img.attrs({
+          src: art(`book-${current.cover}.webp`),
+          width: "200",
+          height: "160",
+          alt: "",
+        }),
+        h.span(current.subject)
+      ),
+    h.div.class("shelf").children(
+      h.h1("Bookshelf"),
+      h.ol.children(
+        books.map((book, i) =>
+          h.li.key(book.cover).children(
+            h.button
+              .attrs({
+                type: "button",
+                "aria-pressed": i === index ? "true" : "false",
+              })
+              .on("click", Message.SelectedBook({ index: i }))
+              .children(
+                h.i.style({ background: book.color }),
+                h.span(book.title),
+                h.small(book.author)
+              )
+          )
+        )
+      ),
+      Pager(h, index, books.length, "book", (i) =>
+        Message.SelectedBook({ index: i })
+      )
+    )
+  );
+}
+
+const Contact = (h: H) =>
+  h.article.class("contact").children(
+    h.img
+      .class("stamp")
+      .attrs({ src: art("apple.png"), alt: "", width: "90", height: "90" }),
+    h.h1("Say hello"),
+    h.p.class("sender").children(identity.fullName),
+    h.p.class("location").children(Icon(h, "pin", 17), identity.city),
+    h.div.class("address").children(
+      h.a.attr("href", `mailto:${identity.email}`).children(identity.email),
+      h.button
+        .class("tool")
+        .attrs({
+          type: "button",
+          "data-copy": identity.email,
+          "aria-label": "Copy email address",
+        })
+        .children(Icon(h, "copy", 17), Icon(h, "check", 17))
+    ),
+    h.div
+      .class("destinations")
+      .children(
+        h.a
+          .attr("href", identity.github)
+          .children("GitHub", Icon(h, "outside", 16)),
+        h.a
+          .attr("href", identity.linkedin)
+          .children("LinkedIn", Icon(h, "outside", 16)),
+        h.a.attr("href", Routes.Privacy.href()).children("Privacy")
+      )
+  );
+
+const Privacy = (h: H) =>
+  h.article.class("plain-note").children(
+    h.h1("Privacy"),
+    h.p(
+      "No analytics, ads or tracking cookies. The room plays sound only when you switch it on. The microphone is a drawing and never records you."
+    ),
+    h.p(
+      "Cloudflare serves these files and processes connection data to deliver and protect the site. External sites have their own privacy policies."
+    ),
+    h.a
+      .class("go")
+      .attr("href", Routes.Contact.href())
+      .children(Icon(h, "back", 17), "Contact")
+  );
+
+const Missing = (h: H) =>
+  h.article.class("plain-note").children(
+    h.h1("Page not found"),
+    h.p("There’s no room at this address."),
+    h.a
+      .class("go")
+      .attr("href", "/")
+      .children(Icon(h, "back", 17), "Back to the studio")
+  );
+
+function PageContent(h: H, route: Page, m: Model) {
+  return Routes.match(route, {
+    Studio: () => h.div(),
+    Work: () => Work(h),
+    Project: ({ params }) => Project(h, params.project),
+    Story: () => Story(h, m.story),
+    Books: () => Library(h, m.book),
+    Contact: () => Contact(h),
+    Privacy: () => Privacy(h),
+    NotFound: () => Missing(h),
+  });
+}
+
+export function Reading(h: H, m: Model) {
+  const route = m.previous ?? m.route;
+  if (route._tag === "Studio") {
+    return false;
+  }
+  const closing = m.previous !== null;
+  return h.div
+    .ref(PanelRef)
+    .class("reading", closing ? "leaving" : "")
+    .attr("inert", closing ? "" : undefined)
+    .children(
+      h.a
+        .class("veil")
+        .attrs({ href: "/", "aria-label": "Back to studio", tabindex: "-1" }),
+      h.div
+        .class("page", `page-${route._tag}`)
+        .id("page")
+        .attr("tabindex", "-1")
+        .children(
+          h.a
+            .class("close-page", "tool")
+            .attrs({
+              href: "/",
+              "aria-label": "Close and return to the studio",
+            })
+            .children(Icon(h, "close", 21)),
+          PageContent(h, route, m)
+        )
+    );
+}

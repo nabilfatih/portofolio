@@ -1,47 +1,16 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-/node_modules
-**/node_modules
-/.pnp
-.pnp.js
-.yarn/install-state.gz
-.vscode
-# testing
-/coverage
-
-# production
-/build
-
-# misc
-.DS_Store
-*.pem
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# local env files
-.env*.local
-
-# turborepo
-.turbo
-**/.turbo
-
-# typescript
+node_modules/
+coverage/
+dist/
 *.tsbuildinfo
-
-# Million Lint
-.million
-
-# vite and tanstack start
-**/dist/
-**/.tanstack/
-**/.nitro/
-
-# alchemy
-**/.alchemy/
-
-# generated at build time
-/apps/www/public/og/
+.DS_Store
+.vscode/
+.env*
+*.pem
+.alchemy/
+test-results/
+playwright-report/
+apps/www/generated/
+.turbo/
+apps/www/.next/
+apps/www/.vercel/
+next-env.d.ts

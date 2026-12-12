@@ -310,6 +310,35 @@
   gap: 8px;
   margin: 9px 0;
 }
+.local-info {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 10px;
+  margin-top: 9px;
+  font-size: 12px;
+  border-top: 1px solid var(--rim);
+}
+.float .local-info a,
+.float .local-info .local-switch {
+  padding: 6px;
+  font-size: inherit;
+}
+.float .local-info .local-switch:not([hidden]) {
+  gap: 6px;
+}
+.local-info .local-switch::before {
+  width: 7px;
+  height: 7px;
+  content: "";
+  background: currentColor;
+  border-radius: 50%;
+}
+.local-info .local-switch[aria-pressed="true"]::before {
+  background: #34745d;
+}
 .date input {
   flex: 0 1 auto;
   min-width: 0;
@@ -515,6 +544,10 @@
     column-gap: 16px;
     width: min(514px, 63vw);
     padding: 13px;
+  }
+  .time-panel .local-info {
+    padding-top: 4px;
+    margin-top: 4px;
   }
   .time-panel .clock-head {
     grid-area: 1 / 1;

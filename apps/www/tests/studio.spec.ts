@@ -272,6 +272,51 @@ test("blocked audio leaves the room muted and the action available", async ({
   await expect(audio).toHaveAttribute("aria-pressed", "false");
 });
 
+test("follows device time and regional weather without overriding a visitor's manual sky", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.install({ time: "2026-12-24T17:03:09Z" });
+  await page.route("**/api/weather", (route) =>
+    route.fulfill({
+      json: {
+        weather: "Rain",
+        wind: 23,
+        south: true,
+        daylight: 784,
+        noon: 724,
+      },
+    })
+  );
+  await enter(page);
+  await expect(view(page)).toHaveAttribute("data-weather", "Rain");
+  const current = () =>
+    page.evaluate(() =>
+      new Intl.DateTimeFormat("en-GB", {
+        hourCycle: "h23",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format()
+    );
+  const clock = page.locator(".clock-toggle span");
+  await expect(clock).toHaveText(await current());
+  await expect(view(page)).toHaveAttribute("data-season", "Summer");
+  await page.locator(".clock-toggle").click();
+  await expect(page.locator(".local-info a")).toHaveText(
+    "Weather by MET Norway"
+  );
+  await page.getByRole("button", { name: "Dusk", exact: true }).click();
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await page.clock.fastForward(125_000);
+  await expect(clock).toHaveText("17:30");
+  await expect(view(page)).toHaveAttribute("data-weather", "Clear");
+  await page
+    .getByRole("button", { name: "Use local time", exact: true })
+    .click();
+  await expect(clock).toHaveText(await current());
+  await expect(view(page)).toHaveAttribute("data-weather", "Rain");
+});
+
 test("clock, day, season, lighting and motion controls agree", async ({
   page,
 }) => {
@@ -280,6 +325,7 @@ test("clock, day, season, lighting and motion controls agree", async ({
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await page.locator(".clock-toggle").click();
+  const before = await page.locator("#time").inputValue();
   await button("Night").click();
   await expect(page.locator(".time-panel output")).toHaveText("21:30");
   await expect(view(page)).toHaveAttribute("data-night", "true");
@@ -305,7 +351,14 @@ test("clock, day, season, lighting and motion controls agree", async ({
   await button("Noon").click();
   await expect(page.locator(".midday")).toHaveCSS("opacity", "1");
   await button("Reset time and weather").click();
-  await expect(page.locator("#time")).toHaveValue("1050");
+  await expect(page.locator(".local-switch")).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  const after = await page.locator("#time").inputValue();
+  expect([Number(before), (Number(before) + 1) % 1440]).toContain(
+    Number(after)
+  );
   await page.keyboard.press("Escape");
   await expect(page.locator(".clock-toggle")).toBeFocused();
   await button("Pause motion").click();

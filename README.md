@@ -36,7 +36,7 @@ The scene supports drag, pinch, wheel, arrows, Page Up, Page Down, Home, Escape,
 
 ## Cloudflare
 
-`apps/www/alchemy.run.ts` uses Alchemy’s `Website.EffectUI` in static mode. Cloudflare serves only the generated files. The production zone, apex and www redirect stay with the existing portfolio stack and its dedicated state store. Other stages do not claim the public domain.
+`apps/www/alchemy.run.ts` uses Alchemy’s `Website.EffectUI` in static mode. Cloudflare serves the generated files directly. The separate `nabilfatih-weather` Worker handles only `/api/weather` in production. It rounds Cloudflare’s network location to a quarter-degree cell and caches a small hourly forecast from MET Norway. Local previews use the device clock without a forecast. The production zone, apex and www redirect stay with the existing portfolio stack and its dedicated state store. Other stages do not claim the public domain.
 
 An operator with the project’s Cloudflare profile can inspect a plan, then deploy when authorised.
 

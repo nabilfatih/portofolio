@@ -1,5 +1,12 @@
 import { books } from "#www/src/content/books";
-import { descriptions, origin, privacy } from "#www/src/content/copy";
+import {
+  descriptions,
+  origin,
+  privacy,
+  weatherCredit,
+  weatherLicence,
+  weatherSource,
+} from "#www/src/content/copy";
 import {
   education,
   experience,
@@ -133,7 +140,10 @@ export const sections: readonly PageText[] = [
     path: Routes.Privacy.href(),
     title: "Privacy",
     summary: descriptions.Privacy.description,
-    body: privacy.join("\n\n"),
+    body: [
+      ...privacy,
+      `${weatherCredit} Data from [MET Norway](${weatherSource}) ([CC BY 4.0](${weatherLicence})).`,
+    ].join("\n\n"),
   },
 ];
 

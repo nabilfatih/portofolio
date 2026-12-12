@@ -511,6 +511,10 @@
   background: #edd3af;
   border-radius: 16px;
 }
+.plain-note :where(p) a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
 .address a {
   overflow-wrap: anywhere;
 }

@@ -1,4 +1,5 @@
 import type { Html } from "effect/ui/html";
+import { weatherSource } from "#www/src/content/copy";
 import type { Model } from "#www/src/state";
 import { Message } from "#www/src/state";
 import type { Sky } from "#www/src/world/weather";
@@ -7,6 +8,7 @@ import {
   seasonOf,
   seasons,
   skies,
+  sunlight,
   timeLabel,
 } from "#www/src/world/weather";
 import type { IconName } from "./icons.ts";
@@ -22,18 +24,20 @@ const skyIcons: Record<Sky, IconName> = {
   Snow: "snow",
 };
 
-export function weatherIcon({ climate: { minute, weather } }: Model): IconName {
+export function weatherIcon({ climate }: Model): IconName {
+  const { weather } = climate;
   if (weather !== "Clear") {
     return skyIcons[weather];
   }
-  if (minute < 330 || minute > 1110) {
+  const sun = sunlight(climate);
+  if (sun.daylight < 0.35) {
     return "moon";
   }
-  return minute < 480 || minute > 960 ? "sunset" : "sun";
+  return sun.noon < 0.5 ? "sunset" : "sun";
 }
 
 export function Clock(h: H, m: Model) {
-  const { minute, date, weather, lamp } = m.climate;
+  const { minute, date, weather, lamp, forecast, live } = m.climate;
   return h.div
     .class("float", "time-panel")
     .attrs({ role: "dialog", "aria-label": "Time and weather" })
@@ -42,7 +46,11 @@ export function Clock(h: H, m: Model) {
         h.h2("Time & weather"),
         h.button
           .class("tool")
-          .attrs({ "aria-label": "Reset time and weather", type: "button" })
+          .attrs({
+            "aria-label": "Reset time and weather",
+            type: "button",
+            title: "Use local time and weather",
+          })
           .on("click", Message.ResetClock())
           .children(Icon(h, "reset", 18)),
         h.button
@@ -119,7 +127,7 @@ export function Clock(h: H, m: Model) {
           .on("change", ({ value }) =>
             value
               ? Message.ChangedDate({ date: value })
-              : Message.ChangedDate({ date: m.today })
+              : Message.ChangedDate({ date: m.local.date })
           )
       ),
       h.div
@@ -133,14 +141,31 @@ export function Clock(h: H, m: Model) {
               .attrs({
                 type: "button",
                 "aria-pressed":
-                  date !== "" && seasonOf(date) === season ? "true" : "false",
+                  date !== "" && seasonOf(date, forecast?.south) === season
+                    ? "true"
+                    : "false",
               })
               .on(
                 "click",
-                Message.ChangedDate({ date: seasonalDate(date, season) })
+                Message.ChangedDate({
+                  date: seasonalDate(date, season, forecast?.south),
+                })
               )
               .children(season)
           )
-        )
+        ),
+      h.div.class("local-info").children(
+        h.button
+          .class("local-switch")
+          .attrs({
+            "aria-pressed": live ? "true" : "false",
+            type: "button",
+          })
+          .on("click", Message.ResetClock())
+          .children(live ? "Local time" : "Use local time"),
+        forecast?.weather
+          ? h.a.attr("href", weatherSource).children("Weather by MET Norway")
+          : h.span("Studio sky")
+      )
     );
 }

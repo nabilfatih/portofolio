@@ -50,7 +50,7 @@ function precipitation(
 }
 
 function breeze(ctx: CanvasRenderingContext2D, t: number, climate: Climate) {
-  const season = seasonOf(climate.date);
+  const season = seasonOf(climate.date, climate.forecast?.south);
   if (season === "Summer") {
     if (climate.weather !== "Clear") {
       return;
@@ -171,7 +171,7 @@ export function atmosphere(root: HTMLElement, thunder: () => void) {
       : "0";
     root.dataset.lamp = String(climate.lamp);
     root.dataset.weather = climate.weather;
-    root.dataset.season = seasonOf(climate.date);
+    root.dataset.season = seasonOf(climate.date, climate.forecast?.south);
     root.dataset.night = String(nightfall > 0.65);
     root.style.setProperty("--wind", String(Math.sqrt(solar.wind)));
     root.style.setProperty("--sway", `${Math.round(6400 / solar.wind)}ms`);
@@ -221,11 +221,7 @@ export function atmosphere(root: HTMLElement, thunder: () => void) {
     if (sea) {
       surf(sea, t, solar);
     }
-    if (
-      climate.weather === "Clear" &&
-      climate.minute > 318 &&
-      climate.minute < 1160
-    ) {
+    if (climate.weather === "Clear" && solar.daylight > 0.32) {
       birds(ctx, t);
     }
     breeze(ctx, t, climate);
@@ -265,6 +261,8 @@ export function atmosphere(root: HTMLElement, thunder: () => void) {
         climate &&
         value.weather === climate.weather &&
         value.date === climate.date &&
+        value.live === climate.live &&
+        value.forecast === climate.forecast &&
         value.minute === climate.minute &&
         value.lamp === climate.lamp
       ) {

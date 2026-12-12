@@ -1,15 +1,16 @@
-import { providers, state, Website } from "@alchemy.run/cloudflare";
+import { providers, state, Website, Worker } from "@alchemy.run/cloudflare";
 import { RemovalPolicy, Stack, Stage } from "alchemy";
 import { Effect } from "effect";
 import {
   PRODUCTION_DEPLOY_STAGE,
+  SITE_ZONE,
   siteExposure,
   workerName,
 } from "#www/deploy/stage";
 import { deploySiteZone } from "#www/deploy/zone";
 
 // Keep the production resource IDs and the portfolio's isolated state store.
-// HtmlServerVite has no serverOutDir. Cloudflare receives only static files.
+// Keep every page static. Only the regional forecast needs an edge handler.
 export default Stack(
   "Portfolio",
   {
@@ -21,6 +22,12 @@ export default Stack(
     const production = stage === PRODUCTION_DEPLOY_STAGE;
     if (production) {
       yield* deploySiteZone().pipe(RemovalPolicy.retain());
+      yield* Worker("Weather", {
+        name: "nabilfatih-weather",
+        main: "./deploy/weather.ts",
+        workersDev: false,
+        routes: [{ pattern: `${SITE_ZONE}/api/weather`, zoneName: SITE_ZONE }],
+      }).pipe(RemovalPolicy.retain());
     }
     const site = yield* Website.EffectUI("Web", {
       assets: {

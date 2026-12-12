@@ -6,7 +6,7 @@ This repository is Nabil Fatih’s public portfolio. Keep the coastal studio, it
 
 ## Architecture
 
-- `apps/www` is the deployable native Effect UI application. Every route is prerendered to a static file. Keep Cloudflare in static asset mode without a runtime Worker entry point.
+- `apps/www` is the deployable native Effect UI application. Every route is prerendered to a static file. Keep the main site in static asset mode. The only runtime endpoint is the separate regional weather Worker.
 - `apps/www/alchemy.run.ts` and `apps/www/deploy` own the infrastructure. Check the Alchemy documentation and installed provider source before changing any resource. Keep the portfolio’s state isolated.
 - `apps/www/src/content` owns public facts, prose and links. Confirm changes with primary sources and never publish private details from source documents.
 - `apps/www/art` owns original programmatic illustrations. Use code and Allo for all lettering. Do not generate or trace AI images. Keep icon paths and third-party licences attributable.

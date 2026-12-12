@@ -42,7 +42,14 @@ export const descriptions = {
   },
 } as const;
 
+export const weatherSource =
+  "https://api.met.no/weatherapi/locationforecast/2.0/documentation";
+export const weatherLicence = "https://creativecommons.org/licenses/by/4.0/";
+export const weatherCredit =
+  "The studio adapts hourly forecasts into five skies and wind movement.";
+
 export const privacy = [
   "No analytics, ads or tracking cookies. The room plays sound only when you switch it on. The microphone is a drawing and never records you.",
-  "Cloudflare serves these files and processes connection data to deliver and protect the site. External sites have their own privacy policies.",
+  "The clock follows your device. For the sky, Cloudflare estimates a region from your connection. The studio requests a forecast for a quarter-degree grid cell. It never asks for GPS.",
+  "Cloudflare processes connection data to deliver and protect this site. External sites have their own privacy policies.",
 ] as const;

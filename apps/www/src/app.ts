@@ -56,26 +56,37 @@ export const Portfolio = Html.component({
     ToggledCat: ($) => $.evolve({ catAwake: !$.model.catAwake }),
     BlockedAudio: ($) => $.evolve({ sound: false }),
     ChangedFullscreen: ($, { active }) => $.evolve({ fullscreen: active }),
-    SetToday: ($, { date }) =>
+    Ticked: ($, { date, minute }) =>
       $.evolve({
-        today: date,
-        climate: (c) => ({ ...c, date: c.date || date }),
+        local: { date, minute },
+        climate: (c) => (c.live ? { ...c, date, minute } : c),
+      }),
+    ReceivedForecast: ($, { forecast }) =>
+      $.evolve({
+        climate: (c) => ({
+          ...c,
+          forecast,
+          weather: c.live && forecast.weather ? forecast.weather : c.weather,
+        }),
       }),
     Touched: ($, { object }) =>
       $.evolve({ interaction: $.model.interaction + 1, object }),
     OpenedClock: ($) => $.evolve({ clock: true, help: false }),
     ClosedClock: ($) => $.evolve({ clock: false }),
     ChangedTime: ($, { minute }) =>
-      $.evolve({ climate: (c) => ({ ...c, minute: clamp(minute, 0, 1439) }) }),
+      $.evolve({
+        climate: (c) => ({ ...c, live: false, minute: clamp(minute, 0, 1439) }),
+      }),
     ChangedDate: ($, { date }) =>
       $.evolve({
         climate: (c) => ({
           ...c,
-          date: validDate(date) ? date : $.model.today,
+          live: false,
+          date: validDate(date) ? date : $.model.local.date,
         }),
       }),
     ChangedWeather: ($, { weather }) =>
-      $.evolve({ climate: (c) => ({ ...c, weather }) }),
+      $.evolve({ climate: (c) => ({ ...c, live: false, weather }) }),
     ToggledLamp: ($) => $.evolve({ climate: (c) => ({ ...c, lamp: !c.lamp }) }),
     ToggledSound: ($) => $.evolve({ sound: !$.model.sound }),
     ToggledPause: ($) => $.evolve({ paused: !$.model.paused }),
@@ -88,7 +99,14 @@ export const Portfolio = Html.component({
     SelectedMemory: ($, { index }) => $.evolve({ story: index }),
     SelectedBook: ($, { index }) => $.evolve({ book: index }),
     ResetClock: ($) =>
-      $.evolve({ climate: { ...goldenHour, date: $.model.today } }),
+      $.evolve({
+        climate: (c) => ({
+          ...goldenHour,
+          ...$.model.local,
+          forecast: c.forecast,
+          weather: c.forecast?.weather ?? goldenHour.weather,
+        }),
+      }),
   },
   subscriptions: ({ model }) => [
     Router.subscription(Routes, model.route, (route) =>

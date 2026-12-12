@@ -1,6 +1,12 @@
 import { Html } from "effect/ui/html";
 import { books } from "#www/src/content/books";
-import { descriptions, privacy } from "#www/src/content/copy";
+import {
+  descriptions,
+  privacy,
+  weatherCredit,
+  weatherLicence,
+  weatherSource,
+} from "#www/src/content/copy";
 import { identity, milestones } from "#www/src/content/story";
 import { ProjectId, projectPath, projects } from "#www/src/content/work";
 import { art } from "#www/src/images";
@@ -280,6 +286,14 @@ const Privacy = (h: H) =>
   h.article.class("plain-note").children(
     h.h1("Privacy"),
     privacy.map((line) => h.p(line)),
+    h.p(
+      weatherCredit,
+      " Data from ",
+      h.a.attr("href", weatherSource).children("MET Norway"),
+      " (",
+      h.a.attr("href", weatherLicence).children("CC BY 4.0"),
+      ")."
+    ),
     h.a
       .class("go")
       .attr("href", Routes.Contact.href())

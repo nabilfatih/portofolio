@@ -1,7 +1,13 @@
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Routes } from "#www/src/routes";
-import { Climate, goldenHour, skies } from "#www/src/world/weather";
+import {
+  Climate,
+  Forecast,
+  goldenHour,
+  LocalTime,
+  skies,
+} from "#www/src/world/weather";
 
 export const expressions = Schema.Literals([
   "Smile",
@@ -37,7 +43,7 @@ export const Model = Schema.Struct({
   catAwake: Schema.Boolean,
   fullscreen: Schema.NullOr(Schema.Boolean),
   help: Schema.Boolean,
-  today: Schema.String,
+  local: LocalTime,
   interaction: Schema.Int,
   object: actions,
 });
@@ -60,7 +66,7 @@ export const initial = (route: Model["route"]): Model => ({
   catAwake: false,
   fullscreen: false,
   help: false,
-  today: "",
+  local: { date: goldenHour.date, minute: goldenHour.minute },
   interaction: 0,
   object: "reset",
 });
@@ -71,7 +77,8 @@ export const Message = UiSchema.TaggedEnum({
   FinishedExit: {},
   FirstPaint: {},
   OpenedClock: {},
-  SetToday: { date: Schema.String },
+  Ticked: LocalTime.fields,
+  ReceivedForecast: { forecast: Forecast },
   ToggledHelp: {},
   ToggledView: {},
   ToggledCat: {},

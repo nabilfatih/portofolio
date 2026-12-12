@@ -1,4 +1,4 @@
-import { Clock, Effect, Latch, Queue, Random, Stream } from "effect";
+import { Effect, Latch, Queue, Random, Stream } from "effect";
 import { Mount } from "effect/ui";
 import { Message, Model } from "#www/src/state";
 import { actor } from "./actor.ts";
@@ -12,6 +12,7 @@ import {
 import { develop, find, paint } from "./elements.ts";
 import type { Send } from "./gestures.ts";
 import { controls } from "./gestures.ts";
+import { syncClock, syncForecast } from "./local.ts";
 import { bedMotion, sleepingCamera } from "./rest.ts";
 import { soundscape } from "./sound.ts";
 import { smooth } from "./weather.ts";
@@ -386,7 +387,10 @@ function direct(
       if (
         model.route._tag !== previous.route._tag ||
         model.clock !== previous.clock ||
-        (model.clock && model.climate.minute !== previous.climate.minute)
+        (model.clock &&
+          (model.climate.minute !== previous.climate.minute ||
+            model.climate.live !== previous.climate.live ||
+            model.climate.forecast !== previous.climate.forecast))
       ) {
         framePage();
       }
@@ -451,11 +455,10 @@ export const Explore = Mount.makeStream(
           ),
           Effect.forkScoped
         );
-        const now = yield* Clock.currentTimeMillis;
-        send(
-          Message.SetToday({
-            date: new Intl.DateTimeFormat("sv-SE").format(now),
-          })
+        yield* syncClock(send).pipe(Effect.forkScoped);
+        yield* entered.await.pipe(
+          Effect.andThen(syncForecast(send)),
+          Effect.forkScoped
         );
         yield* Stream.runForEach(changes, (next) =>
           Effect.sync(() => {

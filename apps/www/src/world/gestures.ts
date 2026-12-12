@@ -158,10 +158,8 @@ export function controls({
   function dismiss(m: Model) {
     if (m.clean) {
       send(Message.ToggledView());
-    } else if (m.help) {
-      send(Message.ToggledHelp());
-    } else if (m.clock) {
-      send(Message.ClosedClock());
+    } else if (m.dialog) {
+      send(Message.DismissedDialog());
     } else if (m.route._tag !== "Studio") {
       send(Message.DismissedPage());
     } else if (m.sleeping) {
@@ -183,8 +181,7 @@ export function controls({
         return;
       }
       if (
-        m.clock ||
-        m.help ||
+        m.dialog ||
         m.route._tag !== "Studio" ||
         event.target instanceof HTMLInputElement
       ) {
@@ -201,7 +198,7 @@ export function controls({
         "+": () => camera.zoom(1.3),
         "=": () => camera.zoom(1.3),
         "-": () => camera.zoom(1 / 1.3),
-        "?": () => send(Message.ToggledHelp()),
+        "?": () => send(Message.OpenedDialog({ dialog: "Guide" })),
       };
       if (Object.hasOwn(keys, event.key)) {
         event.preventDefault();

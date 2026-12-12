@@ -71,7 +71,7 @@ export const targets = (model: Model): readonly Target[] => [
   {
     id: "clock",
     label: "Time and weather",
-    message: Message.OpenedClock(),
+    message: Message.OpenedDialog({ dialog: "Clock" }),
     box: [838, 76, 124, 124],
   },
   {
@@ -84,7 +84,7 @@ export const targets = (model: Model): readonly Target[] => [
   {
     id: "window",
     label: "View the coast",
-    message: Message.OpenedClock(),
+    message: Message.OpenedDialog({ dialog: "Clock" }),
     box: [1258, 172, 430, 200],
   },
   {

@@ -5,7 +5,7 @@ import { metadata } from "#www/src/content/meta";
 import { Routes } from "#www/src/routes";
 import { expressions, initial, Message, Model } from "#www/src/state";
 import { PanelRef } from "#www/src/ui/pages";
-import { Studio } from "#www/src/view";
+import { DockRef, Studio } from "#www/src/view";
 import { clamp, goldenHour, validDate } from "#www/src/world/weather";
 
 export const Portfolio = Html.component({
@@ -30,8 +30,8 @@ export const Portfolio = Html.component({
         entering,
         previous: back ? current : null,
         clean: false,
-        clock: false,
-        help: false,
+        dialog: null,
+        closing: null,
       });
       if (entering) {
         return changed.run(
@@ -50,9 +50,24 @@ export const Portfolio = Html.component({
     FinishedExit: ($) => $.evolve({ previous: null }),
     DismissedPage: ($) =>
       $.run(Router.push(Routes, Routes.Studio()).pipe(Command.asNoop)),
-    ToggledHelp: ($) => $.evolve({ help: !$.model.help, clock: false }),
+    OpenedDialog: ($, { dialog }) => $.evolve({ dialog, closing: null }),
+    DismissedDialog: ($) => {
+      if (!$.model.dialog) {
+        return $.model;
+      }
+      const dismissal = $.model.dismissal + 1;
+      return $.evolve({ dialog: null, closing: $.model.dialog, dismissal }).run(
+        HtmlCommand.waitForAnimations(DockRef, () =>
+          Message.FinishedDismissal({ dismissal })
+        )
+      );
+    },
+    FinishedDismissal: ($, { dismissal }) =>
+      $.model.closing && dismissal === $.model.dismissal
+        ? $.evolve({ closing: null })
+        : $.model,
     ToggledView: ($) =>
-      $.evolve({ clean: !$.model.clean, help: false, clock: false }),
+      $.evolve({ clean: !$.model.clean, dialog: null, closing: null }),
     ToggledCat: ($) => $.evolve({ catAwake: !$.model.catAwake }),
     BlockedAudio: ($) => $.evolve({ sound: false }),
     ChangedFullscreen: ($, { active }) => $.evolve({ fullscreen: active }),
@@ -72,8 +87,6 @@ export const Portfolio = Html.component({
       }),
     Touched: ($, { object }) =>
       $.evolve({ interaction: $.model.interaction + 1, object }),
-    OpenedClock: ($) => $.evolve({ clock: true, help: false }),
-    ClosedClock: ($) => $.evolve({ clock: false }),
     ChangedTime: ($, { minute }) =>
       $.evolve({
         climate: (c) => ({ ...c, live: false, minute: clamp(minute, 0, 1439) }),
@@ -91,7 +104,8 @@ export const Portfolio = Html.component({
     ToggledLamp: ($) => $.evolve({ climate: (c) => ({ ...c, lamp: !c.lamp }) }),
     ToggledSound: ($) => $.evolve({ sound: !$.model.sound }),
     ToggledPause: ($) => $.evolve({ paused: !$.model.paused }),
-    ToggledSleep: ($) => $.evolve({ sleeping: !$.model.sleeping, help: false }),
+    ToggledSleep: ($) =>
+      $.evolve({ sleeping: !$.model.sleeping, dialog: null, closing: null }),
     ChangedExpression: ($) => {
       const poses = expressions.literals;
       const next = (poses.indexOf($.model.expression) + 1) % poses.length;

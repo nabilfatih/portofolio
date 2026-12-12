@@ -242,6 +242,44 @@ test("keeps the boat tappable while sailing, paused and reversing", async ({
   await trip.dispose();
 });
 
+test("reopens a closing control in place and releases it after the last dismissal", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(room(page)).toBeAttached();
+  const exercise = async (selector: string) => {
+    await activate(page, selector);
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    const stayed = await dialog.evaluate(async (panel, opener) => {
+      const toggle = document.querySelector<HTMLElement>(opener);
+      if (!toggle) {
+        throw new Error("Missing dialog toggle");
+      }
+      const paint = () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => resolve());
+        });
+      await Promise.all(panel.getAnimations().map((effect) => effect.finished));
+      toggle.click();
+      await paint();
+      await paint();
+      const retiring = panel.isConnected && panel.hasAttribute("inert");
+      toggle.click();
+      await paint();
+      await paint();
+      return retiring && panel.isConnected && !panel.hasAttribute("inert");
+    }, selector);
+    expect(stayed).toBe(true);
+    await expect(dialog).toHaveCount(1);
+    await activate(page, selector);
+    await expect(page.locator(".float")).toHaveCount(0);
+    await expect(page.locator(selector)).toBeFocused();
+  };
+  await exercise(".clock-toggle");
+  await exercise(".explore");
+});
+
 test("handles a second route while a previous panel is sliding away", async ({
   page,
 }) => {

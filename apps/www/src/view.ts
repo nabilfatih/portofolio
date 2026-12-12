@@ -1,16 +1,15 @@
-import type { Html } from "effect/ui/html";
+import { Html } from "effect/ui/html";
 import { descriptions } from "#www/src/content/copy";
 import { identity } from "#www/src/content/story";
 import { Routes } from "#www/src/routes";
 import type { Model } from "#www/src/state";
 import { Message } from "#www/src/state";
-import { Clock, weatherIcon } from "#www/src/ui/clock";
+import { Clock } from "#www/src/ui/clock";
 import type { IconName } from "#www/src/ui/icons";
 import { Icon } from "#www/src/ui/icons";
 import { Reading } from "#www/src/ui/pages";
 import { Stage } from "#www/src/ui/stage";
 import { Explore } from "#www/src/world/mount";
-import { timeLabel } from "#www/src/world/weather";
 
 type H = Html.H<Message>;
 
@@ -64,16 +63,17 @@ function tool(h: H, label: string, icon: IconName, click: Message) {
     .children(Icon(h, icon));
 }
 
-function help(h: H) {
+function help(h: H, open: boolean) {
   return h.div
     .class("float", "guide")
+    .attr("inert", open ? undefined : "")
     .attrs({ role: "dialog", "aria-label": "Explore the studio" })
     .children(
       h.div
         .class("clock-head")
         .children(
           h.h2("Explore the studio"),
-          tool(h, "Close guide", "close", Message.ToggledHelp())
+          tool(h, "Close guide", "close", Message.DismissedDialog())
         ),
       h.p(
         "Drag to look around. Scroll to move between objects. Pinch or use + and − to zoom."
@@ -94,33 +94,22 @@ function help(h: H) {
           .children(Icon(h, "sleep", 17), "Bed"),
         h.button
           .attr("type", "button")
-          .on("click", Message.OpenedClock())
+          .on("click", Message.OpenedDialog({ dialog: "Clock" }))
           .children(Icon(h, "sunset", 17), "Weather")
       )
     );
 }
 
+export const DockRef = Html.ref("StudioControls", "footer");
+
 function Dock(h: H, m: Model) {
+  const guide = m.dialog === "Guide";
   return h.footer
     .key("controls")
+    .ref(DockRef)
     .class("dock")
     .children(
-      h.div.class("clock-box").children(
-        m.clock && Clock(h, m),
-        h.button
-          .class("clock-toggle", "glass")
-          .attrs({
-            type: "button",
-            "aria-label": `Time and weather, ${timeLabel(m.climate.minute)}`,
-            "aria-expanded": m.clock ? "true" : "false",
-          })
-          .on("click", m.clock ? Message.ClosedClock() : Message.OpenedClock())
-          .children(
-            Icon(h, weatherIcon(m), 22),
-            h.span(timeLabel(m.climate.minute)),
-            Icon(h, m.clock ? "down" : "up", 14)
-          )
-      ),
+      Clock(h, m),
       m.sleeping
         ? h.button
             .class("glass", "wake")
@@ -133,9 +122,14 @@ function Dock(h: H, m: Model) {
               type: "button",
               "aria-label":
                 "Scroll to explore, drag to explore, or open room controls",
-              "aria-expanded": m.help ? "true" : "false",
+              "aria-expanded": guide ? "true" : "false",
             })
-            .on("click", Message.ToggledHelp())
+            .on(
+              "click",
+              guide
+                ? Message.DismissedDialog()
+                : Message.OpenedDialog({ dialog: "Guide" })
+            )
             .children(
               h.span
                 .class("desktop-hint")
@@ -148,7 +142,7 @@ function Dock(h: H, m: Model) {
                 .children(Icon(h, "compass", 18), "Explore")
             ),
       h.div.class("glass", "sound-box").children(
-        m.help && help(h),
+        (guide || m.closing === "Guide") && help(h, guide),
         h.button
           .class("music", "tool")
           .attrs({

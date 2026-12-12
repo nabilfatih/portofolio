@@ -93,6 +93,19 @@ function utilities(root: HTMLElement, send: Send, signal: AbortSignal) {
   return notify;
 }
 
+function dialogFocus(current: Model, previous: Model) {
+  if (current.dialog === "Clock") {
+    return "#time";
+  }
+  if (current.dialog === "Guide") {
+    return ".guide button";
+  }
+  if (previous.dialog === "Clock") {
+    return ".clock-toggle";
+  }
+  return current.sleeping ? ".wake" : ".explore";
+}
+
 function direct(
   root: HTMLElement,
   initial: Model,
@@ -282,7 +295,7 @@ function direct(
     const tag = state.route._tag;
     if (tag !== "Studio") {
       camera.go(pageCamera(tag), instant);
-    } else if (state.clock) {
+    } else if (state.dialog === "Clock") {
       camera.go(
         weatherCamera(stage.clientWidth, stage.clientHeight, state.climate),
         instant
@@ -298,7 +311,7 @@ function direct(
     "resize",
     () => {
       if (
-        root.querySelector(".time-panel,.wake") &&
+        (state.dialog === "Clock" || state.sleeping) &&
         !root.hasAttribute("data-walking")
       ) {
         framePage(true);
@@ -336,10 +349,11 @@ function direct(
         event.stopPropagation();
         return;
       }
-      if (state.clock && !event.target.closest(".clock-box")) {
-        send(Message.ClosedClock());
-      } else if (state.help && !event.target.closest(".guide,.explore")) {
-        send(Message.ToggledHelp());
+      if (
+        (state.dialog === "Clock" && !event.target.closest(".clock-box")) ||
+        (state.dialog === "Guide" && !event.target.closest(".guide,.explore"))
+      ) {
+        send(Message.DismissedDialog());
       }
     },
     { signal, capture: true }
@@ -350,12 +364,8 @@ function direct(
   play();
 
   function focusControls(model: Model, previous: Model) {
-    if (previous.clock !== model.clock && model.route._tag === "Studio") {
-      const selector = model.clock ? "#time" : ".clock-toggle";
-      root.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
-    }
-    if (previous.help !== model.help && !model.clock && !model.sleeping) {
-      const selector = model.help ? ".guide button" : ".explore";
+    if (model.dialog !== previous.dialog && model.route._tag === "Studio") {
+      const selector = dialogFocus(model, previous);
       root.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
     }
     if (model.clean === previous.clean) {
@@ -368,7 +378,7 @@ function direct(
       return;
     }
     notify("Tap or press Esc to show controls");
-    if (!(previous.help || model.sleeping)) {
+    if (!(previous.dialog === "Guide" || model.sleeping)) {
       camera.reset();
     }
   }
@@ -408,8 +418,8 @@ function direct(
       state = model;
       if (
         model.route._tag !== previous.route._tag ||
-        model.clock !== previous.clock ||
-        (model.clock &&
+        (model.dialog === "Clock") !== (previous.dialog === "Clock") ||
+        (model.dialog === "Clock" &&
           (model.climate.minute !== previous.climate.minute ||
             model.climate.live !== previous.climate.live ||
             model.climate.forecast !== previous.climate.forecast))

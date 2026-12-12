@@ -202,7 +202,22 @@
   border-radius: 25px;
   box-shadow: var(--lift);
   transform-origin: bottom left;
-  animation: pop 210ms var(--ease-out);
+  transition:
+    opacity 140ms ease,
+    transform 210ms var(--ease-out);
+}
+.float[inert] {
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(6px) scale(0.96);
+  transition-duration: 110ms, 145ms;
+}
+/* biome-ignore lint/suspicious/useBaseline: Older engines open the panel immediately and keep the exit transition. */
+@starting-style {
+  .float {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
 }
 .guide {
   left: 50%;
@@ -371,12 +386,6 @@
   background: transparent;
   border: 1px solid var(--rim);
   border-radius: 10px;
-}
-@keyframes pop {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.96);
-  }
 }
 @media (hover: hover) and (pointer: fine) {
   .main-nav a:not(.contact-link):hover,

@@ -172,10 +172,7 @@ export const Stage = (h: H, m: Model) =>
     .key("room")
     .class("viewport")
     .attr("data-direct", m.studioEntry ? undefined : "")
-    .attr(
-      "inert",
-      m.route._tag === "Studio" && !m.clock && !m.help ? undefined : ""
-    )
+    .attr("inert", m.route._tag === "Studio" && !m.dialog ? undefined : "")
     .children(
       h.canvas.class("surface").attr("aria-hidden", "true"),
       h.div.class("world").children(

@@ -24,7 +24,7 @@ const skyIcons: Record<Sky, IconName> = {
   Snow: "snow",
 };
 
-export function weatherIcon({ climate }: Model): IconName {
+function weatherIcon({ climate }: Model): IconName {
   const { weather } = climate;
   if (weather !== "Clear") {
     return skyIcons[weather];
@@ -37,9 +37,36 @@ export function weatherIcon({ climate }: Model): IconName {
 }
 
 export function Clock(h: H, m: Model) {
+  const open = m.dialog === "Clock";
+  const time = timeLabel(m.climate.minute);
+  return h.div.class("clock-box").children(
+    (open || m.closing === "Clock") && TimePanel(h, m),
+    h.button
+      .class("clock-toggle", "glass")
+      .attrs({
+        type: "button",
+        "aria-label": `Time and weather, ${time}`,
+        "aria-expanded": open ? "true" : "false",
+      })
+      .on(
+        "click",
+        open
+          ? Message.DismissedDialog()
+          : Message.OpenedDialog({ dialog: "Clock" })
+      )
+      .children(
+        Icon(h, weatherIcon(m), 22),
+        h.span(time),
+        Icon(h, open ? "down" : "up", 14)
+      )
+  );
+}
+
+function TimePanel(h: H, m: Model) {
   const { minute, date, weather, lamp, forecast, live } = m.climate;
   return h.div
     .class("float", "time-panel")
+    .attr("inert", m.dialog ? undefined : "")
     .attrs({ role: "dialog", "aria-label": "Time and weather" })
     .children(
       h.div.class("clock-head").children(
@@ -56,7 +83,7 @@ export function Clock(h: H, m: Model) {
         h.button
           .class("tool")
           .attrs({ "aria-label": "Close time and weather", type: "button" })
-          .on("click", Message.ClosedClock())
+          .on("click", Message.DismissedDialog())
           .children(Icon(h, "close", 19))
       ),
       h.div.class("clock-readout").children(

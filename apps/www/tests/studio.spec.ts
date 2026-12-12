@@ -269,6 +269,7 @@ test("starts audio on the first mic gesture and suspends the same context on mut
   page,
 }) => {
   await page.addInitScript(() => {
+    let latest: AudioContext | undefined;
     window.AudioContext = class extends AudioContext {
       override createOscillator() {
         const node = super.createOscillator();
@@ -280,7 +281,11 @@ test("starts audio on the first mic gesture and suspends the same context on mut
 
       constructor(options?: AudioContextOptions) {
         super(options);
+        latest = this;
         const report = () => {
+          if (this !== latest) {
+            return;
+          }
           document.documentElement.dataset.sound = this.state;
           document.documentElement.dataset.output =
             "sinkId" in this && typeof this.sinkId === "object"
@@ -315,39 +320,79 @@ test("starts audio on the first mic gesture and suspends the same context on mut
   );
 });
 
-test("retries with a normal audio context when routing the output fails", async ({
-  page,
-}) => {
+async function interruptOutput(page: Page) {
   await page.addInitScript(() => {
     Object.defineProperty(AudioContext.prototype, "setSinkId", {
       value: () =>
-        Promise.reject(new DOMException("Device unavailable", "NotFoundError")),
+        new Promise<void>((_, reject) => {
+          window.addEventListener(
+            "disconnect-output",
+            () =>
+              reject(new DOMException("Device unavailable", "NotFoundError")),
+            { once: true }
+          );
+        }),
     });
+    let count = 0;
     window.AudioContext = new Proxy(AudioContext, {
       construct(target, [options]) {
         const audio = new target();
         const silent = options && "sinkId" in options;
-        document.documentElement.dataset.mode = silent ? "silent" : "direct";
+        const data = document.documentElement.dataset;
+        count += 1;
+        data.contexts = String(count);
+        data.mode = silent ? "silent" : "direct";
         Object.defineProperty(audio, "sinkId", {
           value: silent ? { type: "none" } : "",
         });
+        const report = () => {
+          if (silent && audio.state === "closed") {
+            data.disconnected = "true";
+          } else if (!silent) {
+            data.direct = audio.state;
+          }
+        };
+        report();
+        audio.addEventListener("statechange", report);
         return audio;
       },
     });
   });
   await enter(page);
+  await page.locator("[data-audio]").click();
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "silent");
+  return () =>
+    page.evaluate(() => window.dispatchEvent(new Event("disconnect-output")));
+}
+
+test("recovers default audio from the original gesture when routing fails", async ({
+  page,
+}) => {
+  const disconnect = await interruptOutput(page);
+  await disconnect();
   const audio = page.locator("[data-audio]");
   const html = page.locator("html");
-  await audio.click();
-  await expect(html).toHaveAttribute("data-mode", "silent");
-  await expect(page.locator(".status")).toHaveText(
-    "Sound is unavailable in this browser"
-  );
-  await expect(audio).toHaveAttribute("aria-pressed", "false");
-  await audio.click();
-  await expect(html).toHaveAttribute("data-mode", "direct");
+  await expect(html).toHaveAttribute("data-direct", "running");
+  await expect(html).toHaveAttribute("data-contexts", "2");
+  await expect(html).toHaveAttribute("data-disconnected", "true");
   await expect(audio).toHaveAttribute("aria-pressed", "true");
   await audio.click();
+  await expect(html).toHaveAttribute("data-direct", "suspended");
+});
+
+test("a late routing failure never restarts muted music", async ({ page }) => {
+  const disconnect = await interruptOutput(page);
+  const audio = page.locator("[data-audio]");
+  await audio.click();
+  await expect(audio).toHaveAttribute("aria-pressed", "false");
+  await disconnect();
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-disconnected", "true");
+  await expect(html).toHaveAttribute("data-contexts", "1");
+  await expect(audio).toHaveAttribute("aria-pressed", "false");
+  await audio.click();
+  await expect(html).toHaveAttribute("data-direct", "running");
+  await expect(html).toHaveAttribute("data-contexts", "2");
 });
 
 test("blocked audio leaves the room muted and the action available", async ({

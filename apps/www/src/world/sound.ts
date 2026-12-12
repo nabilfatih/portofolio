@@ -44,28 +44,45 @@ export function soundscape(blocked: () => void) {
   let rumble: GainNode | undefined;
   let muting = 0;
   let routing = true;
+  let requested = false;
+  let sky: Sky = "Clear";
   let song: ReturnType<typeof music> | undefined;
 
-  function connect() {
+  function resume(audio: AudioContext) {
+    if (audio.state === "running" || audio.state === "closed") {
+      return;
+    }
+    audio.resume().catch(() => {
+      if (context === audio) {
+        blocked();
+      }
+    });
+  }
+
+  // Reopen with the system default once. If a visitor muted during the
+  // request, a late failure must not start another audio device.
+  function recover(audio: AudioContext) {
+    if (context !== audio) {
+      return;
+    }
+    routing = false;
+    context = undefined;
+    clearTimeout(muting);
+    song?.stop();
+    audio.close().catch(() => undefined);
+    if (requested) {
+      controls.set(true, sky);
+    }
+  }
+
+  function connect(): AudioContext {
     if (context) {
       return context;
     }
     const audio = openAudio(routing);
     context = audio;
-    if (isSilent(audio)) {
-      audio
-        .setSinkId("")
-        .catch(() => {
-          if (context !== audio || audio.state === "closed") {
-            return;
-          }
-          routing = false;
-          song?.stop();
-          context = undefined;
-          blocked();
-          return audio.close();
-        })
-        .catch(() => undefined);
+    if (routing && isSilent(audio)) {
+      audio.setSinkId("").catch(() => recover(audio));
     }
     const output = audio.createGain();
     output.gain.value = 0;
@@ -113,40 +130,39 @@ export function soundscape(blocked: () => void) {
     modulation.start();
     return audio;
   }
-  return {
-    unlock: () => {
-      try {
-        const audio = connect();
-        if (audio.state !== "running" && audio.state !== "closed") {
-          audio.resume().catch(blocked);
-        }
-        return true;
-      } catch {
-        blocked();
-        return false;
-      }
-    },
+  function unlock() {
+    try {
+      resume(connect());
+      return true;
+    } catch {
+      blocked();
+      return false;
+    }
+  }
+
+  const controls = {
+    unlock,
     set: (playing: boolean, weather: Sky) => {
+      requested = playing;
+      sky = weather;
+      if (playing && !context && !unlock()) {
+        return;
+      }
       if (!(context && volume && waves && rain)) {
         return;
       }
       clearTimeout(muting);
       if (playing) {
         song?.start();
+        resume(context);
       } else {
         song?.stop();
-      }
-      if (
-        playing &&
-        context.state !== "running" &&
-        context.state !== "closed"
-      ) {
-        context.resume().catch(blocked);
-      } else if (!playing && context.state !== "closed") {
-        muting = window.setTimeout(
-          () => context?.suspend().catch(() => undefined),
-          405
-        );
+        if (context.state !== "closed") {
+          muting = window.setTimeout(
+            () => context?.suspend().catch(() => undefined),
+            405
+          );
+        }
       }
       const now = context.currentTime;
       if (rumble && (!playing || weather !== "Storm")) {
@@ -199,7 +215,10 @@ export function soundscape(blocked: () => void) {
     close: () => {
       clearTimeout(muting);
       song?.stop();
-      return context?.close();
+      const active = context;
+      context = undefined;
+      return active?.close();
     },
   };
+  return controls;
 }

@@ -78,6 +78,29 @@ test("only replaces the missing vector when an illustration request fails", asyn
   await expect(page.locator("main")).not.toHaveAttribute("data-static", "");
 });
 
+test("renders every fallback plate when the network blocks SVG", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "deviceMemory", { value: 8 });
+  });
+  await page.route("**/assets/*.svg", (route) => route.abort());
+  await page.goto("/");
+  await expect(page.locator(".viewport[data-developed]")).toBeAttached();
+  const sources = await page
+    .locator("[data-plate]")
+    .evaluateAll((nodes) =>
+      nodes.map((node) => getComputedStyle(node).backgroundImage)
+    );
+  expect(sources).toHaveLength(Object.keys(shapes).length);
+  expect(sources.every((url) => bitmap.test(url))).toBe(true);
+  await page.locator(".hit-head").click();
+  await expect(page.locator(".p-features")).not.toHaveCSS(
+    "background-position-y",
+    "0%"
+  );
+});
+
 test("keeps the vector scene usable without a canvas context", async ({
   page,
 }) => {

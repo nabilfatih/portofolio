@@ -120,14 +120,17 @@ function camera() {
 }
 
 export function favourites() {
-  const heights = [119, 116, 122, 120, 112, 117, 112] as const;
+  const heights = [119, 116, 122, 120, 114, 117, 122] as const;
   return books
     .map((book, i) => {
       const label = book.title;
       const h = heights[i] ?? 113;
-      const width = Math.min(h - 22, label.length * 14.5);
+      const width = Math.min(h - 18, label.length * 12.5);
       const color = "#fff4be";
-      const size = i < 3 ? 15 : 13;
+      // Fit the unbroken title along the spine. A small emblem fills the
+      // lower panel only when there is enough room below the lettering.
+      const size = Math.min(15, (width * 2.26) / label.length);
+      const mark = h - width >= 45;
       return move(
         shelf.left + i * shelf.spacing,
         shelf.base - h,
@@ -135,16 +138,13 @@ export function favourites() {
           fade(0.5, rect(1, 2, 4, h - 4, ink, 1.4)) +
           fade(0.36, rect(32, 2, 2, h - 4, color, 1)) +
           line(`M5 6H31M5 ${h - 6}H31`, "#edac61", 1.9) +
-          (book.cover === "comic"
-            ? move(31, 11, title("The Cartoon", color, 89, 10.1), 90) +
-              move(18, 11, title("Guide to Physics", color, 90, 10.5), 90)
-            : move(
-                18 + size / 2,
-                (h - width) / 2,
-                title(label, color, width, size),
-                90
-              )) +
-          (i === 0 ? star(18, 97, 5, color) : "")
+          move(
+            18 + size / 2,
+            (h - width - (mark ? 17 : 0)) / 2,
+            title(label, color, width, size),
+            90
+          ) +
+          (mark ? move(18, h - 20, diagram(book.cover), 0, 0.125) : "")
       );
     })
     .join("");

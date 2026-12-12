@@ -19,6 +19,7 @@ import { Resume } from "./resume.ts";
 import { BoardThread } from "./thread.ts";
 
 export const PanelRef = Html.ref("Reading", "div");
+export const BookRef = Html.ref("Book", "button");
 type H = Html.H<Message>;
 
 const Back = (h: H) =>
@@ -214,7 +215,10 @@ function Library(h: H, index: number) {
       .key(current.cover)
       .class("volume", "page-turn")
       .attr("aria-live", "polite")
-      .style({ backgroundColor: current.color })
+      .style({
+        backgroundColor: current.color,
+        "--letters": String(current.title.length),
+      })
       .children(
         h.p(current.author),
         h.h2(current.title),
@@ -231,13 +235,21 @@ function Library(h: H, index: number) {
         books.map((book, i) =>
           h.li.key(book.cover).children(
             h.button
+              .ref(BookRef.at(String(i)))
               .attrs({
                 type: "button",
                 "aria-pressed": i === index ? "true" : "false",
               })
               .on("click", Message.SelectedBook({ index: i }))
               .children(
-                h.i.style({ background: book.color }),
+                h.i.style({ backgroundColor: book.color }).children(
+                  h.img.attrs({
+                    src: art(`book-${book.cover}.svg`),
+                    width: "30",
+                    height: "24",
+                    alt: "",
+                  })
+                ),
                 h.span(book.title),
                 h.small(book.author)
               )

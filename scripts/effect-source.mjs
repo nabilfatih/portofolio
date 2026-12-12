@@ -1,9 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 
-const EXPECTED_SOURCE_COMMIT = "9a91b1926a5fbfaffd302a7a41a94d4d53a1154e";
-const EXPECTED_SOURCE_TAG = "effect@4.1.0";
-const EXPECTED_SOURCE_TREE = "0a7c256f351561fef785c03ab1e825ee6e78bd5a";
+const EXPECTED_SOURCE_COMMIT = "97bb35b0d030a3423dd7ddb3517adfe7a1e4592b";
+const EXPECTED_SOURCE_TAG = "effect@4.2.1";
+const EXPECTED_SOURCE_TREE = "43a90470e6832a8dd642d24c09e2f0c5e3a1005b";
 
 async function readJson(path) {
   return JSON.parse(await readFile(path, "utf8"));

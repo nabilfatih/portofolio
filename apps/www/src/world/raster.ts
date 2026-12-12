@@ -108,6 +108,18 @@ interface Piece {
   readonly style: CSSStyleDeclaration;
 }
 
+// Limit the backing store on tablets. A stable close-up can use the full
+// pixel grid of a 1080p phone even after a slow compositor needed relief.
+function density(area: number, zoom: number, moving: boolean, slow: boolean) {
+  if (moving && slow) {
+    return Math.min(devicePixelRatio, 1, Math.sqrt(710_000 / area));
+  }
+  if (!moving && zoom > 1.08) {
+    return Math.min(devicePixelRatio, 3, Math.sqrt(2_650_000 / area));
+  }
+  return Math.min(devicePixelRatio, 2, Math.sqrt(1_350_000 / area));
+}
+
 export function surface(
   viewport: HTMLElement,
   images: Images,
@@ -128,52 +140,51 @@ export function surface(
   let content: Piece[] = [];
   let width = 0;
   let height = 0;
-  let ratio = 1;
   let changed = true;
-  // Two samples per CSS pixel keep small type legible while the area cap
-  // bounds the cost on tablets. Fall back only after repeated frame drops.
-  let budget = 2;
+  let ratio = 0;
+  let lastView = "";
+  let movingUntil = 0;
   let previous = 0;
   let slowFrames = 0;
   let activeUntil = 0;
-  const setup = () => {
-    width = viewport.clientWidth;
-    height = viewport.clientHeight;
-    ratio = Math.min(
-      devicePixelRatio,
-      budget,
-      Math.sqrt((budget > 1 ? 1_350_000 : 710_000) / (width * height))
-    );
-    screen.width = Math.round(width * ratio);
-    screen.height = Math.round(height * ratio);
-    content = [...planes.children].map((node) => piece(node, images));
-    changed = false;
-  };
   const movement = getComputedStyle(lens);
   const draw = (time: number) => {
     frame = 0;
     if (document.hidden) {
       return;
     }
-    if (
-      budget > 1 &&
-      previous &&
-      time - previous > 25 &&
-      time - previous < 160
-    ) {
-      slowFrames += 1;
-      if (slowFrames >= 4) {
-        budget = 1;
-        changed = true;
-      }
-    } else {
-      slowFrames = Math.max(0, slowFrames - 0.18);
+    const gap = time - previous;
+    if (previous && slowFrames < 4) {
+      slowFrames =
+        gap > 25 && gap < 160 ? slowFrames + 1 : Math.max(0, slowFrames - 0.18);
     }
     previous = time;
     if (changed) {
-      setup();
+      width = viewport.clientWidth;
+      height = viewport.clientHeight;
+      content = [...planes.children].map((node) => piece(node, images));
+      changed = false;
+      ratio = 0;
     }
-    const m = new DOMMatrixReadOnly(movement.transform);
+    // A throttled refresh rate should only lower the resolution in transit.
+    // Keep the measured rig and cached tints while changing the pixel grid.
+    const view = movement.transform;
+    if (view !== lastView) {
+      lastView = view;
+      movingUntil = time + 160;
+    }
+    const m = new DOMMatrixReadOnly(view);
+    const sampling = density(
+      width * height,
+      m.a,
+      time < movingUntil,
+      slowFrames >= 4
+    );
+    if (sampling !== ratio) {
+      ratio = sampling;
+      screen.width = Math.round(width * ratio);
+      screen.height = Math.round(height * ratio);
+    }
     ctx.setTransform(
       ratio,
       0,

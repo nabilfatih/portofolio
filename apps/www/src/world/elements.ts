@@ -38,9 +38,60 @@ const decode = (file: string) =>
     catch: (cause) => new LayerUnavailable({ file, cause }),
   });
 
-const nextPaint = Effect.callback<void>((resume) => {
-  const id = requestAnimationFrame(() => resume(Effect.void));
+const nextPaint = Effect.callback<number>((resume) => {
+  const id = requestAnimationFrame((time) => resume(Effect.succeed(time)));
   return Effect.sync(() => cancelAnimationFrame(id));
+});
+
+const firstMove = (root: HTMLElement) =>
+  Effect.callback<void>((resume) => {
+    const observer = new MutationObserver(() => resume(Effect.void));
+    observer.observe(root, {
+      attributes: true,
+      attributeFilter: ["data-moved"],
+    });
+    return Effect.sync(() => observer.disconnect());
+  });
+
+// Ignore single stalls, hidden tabs and intentionally paused scenes.
+const slowFrames = Effect.fnUntraced(function* (
+  root: HTMLElement,
+  limit: number
+) {
+  let previous = yield* nextPaint;
+  let late = 0;
+  for (let frame = 0; frame < 18; frame += 1) {
+    const now = yield* nextPaint;
+    if (document.hidden || root.hasAttribute("data-still")) {
+      return false;
+    }
+    if (now - previous > limit) {
+      late += 1;
+      if (late === 4) {
+        return true;
+      }
+    }
+    previous = now;
+  }
+  return false;
+});
+
+// Software compositors may cope with idle motion yet stall when the entire
+// scene moves. Sample after development and during the first camera move.
+const observeFrames = Effect.fnUntraced(function* (
+  root: HTMLElement,
+  combine: () => boolean
+) {
+  if (yield* slowFrames(root, 35)) {
+    combine();
+    return;
+  }
+  if (!root.hasAttribute("data-moved")) {
+    yield* firstMove(root).pipe(Effect.timeoutOption("30 seconds"));
+  }
+  if (root.hasAttribute("data-moved") && (yield* slowFrames(root, 24))) {
+    combine();
+  }
 });
 
 function compactDisplay() {
@@ -82,18 +133,17 @@ export const develop = Effect.fn("scene.develop")(function* (
     { concurrency: 10 }
   );
   yield* nextPaint;
-  const combined =
-    compact &&
-    compactRenderer() &&
+  const combine = () =>
     surface(
       viewport,
       new Map(images.map(({ name, image }) => [name, image])),
       signal
     );
-  if (!combined) {
+  if (!(compactRenderer() && combine())) {
     for (const { name, image } of images) {
       paint(viewport, name).style.backgroundImage = `url("${image.src}")`;
     }
+    yield* observeFrames(root, combine).pipe(Effect.forkScoped);
   }
   viewport.dataset.developed = compact ? "compact" : "full";
 });

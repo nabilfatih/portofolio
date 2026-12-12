@@ -140,6 +140,32 @@ test("keeps the compact surface in step with touch targets and stops drawing on 
   await expect(page.locator(".hit-head")).toBeInViewport();
 });
 
+test("combines a slow compositor without losing full-size art or touch controls", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "deviceMemory", { get: () => 8 });
+    const frame = window.requestAnimationFrame.bind(window);
+    // Keep callbacks in order and emulate a software renderer missing frames.
+    window.requestAnimationFrame = (tick) => frame((time) => tick(time * 8));
+  });
+  await page.goto("/");
+  const stage = room(page);
+  await expect(stage).toHaveAttribute("data-developed", "full");
+  await expect(stage).toHaveAttribute("data-raster", "");
+  await expect(page.locator("canvas.surface")).toBeVisible();
+  await page.locator(".hit-cat").click();
+  await expect(page.locator(".hit-cat")).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  await page.locator(".hit-board").click();
+  await expect(page).toHaveURL("/story");
+  await page.locator(".close-page").click();
+  await expect(stage).toHaveAttribute("data-raster", "");
+  await expect(page).toHaveURL("/");
+});
+
 test("shows the visitor’s clock and lighting even while the application script is offline", async ({
   page,
 }) => {
@@ -251,26 +277,40 @@ test("reopens a closing control in place and releases it after the last dismissa
     await activate(page, selector);
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    const stayed = await dialog.evaluate(async (panel, opener) => {
+    const panel = await dialog.elementHandle();
+    const halfway = await panel.evaluate(async (node, opener) => {
       const toggle = document.querySelector<HTMLElement>(opener);
       if (!toggle) {
         throw new Error("Missing dialog toggle");
       }
-      const paint = () =>
-        new Promise<void>((resolve) => {
-          requestAnimationFrame(() => resolve());
+      await Promise.all(node.getAnimations().map((effect) => effect.finished));
+      // Interrupt at a known fraction of the actual CSS transition. On a
+      // software compositor two consecutive frames can span the whole exit.
+      const closing = new Promise<void>((resolve) => {
+        const observer = new MutationObserver(() => {
+          observer.disconnect();
+          resolve();
         });
-      await Promise.all(panel.getAnimations().map((effect) => effect.finished));
+        observer.observe(node, {
+          attributes: true,
+          attributeFilter: ["inert"],
+        });
+      });
       toggle.click();
-      await paint();
-      await paint();
-      const retiring = panel.isConnected && panel.hasAttribute("inert");
+      await closing;
+      for (const effect of node.getAnimations()) {
+        effect.pause();
+        effect.currentTime = Number(effect.effect?.getTiming().duration) / 2;
+      }
+      const opacity = Number(getComputedStyle(node).opacity);
       toggle.click();
-      await paint();
-      await paint();
-      return retiring && panel.isConnected && !panel.hasAttribute("inert");
+      return opacity;
     }, selector);
-    expect(stayed).toBe(true);
+    expect(halfway).toBeGreaterThan(0);
+    expect(halfway).toBeLessThan(1);
+    await expect(dialog).toHaveCSS("opacity", "1");
+    expect(await panel.evaluate((node) => node.isConnected)).toBe(true);
+    await panel.dispose();
     await expect(dialog).toHaveCount(1);
     await activate(page, selector);
     await expect(page.locator(".float")).toHaveCount(0);

@@ -143,7 +143,7 @@ export function surface(
     ratio = Math.min(
       devicePixelRatio,
       budget,
-      Math.sqrt(710_000 / (width * height))
+      Math.sqrt((budget > 1 ? 945_000 : 710_000) / (width * height))
     );
     screen.width = Math.round(width * ratio);
     screen.height = Math.round(height * ratio);

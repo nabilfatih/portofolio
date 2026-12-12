@@ -302,11 +302,13 @@
   transition:
     opacity 500ms ease,
     transform 650ms var(--ease-out),
-    filter 450ms ease,
+    filter var(--tint-duration, 450ms) ease,
     translate 650ms var(--ease-out);
 }
-[data-raster] .paint {
-  transition-property: opacity, transform, translate;
+/* The canvas caches its tints. Leave all movement timings on the
+   individual objects, including the boat's frame-by-frame roll. */
+[data-raster] {
+  --tint-duration: 0ms;
 }
 .p-glints {
   isolation: isolate;
@@ -337,10 +339,8 @@
 .p-islands,
 .p-beach,
 .p-ivy,
-.p-foliage,
-.p-skiff,
 .p-palm {
-  transition: filter 660ms ease;
+  transition: filter var(--tint-duration, 660ms) ease;
 }
 [data-season="Autumn"] .p-ivy {
   filter: hue-rotate(-59deg) saturate(1.63);

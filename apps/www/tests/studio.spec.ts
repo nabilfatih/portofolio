@@ -195,6 +195,72 @@ test("travels to the bed and wakes without losing the live room", async ({
   await expect(page.locator(".p-cans")).toHaveCSS("opacity", "1");
 });
 
+test("room actions run once, even when the action opens a panel or hides the controls", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await enter(page);
+  const panel = page.getByRole("dialog", { name: "Time and weather" });
+  const openAndDismiss = async (entry: string) => {
+    await page.locator(entry).click();
+    await expect(panel).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+  };
+  await openAndDismiss(".hit-clock");
+  await openAndDismiss(".hit-window");
+  await openAndDismiss(".clock-toggle");
+  await page.locator(".explore").click();
+  await page.getByRole("button", { name: "Weather", exact: true }).click();
+  await expect(panel).toBeVisible();
+  await expect(page.locator(".guide")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.locator(".hit-camera").click();
+  await expect(navigation(page)).toBeHidden();
+  await page.mouse.click(690, 450);
+  await expect(navigation(page)).toBeVisible();
+  await expect(page).toHaveURL("/");
+});
+
+test("starts audio on the first mic gesture and suspends the same context on mute", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.AudioContext = class extends AudioContext {
+      constructor() {
+        super();
+        const report = () => {
+          document.documentElement.dataset.sound = this.state;
+        };
+        report();
+        this.addEventListener("statechange", report);
+      }
+    };
+  });
+  await enter(page);
+  const html = page.locator("html");
+  await expect(html).not.toHaveAttribute("data-sound", "running");
+  await page.locator(".hit-mic").click();
+  await expect(html).toHaveAttribute("data-sound", "running");
+  await page.getByRole("button", { name: "Mute sound", exact: true }).click();
+  await expect(html).toHaveAttribute("data-sound", "suspended");
+});
+
+test("blocked audio leaves the room muted and the action available", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "AudioContext", { value: undefined });
+  });
+  await enter(page);
+  const audio = page.locator("[data-audio]");
+  await audio.click();
+  await expect(page.locator(".status")).toHaveText(
+    "Sound is unavailable in this browser"
+  );
+  await expect(audio).toHaveAttribute("aria-pressed", "false");
+});
+
 test("clock, day, season, lighting and motion controls agree", async ({
   page,
 }) => {

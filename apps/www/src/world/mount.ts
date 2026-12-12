@@ -97,7 +97,13 @@ function direct(
   const camera = viewfinder(root, stage);
   const preference = matchMedia("(prefers-reduced-motion: reduce)");
   const character = actor(root, random);
-  const sound = soundscape(() => send(Message.BlockedAudio()));
+  const notify = utilities(root, send, signal);
+  const sound = soundscape(() => {
+    if (!signal.aborted) {
+      notify("Sound is unavailable in this browser");
+      send(Message.BlockedAudio());
+    }
+  });
   const air = atmosphere(root, sound.thunder);
   let state = initial;
   let ready = false;
@@ -219,9 +225,6 @@ function direct(
     if (model.interaction !== previous.interaction) {
       interact(model.object);
     }
-    if (model.audioBlocked && !previous.audioBlocked) {
-      notify("Sound is unavailable in this browser");
-    }
     if (model.catAwake !== previous.catAwake) {
       sound.note(model.catAwake ? 349 : 247, 0.56);
     }
@@ -281,14 +284,21 @@ function direct(
   };
   stage.addEventListener("pointerdown", stopFollowing, { signal });
   stage.addEventListener("wheel", stopFollowing, { passive: true, signal });
-  root.addEventListener(
+  // Read the state before Effect UI handles this click. Otherwise the click
+  // that opened a panel would also be interpreted as a click outside it.
+  document.addEventListener(
     "click",
     (event) => {
-      if (!(event.target instanceof Element)) {
+      if (!(event.target instanceof Element && root.contains(event.target))) {
         return;
       }
-      if (event.target.closest("[data-audio],.hit-mic") && !state.sound) {
-        sound.unlock();
+      if (
+        event.target.closest("[data-audio],.hit-mic") &&
+        !state.sound &&
+        !sound.unlock()
+      ) {
+        event.stopPropagation();
+        return;
       }
       if (state.clock && !event.target.closest(".clock-box")) {
         send(Message.ClosedClock());
@@ -300,7 +310,6 @@ function direct(
   );
   preference.addEventListener("change", play, { signal });
   document.addEventListener("visibilitychange", play, { signal });
-  const notify = utilities(root, send, signal);
   framePage(true);
   play();
 

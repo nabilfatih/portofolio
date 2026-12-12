@@ -61,8 +61,10 @@ export function soundscape(blocked: () => void) {
         if (audio.state === "suspended") {
           audio.resume().catch(blocked);
         }
+        return true;
       } catch {
         blocked();
+        return false;
       }
     },
     set: (playing: boolean, weather: Sky) => {
@@ -104,7 +106,7 @@ export function soundscape(blocked: () => void) {
       gain.exponentialRampToValueAtTime(0.001, t + 3.1);
     },
     note: (frequency: number, seconds: number, level = 0.09) => {
-      if (!(context && volume)) {
+      if (!(context?.state === "running" && volume)) {
         return;
       }
       const oscillator = context.createOscillator();

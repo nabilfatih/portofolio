@@ -41,7 +41,7 @@ export const Portfolio = Html.component({
     ToggledView: ($) =>
       $.evolve({ clean: !$.model.clean, help: false, clock: false }),
     ToggledCat: ($) => $.evolve({ catAwake: !$.model.catAwake }),
-    BlockedAudio: ($) => $.evolve({ sound: false, audioBlocked: true }),
+    BlockedAudio: ($) => $.evolve({ sound: false }),
     ChangedFullscreen: ($, { active }) => $.evolve({ fullscreen: active }),
     SetToday: ($, { date }) =>
       $.evolve({
@@ -64,8 +64,7 @@ export const Portfolio = Html.component({
     ChangedWeather: ($, { weather }) =>
       $.evolve({ climate: (c) => ({ ...c, weather }) }),
     ToggledLamp: ($) => $.evolve({ climate: (c) => ({ ...c, lamp: !c.lamp }) }),
-    ToggledSound: ($) =>
-      $.evolve({ sound: !$.model.sound, audioBlocked: false }),
+    ToggledSound: ($) => $.evolve({ sound: !$.model.sound }),
     ToggledPause: ($) => $.evolve({ paused: !$.model.paused }),
     ToggledSleep: ($) => $.evolve({ sleeping: !$.model.sleeping, help: false }),
     ChangedExpression: ($) => {

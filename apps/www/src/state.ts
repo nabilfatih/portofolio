@@ -37,7 +37,6 @@ export const Model = Schema.Struct({
   fullscreen: Schema.NullOr(Schema.Boolean),
   help: Schema.Boolean,
   today: Schema.String,
-  audioBlocked: Schema.Boolean,
   interaction: Schema.Int,
   object: actions,
 });
@@ -60,7 +59,6 @@ export const initial = (route: Model["route"]): Model => ({
   fullscreen: false,
   help: false,
   today: "",
-  audioBlocked: false,
   interaction: 0,
   object: "reset",
 });

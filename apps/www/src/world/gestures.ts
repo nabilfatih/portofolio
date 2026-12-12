@@ -123,9 +123,14 @@ export function controls({ stage, read, send, camera, signal, gaze }: Input) {
       send(Message.SelectedMemory({ index: printAt(x, y) ?? 0 }));
     }
   }
-  stage.addEventListener(
+  // Effect delegates clicks at the application container. Capture the
+  // gesture before the target action changes the current scene or URL.
+  document.addEventListener(
     "click",
     (event) => {
+      if (!(event.target instanceof Element && stage.contains(event.target))) {
+        return;
+      }
       if (event.detail && moved) {
         event.preventDefault();
         event.stopImmediatePropagation();

@@ -346,15 +346,21 @@ async function interruptOutput(page: Page) {
         Object.defineProperty(audio, "sinkId", {
           value: silent ? { type: "none" } : "",
         });
-        const report = () => {
-          if (silent && audio.state === "closed") {
-            data.disconnected = "true";
-          } else if (!silent) {
+        if (silent) {
+          // Check the native close promise and the final state. A queued
+          // statechange can outlive the context the app just released.
+          const close = audio.close.bind(audio);
+          audio.close = async () => {
+            await close();
+            data.disconnected = String(audio.state === "closed");
+          };
+        } else {
+          const report = () => {
             data.direct = audio.state;
-          }
-        };
-        report();
-        audio.addEventListener("statechange", report);
+          };
+          report();
+          audio.addEventListener("statechange", report);
+        }
         return audio;
       },
     });

@@ -309,8 +309,10 @@
 .photo:nth-child(4n) {
   transform: rotate(2deg);
 }
-.photo img {
+.photo .snapshot {
   width: 100%;
+  aspect-ratio: 200 / 136;
+  overflow: hidden;
 }
 .photo span {
   display: block;
@@ -590,8 +592,8 @@
   }
   .cork {
     gap: 7px 12px;
-    height: clamp(219px, 36svh, 352px);
-    padding: 13px 10%;
+    height: clamp(233px, calc(36svh + 14px), 366px);
+    padding: 34px 10% 13px;
     border: 8px solid #854331;
   }
   .photo {
@@ -604,12 +606,9 @@
     max-height: 102px;
     padding: 4px 5px 1px;
   }
-  .photo img {
-    width: 100%;
-    max-width: 100%;
+  .photo .snapshot {
     height: calc(100% - 18px);
     min-height: 0;
-    object-fit: cover;
   }
   .photo span {
     font-size: clamp(10px, 2.8vw, 13px);
@@ -851,10 +850,8 @@
     aspect-ratio: 1.18;
     padding: 4px 5px 1px;
   }
-  .story .photo img {
-    width: 100%;
+  .story .photo .snapshot {
     height: calc(100% - 17px);
-    object-fit: cover;
   }
   .story .photo span {
     font-size: clamp(10px, 1.4vw, 12px);

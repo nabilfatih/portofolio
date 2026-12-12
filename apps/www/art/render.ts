@@ -156,11 +156,15 @@ const details = Effect.fn("art.details")(function* () {
     yield* save(`detail-${id}`, master.clone().resize(512), 80);
     yield* save(`print-${id}`, master.resize(400, 245), 80);
   }
-  for (const m of milestones) {
-    const master = image([0, 0, 200, 136], postcard(m.key), 1.65);
-    yield* save(`story-${m.key}`, master.clone(), 86);
-    yield* save(`card-${m.key}`, master.resize(166), 80);
-  }
+  // All nine prints share a request and appear together on the corkboard.
+  const album = milestones
+    .map((m, i) => move(i * 200, 0, postcard(m.key)))
+    .join("");
+  yield* save(
+    "memories",
+    image([0, 0, 200 * milestones.length, 136], album, 1.25),
+    84
+  );
   for (const b of books) {
     yield* save(
       `book-${b.cover}`,
@@ -321,10 +325,7 @@ function inventory(items: readonly Plate[]) {
       `print-${name}.webp`,
     ]),
     ...books.map((book) => `book-${book.cover}.webp`),
-    ...milestones.flatMap((moment) => [
-      `story-${moment.key}.webp`,
-      `card-${moment.key}.webp`,
-    ]),
+    "memories.webp",
     ...["horizon", "studio"].flatMap((name) => [
       `${name}.webp`,
       `${name}-mid.webp`,

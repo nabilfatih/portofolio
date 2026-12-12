@@ -54,10 +54,20 @@ export function metadata(route: Page, studioEntry: boolean): HtmlHead.Entry[] {
         })
       );
     }
+    tags.push(
+      HtmlHead.link({
+        rel: "prefetch",
+        as: "image",
+        href: art("memories.webp"),
+      })
+    );
   }
   if (route._tag !== "Studio") {
     const cork = route._tag === "Story" || route._tag === "Project";
     const textures = cork ? ["cork.webp", "paper.webp"] : ["paper.webp"];
+    if (route._tag === "Story") {
+      textures.push("memories.webp");
+    }
     for (const texture of textures) {
       tags.push(
         HtmlHead.link({ ...preload, href: art(texture), type: "image/webp" })

@@ -172,15 +172,20 @@ function Story(h: H, index: number) {
             })
             .on("click", Message.SelectedMemory({ index: i }))
             .children(
-              h.img.attrs({
-                src: art(`story-${item.key}.webp`),
-                srcset: `${art(`card-${item.key}.webp`)} 166w, ${art(`story-${item.key}.webp`)} 330w`,
-                sizes:
-                  "(max-width: 500px) 19vw, (max-width: 800px) 105px, 130px",
-                alt: "",
-                width: "200",
-                height: "136",
-              }),
+              h.svg
+                .class("snapshot")
+                .attrs({
+                  viewBox: `${i * 200} 0 200 136`,
+                  preserveAspectRatio: "xMidYMid slice",
+                  "aria-hidden": "true",
+                })
+                .children(
+                  h.image.attrs({
+                    href: art("memories.webp"),
+                    width: String(milestones.length * 200),
+                    height: "136",
+                  })
+                ),
               h.span(item.year),
               h.i.class("pin")
             )

@@ -84,6 +84,17 @@ test("loads the layered room only on the first visit to the studio", async ({
   await expect(page.locator(".memory.current h2")).toHaveText("Sukabumi");
   await page.setViewportSize({ width: 375, height: 812 });
   await expect(page.locator(".pin")).toHaveCount(9);
+  const album = await page
+    .locator(".snapshot image")
+    .evaluateAll((prints) => prints.map((print) => print.getAttribute("href")));
+  expect(album).toHaveLength(9);
+  expect(new Set(album).size).toBe(1);
+  const gap = await page.locator(".page-Story").evaluate((sheet) => {
+    const close = sheet.querySelector(".close-page")?.getBoundingClientRect();
+    const card = sheet.querySelectorAll(".photo")[2]?.getBoundingClientRect();
+    return close && card ? card.top - close.bottom : -1;
+  });
+  expect(gap).toBeGreaterThan(0);
   await page.getByRole("button", { name: "2024, Schneider Electric" }).click();
   await expect(page.locator(".memory.current h2")).toHaveText(
     "Schneider Electric"

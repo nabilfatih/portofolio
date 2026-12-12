@@ -92,3 +92,52 @@ test("keeps the vector scene usable when the canvas textures are unavailable", a
     "25%"
   );
 });
+
+test("recovers a sharp close-up after a slow pan without a new gesture", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "deviceMemory", { value: 2 });
+    const request = window.requestAnimationFrame.bind(window);
+    let previous = 0;
+    let elapsed = performance.now();
+    window.requestAnimationFrame = (draw) =>
+      request((time) => {
+        if (time !== previous) {
+          previous = time;
+          elapsed += 35;
+        }
+        draw(elapsed);
+      });
+  });
+  await page.goto("/");
+  await expect(page.locator(".viewport[data-raster]")).toBeAttached();
+  const screen = page.locator("canvas.surface");
+  const measure = () =>
+    screen.evaluate((node: HTMLCanvasElement) => node.width / node.clientWidth);
+  await expect.poll(measure).toBe(2);
+  await page.keyboard.type("====");
+  await expect.poll(measure).toBeGreaterThan(2);
+  const movement = await screen.evaluate(
+    (node: HTMLCanvasElement) =>
+      new Promise<number>((resolve) => {
+        let frames = 0;
+        function pan() {
+          if (frames >= 12 || node.width === node.clientWidth) {
+            resolve(node.width / node.clientWidth);
+            return;
+          }
+          frames += 1;
+          document.dispatchEvent(
+            new KeyboardEvent("keydown", { key: "ArrowRight" })
+          );
+          requestAnimationFrame(pan);
+        }
+        pan();
+      })
+  );
+  expect(movement).toBe(1);
+  await expect.poll(measure).toBeGreaterThan(2);
+  await expect(page).toHaveURL("/");
+});

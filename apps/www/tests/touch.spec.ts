@@ -82,14 +82,21 @@ test("a swipe after a horizontal drag continues from the released view", async (
   await touch(session, "touchStart", [192, 659]);
   const start = await camera(page);
   await touch(session, "touchMove", [192, 641]);
+  // Chromium can acknowledge a touch before delivering the pointer move
+  // on the next frame. Check continuity only once the swipe has begun.
+  await expect
+    .poll(async () => (await camera(page)).zoom)
+    .toBeGreaterThan(start.zoom);
   const next = await camera(page);
   expect(Math.abs(next.x - start.x)).toBeLessThan(12);
   await touch(session, "touchMove", [193, 471]);
   await touch(session, "touchMove", [193, 259]);
-  const end = await camera(page);
-  expect(
-    Math.abs(end.x - start.x) + 360 * Math.abs(end.zoom - start.zoom)
-  ).toBeGreaterThan(80);
+  await expect
+    .poll(async () => {
+      const end = await camera(page);
+      return Math.abs(end.x - start.x) + 360 * Math.abs(end.zoom - start.zoom);
+    })
+    .toBeGreaterThan(80);
   await touch(session, "touchEnd");
   await expect(page).toHaveURL("/");
 });

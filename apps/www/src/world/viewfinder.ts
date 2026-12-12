@@ -306,13 +306,14 @@ export function viewfinder(
   function resize() {
     const width = viewport.clientWidth;
     const height = viewport.clientHeight;
-    const scale = world ? world.offsetWidth / 2400 : 0;
-    if (!(width && height && scale)) {
+    const span = world?.getBoundingClientRect().width;
+    if (!(width && height && world && span)) {
       return;
     }
     w = width;
     h = height;
-    base = scale;
+    base = span / 2400;
+    world.style.setProperty("--world-unit", `${base}px`);
     place(desired);
     actual = frame.scheduled ? contain(actual, w, h, base) : current;
     draw();

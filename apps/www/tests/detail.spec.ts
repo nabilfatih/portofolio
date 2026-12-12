@@ -188,48 +188,83 @@ test("repaints the bulb after toggling the lamp on a stationary surface", async 
   await expect.poll(brightness).toBeGreaterThan(dark + 75);
 });
 
-test("keeps the display intact through a slow pan and sharpens it after release", async ({
+test("keeps the same display density during slow zoom and drag", async ({
   page,
 }) => {
   await slowDisplay(page);
   const surface = page.locator("canvas.surface");
-  const motion = page.locator("canvas.transit");
-  const width = await surface.evaluate((node: HTMLCanvasElement) => {
-    const observer = new MutationObserver(() => {
-      node.dataset.cleared = "true";
+  const track = await surface.evaluateHandle((screen: HTMLCanvasElement) => {
+    const lens = document.querySelector(".lens");
+    const ink = screen.getContext("2d");
+    const world = document.querySelector(".world");
+    if (!(lens && ink && world)) {
+      throw new Error("Missing studio surface");
+    }
+    const center = world.getBoundingClientRect().width / 2;
+    const half = screen.clientWidth / 2;
+    const grid = screen.width / screen.clientWidth;
+    const style = getComputedStyle(lens);
+    const metrics = {
+      grid,
+      resizes: 0,
+      drift: 0,
+      offset: 0,
+      updates: 0,
+      zoom: 1,
+    };
+    const observer = new MutationObserver((list) => {
+      metrics.resizes += list.length;
     });
-    observer.observe(node, {
+    observer.observe(screen, {
       attributes: true,
       attributeFilter: ["width", "height"],
     });
-    return node.width;
+    let frame = 0;
+    const sample = () => {
+      const m = new DOMMatrixReadOnly(style.transform);
+      const frameView = ink.getTransform();
+      metrics.drift = Math.max(
+        metrics.drift,
+        Math.abs(frameView.a / m.a - grid)
+      );
+      // A sharp frame must also follow the finger, including when zoom
+      // is constant. Compare the projected world center in CSS pixels.
+      const x = (frameView.e + center * frameView.a) / grid;
+      metrics.offset = Math.max(metrics.offset, Math.abs(x - half - m.e));
+      if (metrics.zoom !== m.a) {
+        metrics.updates += 1;
+      }
+      metrics.zoom = m.a;
+      frame = requestAnimationFrame(sample);
+    };
+    frame = requestAnimationFrame(sample);
+    return {
+      metrics,
+      stop() {
+        cancelAnimationFrame(frame);
+        observer.disconnect();
+        return metrics;
+      },
+    };
   });
-  expect(width).toBeGreaterThan(780);
   await page.keyboard.type("====");
-  // Only the intermediate picture can get cheaper. Resizing the displayed
-  // canvas even to the same width clears the entire visible frame.
-  await expect(motion).toBeVisible();
-  await expect(motion).toHaveAttribute("width", "390");
-  const sharp = () =>
-    expect
-      .poll(() =>
-        surface.evaluate((node: HTMLCanvasElement) => {
-          const ctx = node.getContext("2d");
-          if (!ctx) {
-            throw new Error("Missing display context");
-          }
-          return ctx.getTransform().a;
-        })
-      )
-      .toBeGreaterThan(6);
-  await sharp();
-  await expect(motion).toBeHidden();
-  await page.keyboard.press("ArrowRight");
-  await expect(motion).toBeVisible();
-  await expect(motion).toHaveAttribute("width", "390");
-  await sharp();
-  await expect(motion).toBeHidden();
-  await expect(surface).not.toHaveAttribute("data-cleared", "true");
+  await expect
+    .poll(() => track.evaluate((record) => record.metrics.zoom))
+    .toBeCloseTo(1.3 ** 4, 2);
+  await page.mouse.move(120, 454);
+  await page.mouse.down();
+  await page.mouse.move(230, 472, { steps: 8 });
+  await expect(page.locator(".viewport")).toHaveAttribute("data-drag", "");
+  await expect(page.locator(".viewport > canvas:visible")).toHaveCount(1);
+  await expect(surface).toBeVisible();
+  await page.mouse.up();
+  const result = await track.evaluate((record) => record.stop());
+  await track.dispose();
+  expect(result.updates).toBeGreaterThan(5);
+  expect(result.grid).toBeGreaterThan(2);
+  expect(result.drift).toBeLessThan(0.001);
+  expect(result.offset).toBeLessThan(0.1);
+  expect(result.resizes).toBe(0);
   await expect(page).toHaveURL("/");
 });
 

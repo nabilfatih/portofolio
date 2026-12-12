@@ -160,10 +160,19 @@ async function checkPosture(page: Page) {
   expect(order).toBe(true);
 }
 
-test("keeps the wrist joins, shoulder span and mattress contact through both turns", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+for (const [width, height] of [
+  [390, 844],
+  [844, 390],
+] as const) {
+  test(`keeps both wrists, shoulder span and mattress contact at ${width} by ${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await checkTurns(page);
+  });
+}
+
+async function checkTurns(page: Page) {
   await enter(page);
   const check = async (progress: number) => {
     await checkPosture(page);
@@ -261,7 +270,7 @@ test("keeps the wrist joins, shoulder span and mattress contact through both tur
   await travel(false);
   await travel(true);
   await check(0);
-});
+}
 
 test("draws both heels behind the knees before lifting them onto the bed", async ({
   page,

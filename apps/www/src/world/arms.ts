@@ -16,12 +16,17 @@ function endPoint(start: Joint, angle: number, length: number) {
   };
 }
 
+// A percentage translation is relative to each cutout. At phone sizes
+// WebKit can round the palm and forearm boxes in opposite directions.
+// Measure both from the same world width, including fractional pixels.
+const project = (length: number) => `calc(var(--world-unit) * ${length})`;
+
 // A single attachment point in each drawing. The length changes along
 // the bone in perspective, leaving the width of the joint independent.
 function attach(root: HTMLElement, plate: Plate, pivot: Joint) {
   const node = paint(root, plate);
-  const [left, top, w, h] = shapes[plate];
-  node.style.transformOrigin = `${(100 * (pivot.x - left)) / w}% ${(100 * (pivot.y - top)) / h}%`;
+  const [left, top] = shapes[plate];
+  node.style.transformOrigin = `${project(pivot.x - left)} ${project(pivot.y - top)}`;
   return {
     node,
     place(
@@ -31,9 +36,9 @@ function attach(root: HTMLElement, plate: Plate, pivot: Joint) {
       length: number,
       restAngle = 0
     ) {
-      const dx = (100 * (at.x - pivot.x)) / w;
-      const dy = (100 * (at.y - pivot.y)) / h;
-      node.style.transform = `translate(${dx}%,${dy}%) rotate(${angle}deg) scale(${breadth},${length}) rotate(${-restAngle}deg)`;
+      const dx = project(at.x - pivot.x);
+      const dy = project(at.y - pivot.y);
+      node.style.transform = `translate(${dx},${dy}) rotate(${angle}deg) scale(${breadth},${length}) rotate(${-restAngle}deg)`;
     },
   };
 }

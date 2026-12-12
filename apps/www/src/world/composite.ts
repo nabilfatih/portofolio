@@ -44,9 +44,9 @@ export function outside(node: Element, draw: Draw): Draw {
 
 export const cachePixels = 1_500_000;
 
-// On a slow surface, reuse unchanging sets of layers at device resolution.
-// A moving camera always paints from the original layers. Limit the extra
-// full-screen buffers when zooming on a high-density phone.
+// Cache a little beyond each screen edge. While a visitor pans, the
+// projection translates across that margin without re-rasterising the
+// bookcase, computers or lamp masks. Never enlarge a cached frame.
 export function stationary(
   draw: Draw,
   focus: Focus,
@@ -54,37 +54,57 @@ export function stationary(
 ): Draw {
   let copy: CanvasRenderingContext2D | null = null;
   let previous: string | undefined;
+  let left = 0;
+  let top = 0;
+  let scale = 0;
+
   return (ctx) => {
     const { width, height } = ctx.canvas;
-    if (!focus.stationary || (!revision && width * height > cachePixels)) {
+    if (!focus.reuse || (!revision && width * height > cachePixels)) {
       previous = undefined;
       draw(ctx);
       return;
     }
-    const key = revision?.() ?? "";
     copy ??= document.createElement("canvas").getContext("2d");
     if (!copy) {
       draw(ctx);
       return;
     }
-    const resized =
-      copy.canvas.width !== width || copy.canvas.height !== height;
-    if (key !== previous || resized) {
-      if (resized) {
-        copy.canvas.width = width;
-        copy.canvas.height = height;
+    const key = revision?.() ?? "";
+    const m = ctx.getTransform();
+    const x = Math.round(m.e);
+    const y = Math.round(m.f);
+    const pad = 128;
+    const tile = copy.canvas;
+    const resize =
+      tile.width !== width + 2 * pad || tile.height !== height + 2 * pad;
+    if (
+      resize ||
+      key !== previous ||
+      scale !== m.a ||
+      Math.abs(left - x) > pad ||
+      Math.abs(top - y) > pad
+    ) {
+      if (resize) {
+        tile.width = width + 2 * pad;
+        tile.height = height + 2 * pad;
       } else {
         copy.resetTransform();
-        copy.clearRect(0, 0, width, height);
+        copy.clearRect(0, 0, tile.width, tile.height);
       }
-      copy.setTransform(ctx.getTransform());
+      left = x;
+      top = y;
+      scale = m.a;
+      copy.setTransform(m.a, m.b, m.c, m.d, x + pad, y + pad);
+      const waiting = focus.deferred;
       draw(copy);
-      // A late texture may still be waiting for its turn to sharpen.
-      previous = revision || focus.budget > 0 ? key : undefined;
+      // A late texture in this group needs a second pass. Other groups
+      // can keep their finished pixels.
+      previous = waiting === focus.deferred ? key : undefined;
     }
     ctx.save();
     ctx.resetTransform();
-    ctx.drawImage(copy.canvas, 0, 0);
+    ctx.drawImage(tile, x - left - pad, y - top - pad);
     ctx.restore();
   };
 }

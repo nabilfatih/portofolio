@@ -185,16 +185,13 @@ test("keeps a complete compact picture across repeated pinch gestures", async ({
         result.offset,
         Math.abs((m.a - 1) * (336 - 422) + m.f)
       );
-      const visible =
-        stage.querySelector<HTMLCanvasElement>(".transit[data-visible]") ??
-        screen;
-      const ink = visible.getContext("2d");
+      const ink = screen.getContext("2d");
       if (!ink) {
         throw new Error("No paint");
       }
       const samples = ink.getImageData(
-        visible.width / 2 - 2,
-        (visible.height * 336) / 844 - 2,
+        screen.width / 2 - 2,
+        (screen.height * 336) / 844 - 2,
         5,
         5
       ).data;

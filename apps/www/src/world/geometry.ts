@@ -5,7 +5,7 @@ export type Point = readonly [x: number, y: number];
 
 export const lens = { focal: 1650, height: 1.06, x: 960, horizon: 420 };
 export const deskHeight = 0.74;
-export const eyes: Point3 = [-0.043, 1.06, 2.04];
+export const eyes: Point3 = [-0.043, 1.06, 2.18];
 
 export function project([x, height, distance]: Point3): Point {
   const scale = lens.focal / distance;
@@ -70,21 +70,28 @@ function screen(
   };
 }
 
-export const display = screen([-0.553, 0.95, 1.482], 0.51, 0.274, 0.024);
-export const laptop = screen([-0.562, 0.855, 1.045], 0.312, 0.202, 0.009);
+// The monitor sits farther down the side of the desk. From either eye the
+// inboard edge clears the far corner of the laptop, including its lid.
+export const display = screen([-0.614, 0.95, 1.688], 0.47, 0.263, 0.024);
+const lidCenter: Point3 = [-0.52, 0.85, 1.034];
+const lidNormal = unit(plus(eyes, lidCenter, -1));
+const hingeHeight = deskHeight + 0.016;
+const lidHeight =
+  (2 * (lidCenter[1] - hingeHeight)) / Math.hypot(lidNormal[0], lidNormal[2]);
+export const laptop = screen(lidCenter, 0.285, lidHeight, 0.009);
 
 export function laptopDeck(u: number, v: number, offset = 0): Point3 {
   const hinge = laptop.position(u, 1);
   return plus(
-    [hinge[0], deskHeight + 0.016 + offset, hinge[2]],
+    [hinge[0], hingeHeight + offset, hinge[2]],
     laptop.forward,
-    v * 0.208
+    v * 0.197
   );
 }
 
 export const stand = {
-  x: -0.568,
-  z: 1.425,
+  x: -0.644,
+  z: 1.616,
   width: 0.148,
   depth: 0.102,
 };

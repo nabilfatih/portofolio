@@ -28,7 +28,7 @@ const poses: readonly Pose[] = [
 ];
 
 export function poseAt(t: number) {
-  const start = poses[0];
+  const [start] = poses;
   const end = poses.at(-1);
   if (!(start && end)) {
     throw new Error("Missing endpoints");
@@ -59,15 +59,13 @@ export function sleepingCamera(t: number, aspect: number): Camera {
   const portrait = smooth((1.38 - aspect) / 0.63);
   const track = smooth((t - 0.08) / 0.18);
   const rest = smooth((t - 0.72) / 0.27);
-  return interpolate(
-    path,
-    {
-      x: mix(home.x, x - 37 * track, track),
-      y: mix(home.y, y + 107 - 80 * rest, track),
-      zoom: 1 + 0.38 * smooth((t - 0.58) / 0.42),
-    },
-    portrait
-  );
+  // Keep the eye line up in both orientations while he crosses the room.
+  // Pushing in toward the pillow too early cuts off the rising silhouette.
+  return {
+    x: mix(path.x, mix(home.x, x - 37 * track, track), portrait),
+    y: mix(home.y, y + 107 - 80 * rest, track),
+    zoom: mix(path.zoom, 1 + 0.38 * smooth((t - 0.58) / 0.42), portrait),
+  };
 }
 
 export function bedMotion(root: HTMLElement, frame: (time: number) => void) {

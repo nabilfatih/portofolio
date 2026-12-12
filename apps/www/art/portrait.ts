@@ -176,9 +176,10 @@ export type Expression = "Smile" | "Wink" | "Wonder" | "Focus" | "Blink";
 export function eyes(pose: Expression, x = 0, y = 0) {
   const close = pose === "Blink";
   const wink = pose === "Wink";
-  const alert = pose === "Wonder";
-  const focus = pose === "Focus";
-  const lift = alert ? -10 : focus ? 5 : 0;
+  const lift = { Wonder: -10, Focus: 5, Smile: 0, Wink: 0, Blink: 0 }[pose];
+  const openness = { Wonder: 1.23, Focus: 0.77, Smile: 1, Wink: 1, Blink: 1 }[
+    pose
+  ];
   const leftBrow = move(
     0,
     lift + (wink ? -7 : 0),
@@ -219,7 +220,7 @@ export function eyes(pose: Expression, x = 0, y = 0) {
     leftBrow +
     rightBrow +
     group(
-      `translate(0 193) scale(1 ${alert ? 1.23 : focus ? 0.77 : 1}) translate(0 -193)`,
+      `translate(0 193) scale(1 ${openness}) translate(0 -193)`,
       left + right
     ) +
     line("M79 181Q91 169 109 175M176 175Q195 162 215 172", "#a34b38", 1.65) +

@@ -28,22 +28,18 @@ function Hands(h: H, minute: number) {
       "stroke-linecap": "round",
     })
     .children(
-      h.path
-        .class("hour")
-        .attrs({
-          d: "M50 56V23",
-          stroke: "#271922",
-          "stroke-width": "5.4",
-          transform: `rotate(${minute / 2} 50 50)`,
-        }),
-      h.path
-        .class("minute")
-        .attrs({
-          d: "M50 58V12",
-          stroke: "#932e27",
-          "stroke-width": "3.8",
-          transform: `rotate(${minute * 6} 50 50)`,
-        }),
+      h.path.class("hour").attrs({
+        d: "M50 56V23",
+        stroke: "#271922",
+        "stroke-width": "5.4",
+        transform: `rotate(${minute / 2} 50 50)`,
+      }),
+      h.path.class("minute").attrs({
+        d: "M50 58V12",
+        stroke: "#932e27",
+        "stroke-width": "3.8",
+        transform: `rotate(${minute * 6} 50 50)`,
+      }),
       h.circle.attrs({
         cx: "50",
         cy: "50",
@@ -56,14 +52,12 @@ function Hands(h: H, minute: number) {
 }
 
 function TargetLink(h: H, t: Target) {
+  const pressed = t.pressed ? "true" : "false";
   const hit = t.href
-    ? h.a.attr("href", t.href)
+    ? h.a.attrs({ href: t.href, draggable: "false" })
     : h.button
         .attr("type", "button")
-        .attr(
-          "aria-pressed",
-          t.pressed === undefined ? undefined : t.pressed ? "true" : "false"
-        )
+        .attr("aria-pressed", t.pressed === undefined ? undefined : pressed)
         .on("click", t.message ?? Message.Touched({ object: "reset" }));
   const [x, y] = t.point ?? [0.5, 0.5];
   return hit
@@ -153,6 +147,7 @@ function Arms(h: H) {
 
 export const Stage = (h: H, m: Model) =>
   h.div
+    .key("room")
     .class("viewport")
     .attr(
       "inert",
@@ -167,46 +162,40 @@ export const Stage = (h: H, m: Model) =>
             .class("planes")
             .attr("aria-hidden", "true")
             .children(
-              h.div
-                .class("plane", "vista")
-                .children(
-                  Layer(h, "sky"),
-                  h.div
-                    .class("paint", "morning")
-                    .attr("style", placement(opening)),
-                  h.div
-                    .class("paint", "midday")
-                    .attr("style", placement(opening)),
-                  Layer(h, "night"),
-                  h.div
-                    .class("paint", "overcast")
-                    .attr("style", placement(opening)),
-                  Layer(h, "sun"),
-                  Layer(h, "clouds"),
-                  Layer(h, "water"),
-                  h.div
-                    .class("paint", "lagoon")
-                    .attr("style", placement(shapes.water)),
-                  Layer(h, "glints"),
-                  h.canvas
-                    .class("ripples")
-                    .attrs({
-                      style: placement([998, 420, 993, 242]),
-                      width: "993",
-                      height: "242",
-                    }),
-                  Layer(h, "islands"),
-                  Layer(h, "beach"),
-                  Layer(h, "skiff"),
-                  Layer(h, "palm"),
-                  h.canvas
-                    .class("weather")
-                    .attrs({
-                      style: placement([998, 8, 993, 657]),
-                      width: "993",
-                      height: "657",
-                    })
-                ),
+              h.div.class("plane", "vista").children(
+                Layer(h, "sky"),
+                h.div
+                  .class("paint", "morning")
+                  .attr("style", placement(opening)),
+                h.div
+                  .class("paint", "midday")
+                  .attr("style", placement(opening)),
+                Layer(h, "night"),
+                h.div
+                  .class("paint", "overcast")
+                  .attr("style", placement(opening)),
+                Layer(h, "sun"),
+                Layer(h, "clouds"),
+                Layer(h, "water"),
+                h.div
+                  .class("paint", "lagoon")
+                  .attr("style", placement(shapes.water)),
+                Layer(h, "glints"),
+                h.canvas.class("ripples").attrs({
+                  style: placement([998, 420, 993, 242]),
+                  width: "993",
+                  height: "242",
+                }),
+                Layer(h, "islands"),
+                Layer(h, "beach"),
+                Layer(h, "skiff"),
+                Layer(h, "palm"),
+                h.canvas.class("weather").attrs({
+                  style: placement([998, 8, 993, 657]),
+                  width: "993",
+                  height: "657",
+                })
+              ),
               h.div
                 .class("plane", "architecture")
                 .children(

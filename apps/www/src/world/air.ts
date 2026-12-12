@@ -20,20 +20,21 @@ function precipitation(
   }
   ctx.beginPath();
   const amount = storm ? 284 : 159;
-  for (let i = 0; i < amount; i++) {
+  const wind = storm ? 0.48 : 0.14;
+  const speed = snow ? 0.098 : 1.55;
+  const streak = storm ? 34 : 22;
+  for (let i = 0; i < amount; i += 1) {
     const seed = fraction(i * 0.618_039);
     const depth = 0.4 + seed;
     const dx = Math.sin(t * 0.92 + i) * 10;
-    const y =
-      fraction(i * 0.731 + t * depth * (snow ? 0.098 : 1.55)) * 700 - 29;
-    const wind = storm ? 0.48 : 0.14;
+    const y = fraction(i * 0.731 + t * depth * speed) * 700 - 29;
     const x = fraction(i * 0.372_91 - t * 0.04) * 1117 - (snow ? dx : wind * y);
-    const px = x < 0 ? x + 1117 : x;
+    const px = (x + 1117) % 1117;
     if (snow) {
       ctx.moveTo(px + depth * 2.7, y);
       ctx.arc(px, y, depth * 2.7, 0, tau);
     } else {
-      const length = depth * (storm ? 34 : 22);
+      const length = depth * streak;
       ctx.moveTo(px, y);
       ctx.lineTo(px - wind * length, y + length);
     }
@@ -56,7 +57,7 @@ function breeze(ctx: CanvasRenderingContext2D, t: number, climate: Climate) {
     }
     const dusk = climate.minute > 950 || climate.minute < 378;
     ctx.fillStyle = dusk ? "#fff887" : "#fff7c0";
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 20; i += 1) {
       const x = 168 + fraction(i * 0.71) * 632 + Math.cos(t * 0.51 + i) * 29;
       const y = 441 + fraction(i * 0.341) * 161 + Math.sin(t * 0.74 + i) * 21;
       ctx.globalAlpha =
@@ -71,7 +72,7 @@ function breeze(ctx: CanvasRenderingContext2D, t: number, climate: Climate) {
   if (season === "Winter") {
     return;
   }
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < 15; i += 1) {
     const x =
       819 - fraction(t * 0.038 + i * 0.381) * 843 + Math.sin(i + t) * 41;
     const y = fraction(i * 0.756 + t * (0.053 + 0.006 * (i % 4))) * 644;
@@ -95,7 +96,7 @@ function birds(ctx: CanvasRenderingContext2D, t: number) {
   ctx.lineWidth = 2.5;
   ctx.lineCap = "round";
   ctx.beginPath();
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 4; i += 1) {
     const x = fraction(t * 0.024 + 0.33) * 1130 - 54 + i * 39;
     const y = 218 + Math.sin(i * 1.31 + t * 0.44) * 17 - i * 11;
     const wing = 5 + Math.sin(t * 4.4 + i * 0.64) * 5;
@@ -157,7 +158,8 @@ export function atmosphere(root: HTMLElement, thunder: () => void) {
     sparkle.style.filter = `saturate(${1 - noon * 0.74 - nightfall * 0.95})`;
     rays.style.opacity = String(golden * 0.86 + direct * noon * 0.18);
     rays.style.translate = `${(x - 1482) / 14.56}% ${((y - 378) * daylight) / 9.42}%`;
-    const tint = snow ? "93,132,180" : noon > 0.5 ? "50,119,186" : "16,17,59";
+    const skyLight = noon > 0.5 ? "50,119,186" : "16,17,59";
+    const tint = snow ? "93,132,180" : skyLight;
     const shade = Math.min(
       0.71,
       0.55 * nightfall + 0.32 * overcast + 0.109 * noon
@@ -172,6 +174,34 @@ export function atmosphere(root: HTMLElement, thunder: () => void) {
     root.dataset.night = String(nightfall > 0.65);
     root.style.setProperty("--wind", String(Math.sqrt(solar.wind)));
     root.style.setProperty("--sway", `${Math.round(6400 / solar.wind)}ms`);
+  }
+
+  function lightning(surface: CanvasRenderingContext2D) {
+    const cycle = 8450;
+    const elapsedSinceStrike = (elapsed % cycle) - 3100;
+    if (elapsedSinceStrike < 0 || elapsedSinceStrike > 460) {
+      light.style.opacity = "1";
+      return;
+    }
+    const intensity = Math.exp(-elapsedSinceStrike / 117);
+    const strike = Math.floor(elapsed / cycle);
+    if (lastStrike !== strike) {
+      lastStrike = strike;
+      thunder();
+    }
+    surface.fillStyle = `rgba(230,240,255,${intensity * 0.65})`;
+    surface.fillRect(0, 0, surface.canvas.width, surface.canvas.height);
+    surface.strokeStyle = `rgba(250,248,255,${intensity})`;
+    surface.lineWidth = 3.5;
+    surface.beginPath();
+    surface.moveTo(519, 0);
+    surface.lineTo(464, 103);
+    surface.lineTo(472, 139);
+    surface.lineTo(435, 192);
+    surface.lineTo(479, 173);
+    surface.lineTo(399, 345);
+    surface.stroke();
+    light.style.opacity = String(1 - intensity * 0.8);
   }
 
   function paintAir() {
@@ -200,29 +230,7 @@ export function atmosphere(root: HTMLElement, thunder: () => void) {
     breeze(ctx, t, climate);
     precipitation(ctx, t, climate);
     if (climate.weather === "Storm" && enabled) {
-      const offset = elapsed % 8450;
-      const intensity =
-        offset > 3100 && offset < 3560 ? Math.exp(-(offset - 3100) / 117) : 0;
-      if (intensity > 0) {
-        const strike = Math.floor(elapsed / 8450);
-        if (lastStrike !== strike) {
-          lastStrike = strike;
-          thunder();
-        }
-        ctx.fillStyle = `rgba(230,240,255,${intensity * 0.65})`;
-        ctx.fillRect(0, 0, glass.width, glass.height);
-        ctx.strokeStyle = `rgba(250,248,255,${intensity})`;
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.moveTo(519, 0);
-        ctx.lineTo(464, 103);
-        ctx.lineTo(472, 139);
-        ctx.lineTo(435, 192);
-        ctx.lineTo(479, 173);
-        ctx.lineTo(399, 345);
-        ctx.stroke();
-      }
-      light.style.opacity = String(1 - intensity * 0.8);
+      lightning(ctx);
     }
     ship.style.transform = `translateY(${Math.sin(t * 1.85) * 1.8}%) rotate(${Math.sin(t * 1.4) * 1.6}deg)`;
   }

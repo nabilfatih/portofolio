@@ -21,21 +21,26 @@ export function actor(root: HTMLElement) {
   let focus = false;
   let activeCat = false;
 
+  function direction() {
+    if (walking) {
+      return { row: 0, column: 6, lean: 3.9, nod: 2 };
+    }
+    if (focus || pose === "Focus") {
+      return { row: 3, column: 0, lean: -4, nod: 3 };
+    }
+    return {
+      row: expressions.literals.indexOf(pose),
+      column: 3 + Math.round(gaze * 3),
+      lean: gaze * 2.7,
+      nod: pitch,
+    };
+  }
   function draw() {
-    const attentive = !walking && (focus || pose === "Focus");
-    const row =
-      sleeping || blink
-        ? 4
-        : walking
-          ? 0
-          : attentive
-            ? 3
-            : expressions.literals.indexOf(pose);
-    const column = walking ? 6 : attentive ? 0 : 3 + Math.round(gaze * 3);
-    eyes.style.backgroundPosition = `${(column * 100) / 6}% ${row * 25}%`;
-    const lean =
-      still || sleeping ? 0 : walking ? 3.9 : attentive ? -4 : gaze * 2.7;
-    const nod = still || sleeping ? 0 : walking ? 2 : attentive ? 3 : pitch;
+    const target = direction();
+    const row = sleeping || blink ? 4 : target.row;
+    eyes.style.backgroundPosition = `${(target.column * 100) / 6}% ${row * 25}%`;
+    const lean = still || sleeping ? 0 : target.lean;
+    const nod = still || sleeping ? 0 : target.nod;
     head.style.transform = `translate3d(${lean / 9}%,${nod / 6.5}%,0) rotate(${lean}deg)`;
     hair.style.transform = `translate(${lean * 0.064}%,${nod * 0.18}%) rotate(${lean * -0.32}deg)`;
   }

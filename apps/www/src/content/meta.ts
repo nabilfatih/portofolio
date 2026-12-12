@@ -6,44 +6,7 @@ import { art } from "#www/src/images";
 import type { Page } from "#www/src/routes";
 import { Routes } from "#www/src/routes";
 
-export const origin = "https://nabilfatih.com";
-
-export const descriptions = {
-  Studio: {
-    title: "Nabil Fatih | Design & Product Engineer",
-    description:
-      "Explore Nabil Fatih’s interactive studio. A design and product engineer from Indonesia, based in Germany, building Nakafa and drawing stories with code.",
-  },
-  Work: {
-    title: "Selected work | Nabil Fatih",
-    description:
-      "Step up to Nabil’s desk for a look at Nakafa, Nenek Sukahati, Strategy Console, Aksara, Nina and BuildLedger.",
-  },
-  Story: {
-    title: "From Sukabumi to Germany | Nabil Fatih",
-    description:
-      "My journey from maths competitions in Indonesia and Thailand to studying AI in Regensburg, building software in Germany and founding Nakafa.",
-  },
-  Books: {
-    title: "On the bookshelf | Nabil Fatih",
-    description:
-      "A shelf of Indonesian novels, comics, mathematics and physics in Nabil Fatih’s studio.",
-  },
-  Contact: {
-    title: "Contact Nabil Fatih",
-    description:
-      "Get in touch with Nabil Fatih, a design and product engineer in Nuremberg, Germany. Email, LinkedIn and GitHub.",
-  },
-  Privacy: {
-    title: "Privacy | Nabil Fatih",
-    description:
-      "The studio uses no tracking cookies or advertising. Your choices stay in this tab.",
-  },
-  NotFound: {
-    title: "Page not found | Nabil Fatih",
-    description: "Find your way back to Nabil Fatih’s studio.",
-  },
-} as const;
+import { descriptions, origin } from "./copy.ts";
 
 export const info = (route: Page) => {
   if (route._tag !== "Project") {
@@ -101,7 +64,7 @@ export function metadata(route: Page): HtmlHead.Entry[] {
     HtmlHead.link({
       rel: "alternate",
       type: "text/markdown",
-      href: `${path === "/" ? url + "index" : url}.md`,
+      href: `${path === "/" ? `${url}index` : url}.md`,
     }),
     HtmlHead.meta({ property: "og:url", content: url }),
     HtmlHead.meta({ property: "og:site_name", content: identity.name }),

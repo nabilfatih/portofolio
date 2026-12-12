@@ -1,6 +1,11 @@
 import { milestones } from "#www/src/content/story";
 import { wallClock } from "#www/src/world/geometry";
 import {
+  pinboard as boardTransform,
+  printScale,
+  prints,
+} from "#www/src/world/objects";
+import {
   dot,
   fade,
   gradient,
@@ -27,16 +32,6 @@ function print(key: Memory, date: string) {
     move(35, 90, title(date, "#432838", 52, 16))
   );
 }
-
-const positions = [
-  [433, 183, -9],
-  [583, 161, 6],
-  [740, 187, -6],
-  [696, 316, 10],
-  [538, 298, -8],
-  [406, 322, 4],
-] as const;
-const order = [0, 1, 2, 3, 7, 8] as const;
 
 function pinboard() {
   const thread =
@@ -80,21 +75,21 @@ function pinboard() {
         repeat(4, (i) => dot(20, 17 + i * 20, 5, "#f8cb7c", "#884632", 1.7)),
       7
     ) +
-    positions
-      .map(([x, y, angle], i) => {
-        const m = milestones[order[i] ?? 0];
+    prints
+      .map(([x, y, angle, index]) => {
+        const m = milestones[index];
         return move(
           x,
           y,
           move(-61, -6, print(m.key, m.year.slice(0, 4))),
           angle,
-          i === 5 ? 0.84 : 0.98
+          printScale(index)
         );
       })
       .join("") +
     line(thread, "#5a2c31", 5.5) +
     line(thread, "#db3826", 3.8) +
-    positions
+    prints
       .map(([x, y], i) => metalPin(x, y, 8.2, i % 3 ? "#d8392e" : "#d04a22"))
       .join("") +
     fade(0.7, rect(343, 113, 519, 362, paint("board-shadow"), 5)) +
@@ -113,7 +108,8 @@ function pinboard() {
   );
 }
 
-export const board = () => move(33, -15, pinboard(), 0, 0.89);
+export const board = () =>
+  move(boardTransform.x, boardTransform.y, pinboard(), 0, boardTransform.scale);
 
 const sepiaColor = "#864334";
 

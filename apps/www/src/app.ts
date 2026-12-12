@@ -22,6 +22,7 @@ export const Portfolio = Html.component({
       const changed = $.evolve({
         route,
         previous: back ? current : null,
+        clean: false,
         clock: false,
         help: false,
       });
@@ -37,6 +38,8 @@ export const Portfolio = Html.component({
     DismissedPage: ($) =>
       $.run(Router.push(Routes, Routes.Studio()).pipe(Command.asNoop)),
     ToggledHelp: ($) => $.evolve({ help: !$.model.help, clock: false }),
+    ToggledView: ($) =>
+      $.evolve({ clean: !$.model.clean, help: false, clock: false }),
     ToggledCat: ($) => $.evolve({ catAwake: !$.model.catAwake }),
     BlockedAudio: ($) => $.evolve({ sound: false, audioBlocked: true }),
     ChangedFullscreen: ($, { active }) => $.evolve({ fullscreen: active }),

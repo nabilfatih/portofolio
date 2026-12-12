@@ -26,7 +26,7 @@ export function soundscape(blocked: () => void) {
     );
     const noise = buffer.getChannelData(0);
     let seed = 36_590;
-    for (let i = 0; i < noise.length; i++) {
+    for (let i = 0; i < noise.length; i += 1) {
       seed = (seed * 16_807) % 2_147_483_647;
       noise[i] = seed / 1_073_741_824 - 1;
     }
@@ -92,10 +92,10 @@ export function soundscape(blocked: () => void) {
       );
     },
     thunder: () => {
-      if (!context || context.state !== "running" || !rumble) {
+      if (context?.state !== "running" || !rumble) {
         return;
       }
-      const gain = rumble.gain;
+      const { gain } = rumble;
       const t = context.currentTime + 0.55;
       gain.setValueAtTime(0, t);
       gain.linearRampToValueAtTime(1.48, t + 0.087);

@@ -53,8 +53,9 @@ function daysInMonth(year: number, month: number) {
   return [4, 6, 9, 11].includes(month) ? 30 : 31;
 }
 
+const studioDate = /^\d{4}-\d{2}-\d{2}$/u;
 export function validDate(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+  if (!studioDate.test(value)) {
     return false;
   }
   const year = Number(value.slice(0, 4));

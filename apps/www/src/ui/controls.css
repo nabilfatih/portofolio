@@ -1,6 +1,7 @@
 .dock {
   position: absolute;
   right: max(var(--edge), env(safe-area-inset-right));
+  bottom: var(--bottom);
   left: max(var(--edge), env(safe-area-inset-left));
   z-index: 6;
   display: flex;
@@ -17,6 +18,9 @@
   top: var(--top);
   right: max(var(--edge), env(safe-area-inset-right));
   z-index: 6;
+  gap: 2px;
+  padding: 5px;
+  color: var(--ivory);
 }
 .main-nav,
 .glass {
@@ -26,11 +30,6 @@
   border: 1px solid var(--rim);
   border-radius: 999px;
   box-shadow: var(--shadow);
-}
-.main-nav {
-  gap: 2px;
-  padding: 5px;
-  color: var(--ivory);
 }
 .main-nav a {
   display: inline-flex;
@@ -57,9 +56,6 @@
 }
 .main-nav .contact-link[aria-current="page"] {
   background-color: var(--accent);
-}
-.dock {
-  bottom: var(--bottom);
 }
 .tool,
 .zoom-controls,
@@ -144,7 +140,7 @@
 .explore .roaming {
   display: none;
 }
-.explore svg {
+.explore .icon {
   color: var(--accent);
 }
 .explore[aria-expanded="true"] {
@@ -154,7 +150,7 @@
   gap: 9px;
   padding: 0 18px;
 }
-.wake svg {
+.wake .icon {
   color: var(--accent);
 }
 [data-moved] .explore :is(.desktop-hint, .touch-hint) {
@@ -171,7 +167,6 @@
   max-height: calc(100dvh - 166px);
   padding: 15px 18px 19px;
   overflow: auto;
-  overscroll-behavior: contain;
   font-size: 15px;
   color: var(--ivory);
   background: var(--glass);
@@ -228,7 +223,7 @@
   gap: 11px;
   margin: 11px 0;
 }
-.clock-readout > svg {
+.clock-readout > .icon {
   color: var(--accent);
 }
 .clock-readout output {
@@ -257,7 +252,6 @@
   padding: 0;
   margin: 2px 0;
   appearance: none;
-  accent-color: var(--ivory);
   cursor: pointer;
   background:
     linear-gradient(
@@ -299,7 +293,7 @@
   padding: 11px 0;
   border-block: 1px solid var(--rim);
 }
-.weather-options button {
+.weather-options > :where(button) {
   display: grid;
   gap: 6px;
   place-items: center;
@@ -462,4 +456,86 @@
   .float {
     max-height: calc(100dvh - 128px);
   }
+}
+@media (max-height: 660px) {
+  .time-panel {
+    padding: 10px 15px 13px;
+  }
+  .clock-readout {
+    margin: 3px 0;
+  }
+  .clock-readout output {
+    font-size: 29px;
+  }
+  .time-points {
+    margin: -5px 0 2px;
+  }
+  .weather-options {
+    padding: 6px 0;
+  }
+  .date {
+    margin: 4px 0;
+  }
+}
+@media (max-height: 525px) and (min-width: 700px) {
+  .time-panel {
+    display: grid;
+    grid-template-columns: 1fr 1.12fr;
+    column-gap: 16px;
+    width: min(514px, 63vw);
+    padding: 13px;
+  }
+  .time-panel .clock-head {
+    grid-area: 1 / 1;
+  }
+  .time-panel .clock-head h2 {
+    font-size: 15px;
+  }
+  .time-panel .clock-readout {
+    grid-area: 2 / 1;
+  }
+  .time-panel input[type="range"] {
+    grid-area: 3 / 1;
+  }
+  .time-panel .time-points {
+    grid-area: 4 / 1;
+  }
+  .time-panel .weather-options {
+    grid-area: 1 / 2 / 3 / 3;
+    border-top: 0;
+  }
+  .time-panel .date {
+    grid-area: 3 / 2;
+  }
+  .time-panel .season-options {
+    grid-area: 4 / 2;
+  }
+  .time-panel button:not(.tool) {
+    padding: 4px;
+    font-size: 12px;
+  }
+  .time-panel .clock-readout output {
+    font-size: 24px;
+  }
+}
+.restore {
+  position: absolute;
+  bottom: var(--bottom);
+  left: 50%;
+  z-index: 8;
+  padding: 0 20px;
+  pointer-events: none;
+  opacity: 0;
+  translate: -50% 0;
+}
+.restore:focus-visible {
+  pointer-events: auto;
+  opacity: 1;
+}
+[data-clean] :is(.main-nav, .dock, .targets) {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.2s ease,
+    visibility 0.2s;
 }

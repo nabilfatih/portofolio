@@ -11,7 +11,7 @@ export const milestones = [
   {
     key: "flight",
     year: "2020",
-    title: "A one-way move",
+    title: "From Indonesia to Germany",
     place: "Kaiserslautern, Germany",
     caption: "Studienkolleg Technik",
     detail:
@@ -30,6 +30,9 @@ export const milestones = [
     key: "school",
     year: "2021–now",
     title: "Nakafa",
+    period: "Feb 2021 – present",
+    contribution:
+      "Founded the learning platform and built its lesson reader, interactive maths exercises and Nina’s tutoring tools.",
     place: "Indonesia & Germany",
     caption: "Founder & lead product engineer",
     detail:
@@ -40,8 +43,11 @@ export const milestones = [
     key: "leaves",
     year: "2021–22",
     title: "eco2050",
+    period: "Aug 2021 – Sep 2022",
+    contribution:
+      "Analysed sustainability data in Python and published the results for a general audience.",
     place: "Nuremberg, Germany",
-    caption: "AI & data science",
+    caption: "Working student in AI & data science",
     detail:
       "From August 2021 to September 2022, I researched sustainability at the eco2050 Institute and turned data into articles for the public.",
   },
@@ -49,6 +55,9 @@ export const milestones = [
     key: "bridge",
     year: "2022–23",
     title: "Wemakefuture",
+    period: "Mar 2022 – Dec 2023",
+    contribution:
+      "Built data synchronisation across applications and added code generation to 0CodeKit.",
     place: "Giessen, Germany",
     caption: "Full-stack developer",
     detail:
@@ -58,6 +67,9 @@ export const milestones = [
     key: "current",
     year: "2024",
     title: "Schneider Electric",
+    period: "Jan – Jun 2024",
+    contribution:
+      "Built an internal app so the operations team could update records directly.",
     place: "Regensburg, Germany",
     caption: "Application developer",
     detail:
@@ -67,6 +79,9 @@ export const milestones = [
     key: "city",
     year: "2024–26",
     title: "StrategyBridgeAI",
+    period: "Jul 2024 – Jul 2026",
+    contribution:
+      "Designed and shipped Strategy Console with financial analysts, connecting spreadsheet inputs to their models.",
     place: "Munich, Germany",
     caption: "Product engineer",
     detail:
@@ -82,6 +97,32 @@ export const milestones = [
     detail:
       "These days I’m drawing with TypeScript, too. Nenek Sukahati tells Indonesian ghost stories by lamplight.",
     project: "nenek-sukahati",
+  },
+] as const;
+
+// The board is chronological. In the CV the current position comes first.
+export const experience = milestones
+  .filter((item) => "period" in item)
+  .reverse()
+  .sort(
+    (a, b) =>
+      Number(b.period.endsWith("present")) -
+      Number(a.period.endsWith("present"))
+  );
+export const education = [
+  {
+    title: "OTH Regensburg",
+    course: "B.Sc. Artificial Intelligence and Data Science",
+    period: "2020 – 2024",
+    summary:
+      "Thesis on retrieval-augmented generation for conversational agents, graded 1.3.",
+  },
+  {
+    title: "Hochschule Kaiserslautern",
+    course: "Studienkolleg Technik",
+    period: "Mar – Aug 2020",
+    summary:
+      "University preparation in mathematics, mechanics and electronics.",
   },
 ] as const;
 

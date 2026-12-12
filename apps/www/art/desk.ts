@@ -16,7 +16,7 @@ import {
 } from "./ink.ts";
 import { timber } from "./material.ts";
 
-const top =
+const slab =
   "M-268 605L1426 733Q1446 734 1456 746L1567 912Q1582 933 1549 940L-263 1131Z";
 
 function grain() {
@@ -114,10 +114,10 @@ export function desktop() {
     path("M1231 1021L1439 1002L1434 1202L1270 1211Z", paint("walnut"), ink, 4) +
     path("M1216 1012L1482 983L1481 1008L1223 1148Z", "#41212b") +
     line("M-229 1178L1526 979Q1564 977 1567 958", "#a05a34", 3) +
-    path(top, paint("oak"), ink, 7) +
+    path(slab, paint("oak"), ink, 7) +
     clip(
       "slab",
-      path(top, ink),
+      path(slab, ink),
       rect(-250, 600, 1838, 601, paint("sun-slab")) +
         grain() +
         deskShadow() +
@@ -185,6 +185,9 @@ export function keyboard() {
           const accent =
             (j === 4 && i === row.length - 1) || (j === 2 && i === 0);
           const dark = (i === 0 || width > 1.3) && width < 5;
+          const colors = dark
+            ? (["#946055", "#e6b874"] as const)
+            : (["#c88a58", "#fff2c5"] as const);
           return keycap(
             u,
             0.038 + j * 0.185,
@@ -192,8 +195,8 @@ export function keyboard() {
             0.16,
             0.014,
             0.025,
-            accent ? "#a35137" : dark ? "#946055" : "#c88a58",
-            accent ? "#f78048" : dark ? "#e6b874" : "#fff2c5",
+            accent ? "#a35137" : colors[0],
+            accent ? "#f78048" : colors[1],
             1.25
           );
         })

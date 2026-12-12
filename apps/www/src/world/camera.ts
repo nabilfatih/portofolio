@@ -1,5 +1,6 @@
 import type { Page } from "#www/src/routes";
-import { clamp } from "./weather.ts";
+import type { Climate } from "./weather.ts";
+import { clamp, sunlight } from "./weather.ts";
 
 export interface Camera {
   readonly x: number;
@@ -11,11 +12,11 @@ export const home: Camera = { x: 960, y: 540, zoom: 1 };
 export const views = {
   head: { x: 940, y: 427, zoom: 1.55 },
   display: { x: 372, y: 550, zoom: 1.9 },
-  board: { x: 567, y: 237, zoom: 2.22 },
-  books: { x: 144, y: 314, zoom: 2.55 },
+  board: { x: 557, y: 237, zoom: 2.22 },
+  books: { x: 126, y: 330, zoom: 2.55 },
   window: { x: 1495, y: 386, zoom: 1.72 },
   bed: { x: 1736, y: 666, zoom: 1.68 },
-  cat: { x: 1321, y: 825, zoom: 2.05 },
+  cat: { x: 1360, y: 839, zoom: 2.05 },
   letter: { x: 1060, y: 907, zoom: 2.17 },
 } as const satisfies Record<string, Camera>;
 
@@ -37,6 +38,7 @@ export function pageCamera(page: Page["_tag"]): Camera {
     case "Work":
     case "Project":
       return views.display;
+    case "Resume":
     case "Story":
       return views.board;
     case "Books":
@@ -47,6 +49,24 @@ export function pageCamera(page: Page["_tag"]): Camera {
     default:
       return home;
   }
+}
+
+// On narrow displays the only unobstructed view is above the clock drawer.
+export function weatherCamera(
+  width: number,
+  height: number,
+  climate: Climate
+): Camera {
+  const sun = sunlight(climate);
+  const x = sun.daylight > 0.5 ? sun.x : 1482;
+  const y = sun.daylight > 0.5 ? sun.y : 235;
+  if (height < 526 && width >= 700) {
+    return { x: x - 332, y: y + 26, zoom: 1.72 };
+  }
+  if (width / height > 0.94) {
+    return views.window;
+  }
+  return { x: x + 68, y: y + 226, zoom: 1.32 };
 }
 
 export function contain(
@@ -75,12 +95,28 @@ export function interpolate(a: Camera, b: Camera, t: number): Camera {
   };
 }
 
-export function travel(position: number): Camera {
+const widths = new Map<Camera, number>([
+  [views.board, 518],
+  [views.books, 303],
+  [views.cat, 419],
+  [views.head, 348],
+  [views.display, 353],
+  [views.letter, 294],
+]);
+function fit(view: Camera, span: number): Camera {
+  const width = widths.get(view);
+  if (!width) {
+    return view;
+  }
+  return { ...view, zoom: clamp(span / width, 1, view.zoom) };
+}
+
+export function travel(position: number, span = 2400): Camera {
   const bounded = clamp(position, 0, tour.length - 1);
   const index = Math.floor(bounded);
   return interpolate(
-    tour[index] ?? home,
-    tour[index + 1] ?? home,
+    fit(tour[index] ?? home, span),
+    fit(tour[index + 1] ?? home, span),
     bounded - index
   );
 }
@@ -109,7 +145,7 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
   const pins = [...viewport.querySelectorAll<HTMLElement>(".anchor")];
   const wallTargets = [
     ...viewport.querySelectorAll<HTMLElement>(
-      ".hit-board,.hit-books,.hit-clock,.hit-curtain"
+      ".hit-board,.hit-books,.hit-clock,.hit-curtain,.hit-camera"
     ),
   ];
   const distantTargets = [
@@ -119,6 +155,7 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
   let actual = home;
   let desired = home;
   let current = home;
+  let previousZoom = 0;
   let w = 0;
   let h = 0;
   let base = 1;
@@ -153,8 +190,13 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
     for (const item of distantTargets) {
       item.style.transform = shift(depth.vista);
     }
-    for (const pin of pins) {
-      pin.style.transform = `translate(-50%,-50%) scale(${1 / scale})`;
+    // Anchors are measured in CSS pixels. Only the lens transform scales
+    // them. Responsive room width already sets their layout coordinates.
+    if (previousZoom !== zoom) {
+      previousZoom = zoom;
+      for (const pin of pins) {
+        pin.style.transform = `translate(-50%,-50%) scale(${1 / zoom})`;
+      }
     }
   };
 
@@ -245,7 +287,7 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
         position = stops;
       }
       position = clamp(position + by, 0, stops);
-      go(travel(position));
+      go(travel(position, w / base));
     },
     pan: (x: number, y: number, direct = false) =>
       go(

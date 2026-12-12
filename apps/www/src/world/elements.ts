@@ -1,5 +1,7 @@
+import { Effect, Schema } from "effect";
 import { art as source } from "#www/src/images";
 import type { Plate } from "./layout.ts";
+import { compactScale, shapes } from "./layout.ts";
 
 export function find(root: HTMLElement, selector: string): HTMLElement {
   const item = root.querySelector<HTMLElement>(selector);
@@ -12,70 +14,74 @@ export function find(root: HTMLElement, selector: string): HTMLElement {
 export const paint = (root: HTMLElement, plate: Plate) =>
   find(root, `.p-${plate}`);
 
-/** Keep the complete first frame until the replacement planes can paint
- * together. A failed transfer leaves the portfolio and its links intact. */
-export function develop(
-  root: HTMLElement,
-  signal: AbortSignal,
-  ready: () => void
+class LayerUnavailable extends Schema.TaggedError<LayerUnavailable>()(
+  "LayerUnavailable",
+  {
+    file: Schema.String,
+    cause: Schema.Defect(),
+  }
+) {}
+
+const decode = (file: string) =>
+  Effect.tryPromise({
+    try: (signal) => {
+      const image = new Image();
+      image.decoding = "async";
+      image.fetchPriority = "low";
+      signal.addEventListener("abort", () => image.removeAttribute("src"), {
+        once: true,
+      });
+      image.src = source(file);
+      return image.decode().then(() => image);
+    },
+    catch: (cause) => new LayerUnavailable({ file, cause }),
+  });
+
+const nextPaint = Effect.callback<void>((resume) => {
+  const id = requestAnimationFrame(() => resume(Effect.void));
+  return Effect.sync(() => cancelAnimationFrame(id));
+});
+
+function compactDisplay() {
+  const device = navigator as Navigator & {
+    readonly deviceMemory?: number;
+    readonly connection?: { readonly saveData?: boolean };
+  };
+  return Boolean(
+    device.connection?.saveData ||
+      (device.deviceMemory ?? 8) <= 4 ||
+      matchMedia("(max-width: 860px)").matches
+  );
+}
+
+/** Load in a bounded Effect scope. Never expose a partly assembled room.
+ * An interrupted request keeps the first frame and normal portfolio links. */
+export const develop = Effect.fn("scene.develop")(function* (
+  root: HTMLElement
 ) {
   const viewport = find(root, ".viewport");
-  const art = [...viewport.querySelectorAll<HTMLElement>("[data-plate]")];
-  const picture = viewport.querySelector(".poster-studio img");
-  const frames: HTMLImageElement[] = [];
-  let failed = false;
-  let completed = 0;
-  let index = 0;
-  const draw = () => {
-    if (signal.aborted || failed) {
-      return;
-    }
-    for (const [i, el] of art.entries()) {
-      const image = frames[i];
-      if (image) {
-        el.style.backgroundImage = `url("${image.src}")`;
-      }
-    }
-    ready();
-    viewport.setAttribute("data-developed", "");
-  };
-  function load() {
-    if (signal.aborted || failed) {
-      return;
-    }
-    const i = index++;
-    const plate = art[i];
-    if (!plate) {
-      return;
-    }
-    const img = new Image();
-    frames[i] = img;
-    img.decoding = "async";
-    img.fetchPriority = "low";
-    img.src = source(`${plate.dataset.plate}.webp`);
-    img
-      .decode()
-      .then(() => {
-        completed++;
-        if (completed === art.length) {
-          requestAnimationFrame(draw);
-        } else {
-          load();
-        }
-      })
-      .catch(() => {
-        failed = true;
-      });
+  const poster = viewport.querySelector<HTMLImageElement>(".poster-studio img");
+  if (poster && !poster.complete) {
+    yield* Effect.tryPromise(() => poster.decode()).pipe(Effect.ignore);
   }
-  function start() {
-    for (let i = 0; i < 5; i++) {
-      load();
-    }
+  const compact = compactDisplay();
+  const names = Object.keys(shapes) as Plate[];
+  const images = yield* Effect.forEach(
+    names,
+    (name) => {
+      const small = compact && compactScale[name] !== undefined;
+      const canonical = `${name}.webp`;
+      const file = small ? `${name}-lite.webp` : canonical;
+      return decode(file).pipe(
+        Effect.catchTag("LayerUnavailable", () => decode(canonical)),
+        Effect.map((image) => ({ name, image }))
+      );
+    },
+    { concurrency: 10 }
+  );
+  yield* nextPaint;
+  for (const { name, image } of images) {
+    paint(viewport, name).style.backgroundImage = `url("${image.src}")`;
   }
-  if (picture instanceof HTMLImageElement && !picture.complete) {
-    picture.addEventListener("load", start, { signal, once: true });
-    picture.addEventListener("error", start, { signal, once: true });
-  } else {
-    start();
-  }
-}
+  viewport.dataset.developed = compact ? "compact" : "full";
+});

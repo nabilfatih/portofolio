@@ -56,7 +56,7 @@ function orbit() {
     weight: number
   ) =>
     line(
-      `M${repeat(count + 1, (i) => loop((i / count) * circle).join(" ") + " ")}`,
+      `M${repeat(count + 1, (i) => `${loop((i / count) * circle).join(" ")} `)}`,
       tint,
       weight
     );
@@ -259,8 +259,8 @@ function aksara() {
       7
     ) +
     move(
-      281,
-      164,
+      298,
+      163,
       path(
         "M-22 13L-34 68L-10 57L-4 74L14 33L38 64L43 47L66 48L29 0Z",
         "#ae2e32",
@@ -270,7 +270,8 @@ function aksara() {
         dot(0, 0, 42, "#d34831", ink, 4) +
         dot(0, 0, 34, "#ab352a", "#fe8546", 2.7) +
         line("M-15 0L-3 12L19 -15", bone, 7),
-      -15
+      -15,
+      0.94
     ) +
     star(70, 60, 15, bone) +
     star(320, 73, 11, bone)

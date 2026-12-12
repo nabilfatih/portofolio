@@ -1,6 +1,7 @@
 @import "./ui/room.css";
 @import "./ui/controls.css";
 @import "./ui/pages.css";
+@import "./ui/resume.css";
 
 @font-face {
   font-family: Allo;
@@ -58,8 +59,15 @@ input {
   color: inherit;
   touch-action: manipulation;
 }
+a {
+  text-decoration: none;
+}
 button,
 a {
+  transition:
+    color 145ms ease,
+    background-color 145ms ease,
+    scale 125ms var(--ease-out);
   -webkit-tap-highlight-color: transparent;
   font-weight: 400;
   cursor: pointer;
@@ -73,19 +81,9 @@ button:active,
 a:active {
   scale: 0.97;
 }
-a {
-  text-decoration: none;
-}
 button:disabled {
   cursor: default;
   opacity: 0.55;
-}
-button,
-a {
-  transition:
-    color 145ms ease,
-    background-color 145ms ease,
-    scale 125ms var(--ease-out);
 }
 :focus-visible {
   outline: 3px solid #fff3a7;
@@ -99,7 +97,6 @@ svg {
 }
 img {
   height: auto;
-  user-select: none;
   -webkit-user-drag: none;
 }
 .icon {
@@ -116,12 +113,31 @@ img {
 .portfolio {
   position: relative;
   width: 100%;
-  height: 100vh;
   height: 100dvh;
   overflow: clip;
-  overscroll-behavior: none;
+
   background: #38232b;
   isolation: isolate;
+}
+@supports not (height: 1dvh) {
+  .portfolio {
+    height: 100vh;
+  }
+}
+@supports (user-select: none) {
+  img,
+  .viewport {
+    user-select: none;
+  }
+}
+@supports (overscroll-behavior: contain) {
+  .portfolio {
+    overscroll-behavior: none;
+  }
+  .page,
+  .float {
+    overscroll-behavior: contain;
+  }
 }
 .status {
   position: absolute;
@@ -165,5 +181,41 @@ img {
   .portfolio a,
   .portfolio .page {
     border: 1px solid ButtonText;
+  }
+}
+[data-static] .dock,
+[data-static] .hit:is(button) {
+  display: none;
+}
+@media (scripting: none) {
+  .page,
+  .veil,
+  .memory.current {
+    animation: none;
+  }
+  .memory + .memory .cv-link {
+    display: none;
+  }
+  .dock,
+  .hit:is(button),
+  .pager,
+  .cv-actions button,
+  [data-copy] {
+    display: none;
+  }
+  .chapter {
+    display: block;
+  }
+  .memory.inactive {
+    visibility: visible;
+  }
+  .memory + .memory {
+    padding-top: 18px;
+    margin-top: 24px;
+    border-top: 1px solid #be946e;
+  }
+  .photo,
+  .shelf button {
+    pointer-events: none;
   }
 }

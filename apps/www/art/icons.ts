@@ -7,6 +7,7 @@ import ArrowUpRight01 from "@hugeicons/core-free-icons/ArrowUpRight01Icon";
 import Book02 from "@hugeicons/core-free-icons/Book02Icon";
 import Bulb from "@hugeicons/core-free-icons/BulbIcon";
 import Calendar01 from "@hugeicons/core-free-icons/Calendar01Icon";
+import Camera01 from "@hugeicons/core-free-icons/Camera01Icon";
 import Cancel01 from "@hugeicons/core-free-icons/Cancel01Icon";
 import Cloud from "@hugeicons/core-free-icons/CloudIcon";
 import CloudLightning from "@hugeicons/core-free-icons/CloudLightningIcon";
@@ -64,6 +65,7 @@ const icons = {
   snow: CloudSnow,
   lamp: Bulb,
   calendar: Calendar01,
+  camera: Camera01,
   pin: Location03,
   copy: Copy01,
   check: Tick01,
@@ -81,7 +83,7 @@ export function symbols() {
             .filter(([key]) => key !== "key")
             .map(
               ([k, v]) =>
-                `${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="${v}"`
+                `${k.replace(/[A-Z]/gu, (c) => `-${c.toLowerCase()}`)}="${v}"`
             )
             .join(" ");
           return `<${tag} ${attrs}/>`;

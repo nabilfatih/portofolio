@@ -1,5 +1,6 @@
 import { Html } from "effect/ui/html";
 import { books } from "#www/src/content/books";
+import { privacy } from "#www/src/content/copy";
 import { identity, milestones } from "#www/src/content/story";
 import { ProjectId, projectPath, projects } from "#www/src/content/work";
 import { art } from "#www/src/images";
@@ -8,6 +9,7 @@ import { Routes } from "#www/src/routes";
 import type { Model } from "#www/src/state";
 import { Message } from "#www/src/state";
 import { Icon } from "./icons.ts";
+import { Resume } from "./resume.ts";
 
 export const PanelRef = Html.ref("Reading", "div");
 type H = Html.H<Message>;
@@ -52,16 +54,22 @@ function Project(h: H, id: ProjectId) {
     .key(id)
     .class("project-detail", "page-turn")
     .children(
-      h.img
-        .class("hero-print")
-        .attrs({
+      h.div.class("print-mount").children(
+        h.img.class("hero-print").attrs({
           src: art(`work-${id}.webp`),
           alt: "",
           width: "800",
           height: "490",
-        }),
+        })
+      ),
       h.div.class("project-copy").children(
-        Back(h),
+        h.div.class("project-switch").children(
+          Back(h),
+          h.a
+            .class("next-project")
+            .attr("href", projectPath(next))
+            .children("Next project", Icon(h, "next", 16))
+        ),
         h.h1(project.name),
         h.p.class("category").children(project.medium),
         h.h2(project.line),
@@ -69,11 +77,7 @@ function Project(h: H, id: ProjectId) {
         h.a
           .class("go")
           .attr("href", project.href)
-          .children(project.action, Icon(h, "outside", 18)),
-        h.a
-          .class("next-project")
-          .attr("href", projectPath(next))
-          .children("Next project", Icon(h, "next", 18))
+          .children(project.action, Icon(h, "outside", 18))
       )
     );
 }
@@ -99,8 +103,31 @@ function Pager(
     .children(button(-1), h.span(`${position + 1} / ${total}`), button(1));
 }
 
+function Chapter(h: H, moment: (typeof milestones)[number], selected: boolean) {
+  return h.section
+    .key(moment.key)
+    .class("memory", selected ? "current" : "inactive")
+    .children(
+      h.div.class("chapter-meta").children(
+        h.span.class("year").children(moment.year),
+        h.a
+          .class("cv-link")
+          .attr("href", Routes.Resume.href())
+          .children("View CV", Icon(h, "next", 15))
+      ),
+      h.h2(moment.title),
+      h.p.class("role").children(moment.caption),
+      h.p.class("location").children(Icon(h, "pin", 15), moment.place),
+      h.p(moment.detail),
+      "project" in moment &&
+        h.a
+          .class("case-link")
+          .attr("href", projectPath(moment.project))
+          .children("See the project", Icon(h, "outside", 16))
+    );
+}
+
 function Story(h: H, index: number) {
-  const moment = milestones[index] ?? milestones[0];
   return h.article.class("story").children(
     h.div.class("cork").children(
       h.svg
@@ -145,22 +172,9 @@ function Story(h: H, index: number) {
       h.div
         .class("chapter")
         .attr("aria-live", "polite")
+        .attr("aria-atomic", "true")
         .children(
-          h.div
-            .key(moment.key)
-            .class("page-turn")
-            .children(
-              h.span.class("year").children(moment.year),
-              h.h2(moment.title),
-              h.p.class("role").children(moment.caption),
-              h.p.class("location").children(Icon(h, "pin", 15), moment.place),
-              h.p(moment.detail),
-              "project" in moment &&
-                h.a
-                  .class("case-link")
-                  .attr("href", projectPath(moment.project))
-                  .children("See the project", Icon(h, "outside", 16))
-            )
+          milestones.map((moment, i) => Chapter(h, moment, index === i))
         ),
       Pager(h, index, milestones.length, "chapter", (i) =>
         Message.SelectedMemory({ index: i })
@@ -172,6 +186,7 @@ function Story(h: H, index: number) {
 function Library(h: H, index: number) {
   const current = books[index] ?? books[0];
   return h.article.class("library").children(
+    h.h1("Bookshelf"),
     h.div
       .key(current.cover)
       .class("volume", "page-turn")
@@ -188,7 +203,6 @@ function Library(h: H, index: number) {
         h.span(current.subject)
       ),
     h.div.class("shelf").children(
-      h.h1("Bookshelf"),
       h.ol.children(
         books.map((book, i) =>
           h.li.key(book.cover).children(
@@ -241,6 +255,7 @@ const Contact = (h: H) =>
         h.a
           .attr("href", identity.linkedin)
           .children("LinkedIn", Icon(h, "outside", 16)),
+        h.a.attr("href", Routes.Resume.href()).children("CV"),
         h.a.attr("href", Routes.Privacy.href()).children("Privacy")
       )
   );
@@ -248,12 +263,7 @@ const Contact = (h: H) =>
 const Privacy = (h: H) =>
   h.article.class("plain-note").children(
     h.h1("Privacy"),
-    h.p(
-      "No analytics, ads or tracking cookies. The room plays sound only when you switch it on. The microphone is a drawing and never records you."
-    ),
-    h.p(
-      "Cloudflare serves these files and processes connection data to deliver and protect the site. External sites have their own privacy policies."
-    ),
+    privacy.map((line) => h.p(line)),
     h.a
       .class("go")
       .attr("href", Routes.Contact.href())
@@ -276,6 +286,7 @@ function PageContent(h: H, route: Page, m: Model) {
     Work: () => Work(h),
     Project: ({ params }) => Project(h, params.project),
     Story: () => Story(h, m.story),
+    Resume: () => Resume(h),
     Books: () => Library(h, m.book),
     Contact: () => Contact(h),
     Privacy: () => Privacy(h),
@@ -290,6 +301,7 @@ export function Reading(h: H, m: Model) {
   }
   const closing = m.previous !== null;
   return h.div
+    .key("reading")
     .ref(PanelRef)
     .class("reading", closing ? "leaving" : "")
     .attr("inert", closing ? "" : undefined)

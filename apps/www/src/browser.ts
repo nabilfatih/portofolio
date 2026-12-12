@@ -4,8 +4,8 @@ import { BrowserRouter, HtmlHydrate } from "effect/ui/html";
 import { Portfolio } from "#www/src/app";
 import { Routes } from "#www/src/routes";
 
-const root = document.getElementById("studio");
-const state = document.getElementById("state")?.textContent;
+const root = document.querySelector<HTMLElement>("#studio");
+const state = document.querySelector("#state")?.textContent;
 
 if (root && state) {
   HtmlHydrate.hydrate(

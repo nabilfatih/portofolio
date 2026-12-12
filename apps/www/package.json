@@ -8,7 +8,7 @@
   },
   "scripts": {
     "agent-docs": "vitest run --config vitest.agent-docs.config.mts",
-    "art": "bun art/render.ts",
+    "art": "bun scripts/prepare.ts",
     "build": "bun run art && vite build && bun scripts/verify.ts",
     "deploy": "bun run art && alchemy deploy --stage prod",
     "dev": "bun run art && vite dev",

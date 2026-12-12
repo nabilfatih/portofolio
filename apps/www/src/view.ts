@@ -15,6 +15,7 @@ type H = Html.H<Message>;
 
 function Navigation(h: H, m: Model) {
   return h.nav
+    .key("navigation")
     .class("main-nav")
     .attr("aria-label", "Portfolio")
     .children(
@@ -30,7 +31,10 @@ function Navigation(h: H, m: Model) {
       h.a
         .attrs({
           href: Routes.Story.href(),
-          "aria-current": m.route._tag === "Story" ? "page" : undefined,
+          "aria-current":
+            m.route._tag === "Story" || m.route._tag === "Resume"
+              ? "page"
+              : undefined,
         })
         .children("Story"),
       h.a
@@ -75,7 +79,8 @@ function help(h: H) {
         .children(
           tool(h, "Zoom out", "less", Message.Touched({ object: "wider" })),
           tool(h, "Reset view", "home", Message.Touched({ object: "reset" })),
-          tool(h, "Zoom in", "more", Message.Touched({ object: "closer" }))
+          tool(h, "Zoom in", "more", Message.Touched({ object: "closer" })),
+          tool(h, "Hide controls", "camera", Message.ToggledView())
         ),
       h.div.class("quick-links").children(
         h.a.attr("href", "/books").children(Icon(h, "story", 17), "Bookshelf"),
@@ -92,73 +97,78 @@ function help(h: H) {
 }
 
 function Dock(h: H, m: Model) {
-  return h.footer.class("dock").children(
-    h.div.class("clock-box").children(
-      m.clock && Clock(h, m),
-      h.button
-        .class("clock-toggle", "glass")
-        .attrs({
-          type: "button",
-          "aria-label": `Time and weather, ${timeLabel(m.climate.minute)}`,
-          "aria-expanded": m.clock ? "true" : "false",
-        })
-        .on("click", m.clock ? Message.ClosedClock() : Message.OpenedClock())
-        .children(
-          Icon(h, weatherIcon(m), 22),
-          h.span(timeLabel(m.climate.minute)),
-          Icon(h, m.clock ? "down" : "up", 14)
-        )
-    ),
-    m.sleeping
-      ? h.button
-          .class("glass", "wake")
-          .attrs({ "aria-label": "Wake up", type: "button" })
-          .on("click", Message.ToggledSleep())
-          .children(Icon(h, "sun", 19), "Wake up")
-      : h.button
-          .class("explore")
+  return h.footer
+    .key("controls")
+    .class("dock")
+    .children(
+      h.div.class("clock-box").children(
+        m.clock && Clock(h, m),
+        h.button
+          .class("clock-toggle", "glass")
           .attrs({
             type: "button",
-            "aria-label":
-              "Scroll to explore, drag to explore, or open room controls",
-            "aria-expanded": m.help ? "true" : "false",
+            "aria-label": `Time and weather, ${timeLabel(m.climate.minute)}`,
+            "aria-expanded": m.clock ? "true" : "false",
           })
-          .on("click", Message.ToggledHelp())
+          .on("click", m.clock ? Message.ClosedClock() : Message.OpenedClock())
           .children(
-            h.span
-              .class("desktop-hint")
-              .children(Icon(h, "scroll", 18), "Scroll to explore"),
-            h.span
-              .class("touch-hint")
-              .children(Icon(h, "drag", 18), "Drag to explore"),
-            h.span.class("roaming").children(Icon(h, "compass", 18), "Explore")
-          ),
-    h.div.class("glass", "sound-box").children(
-      m.help && help(h),
-      tool(
-        h,
-        m.sound ? "Mute sound" : "Play sound",
-        m.sound ? "sound" : "mute",
-        Message.ToggledSound()
-      )
-        .attr("aria-pressed", m.sound ? "true" : "false")
-        .attr("data-audio", ""),
-      tool(
-        h,
-        m.paused ? "Resume motion" : "Pause motion",
-        m.paused ? "play" : "pause",
-        Message.ToggledPause()
+            Icon(h, weatherIcon(m), 22),
+            h.span(timeLabel(m.climate.minute)),
+            Icon(h, m.clock ? "down" : "up", 14)
+          )
       ),
-      h.button
-        .class("tool", "wide")
-        .attrs({
-          type: "button",
-          "aria-label": m.fullscreen ? "Exit full screen" : "Full screen",
-          "data-expand": "",
-        })
-        .children(Icon(h, m.fullscreen ? "shrink" : "expand", 18))
-    )
-  );
+      m.sleeping
+        ? h.button
+            .class("glass", "wake")
+            .attrs({ "aria-label": "Wake up", type: "button" })
+            .on("click", Message.ToggledSleep())
+            .children(Icon(h, "sun", 19), "Wake up")
+        : h.button
+            .class("explore")
+            .attrs({
+              type: "button",
+              "aria-label":
+                "Scroll to explore, drag to explore, or open room controls",
+              "aria-expanded": m.help ? "true" : "false",
+            })
+            .on("click", Message.ToggledHelp())
+            .children(
+              h.span
+                .class("desktop-hint")
+                .children(Icon(h, "scroll", 18), "Scroll to explore"),
+              h.span
+                .class("touch-hint")
+                .children(Icon(h, "drag", 18), "Drag to explore"),
+              h.span
+                .class("roaming")
+                .children(Icon(h, "compass", 18), "Explore")
+            ),
+      h.div.class("glass", "sound-box").children(
+        m.help && help(h),
+        tool(
+          h,
+          m.sound ? "Mute sound" : "Play sound",
+          m.sound ? "sound" : "mute",
+          Message.ToggledSound()
+        )
+          .attr("aria-pressed", m.sound ? "true" : "false")
+          .attr("data-audio", ""),
+        tool(
+          h,
+          m.paused ? "Resume motion" : "Pause motion",
+          m.paused ? "play" : "pause",
+          Message.ToggledPause()
+        ),
+        h.button
+          .class("tool", "wide")
+          .attrs({
+            type: "button",
+            "aria-label": m.fullscreen ? "Exit full screen" : "Full screen",
+            "data-expand": "",
+          })
+          .children(Icon(h, m.fullscreen ? "shrink" : "expand", 18))
+      )
+    );
 }
 
 export const Studio = (h: H, model: Model) =>
@@ -166,21 +176,34 @@ export const Studio = (h: H, model: Model) =>
     .class("portfolio")
     .attrs({
       "data-page": model.route._tag,
+      "data-clean": model.clean ? "" : undefined,
       "data-rest": String(model.sleeping),
       "data-paused": String(model.paused),
     })
     .onMount(Explore({ model }))
     .children(
-      model.route._tag === "Studio" &&
-        h.h1.class("sr").children(identity.fullName, " · ", identity.title),
+      // Stable siblings hold the live DOM refs for the lifetime of the mount.
       Navigation(h, model),
       Stage(h, model),
-      model.route._tag === "Studio" && Dock(h, model),
-      Reading(h, model),
       h.div
+        .key("status")
         .class("status")
         .attrs({ role: "status", "aria-live": "polite" })
         .children(
           model.audioBlocked ? "Audio is unavailable in this browser." : ""
-        )
+        ),
+      model.route._tag === "Studio" &&
+        h.h1
+          .key("identity")
+          .class("sr")
+          .children(identity.fullName, " · ", identity.title),
+      model.route._tag === "Studio" && Dock(h, model),
+      model.clean &&
+        h.button
+          .key("restore")
+          .class("restore", "glass")
+          .attr("type", "button")
+          .on("click", Message.ToggledView())
+          .children("Show controls"),
+      Reading(h, model)
     );

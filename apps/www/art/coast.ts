@@ -278,8 +278,7 @@ export function ocean() {
     const depth = (y - 420) / 300;
     const w = n(pick(2, 36 + depth * 65));
     const h = n(pick(0.2, 1.6 + depth * 4.5));
-    const light = i % 4;
-    const tint = light === 1 ? "#254161" : light === 2 ? "#fffac7" : "#77c6bd";
+    const tint = ["#77c6bd", "#254161", "#fffac7"][i % 4] ?? "#77c6bd";
     return move(
       pick(951, 2101),
       y,

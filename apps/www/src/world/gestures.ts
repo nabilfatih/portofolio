@@ -1,6 +1,7 @@
 import type { Model } from "#www/src/state";
 import { Message } from "#www/src/state";
 import type { Viewfinder } from "./camera.ts";
+import { bookAt, printAt } from "./objects.ts";
 import { clamp } from "./weather.ts";
 
 export type Send = (message: Message) => void;
@@ -100,6 +101,28 @@ export function controls({ stage, read, send, camera, signal, gaze }: Input) {
     { signal }
   );
 
+  function selectObject(event: MouseEvent) {
+    if (
+      !(event.target instanceof Element) ||
+      event.detail === 0 ||
+      event.ctrlKey ||
+      event.metaKey
+    ) {
+      return;
+    }
+    const hit = event.target.closest<HTMLElement>(".hit-books,.hit-board");
+    if (!hit) {
+      return;
+    }
+    const rect = hit.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width;
+    const y = (event.clientY - rect.top) / rect.height;
+    if (hit.dataset.target === "books") {
+      send(Message.SelectedBook({ index: bookAt(x, y) ?? 0 }));
+    } else {
+      send(Message.SelectedMemory({ index: printAt(x, y) ?? 0 }));
+    }
+  }
   stage.addEventListener(
     "click",
     (event) => {
@@ -107,7 +130,13 @@ export function controls({ stage, read, send, camera, signal, gaze }: Input) {
         event.preventDefault();
         event.stopImmediatePropagation();
         moved = false;
+        return;
       }
+      if (read().clean) {
+        send(Message.ToggledView());
+        return;
+      }
+      selectObject(event);
     },
     { signal, capture: true }
   );
@@ -138,6 +167,22 @@ export function controls({ stage, read, send, camera, signal, gaze }: Input) {
     { signal }
   );
 
+  function dismiss(m: Model) {
+    if (m.clean) {
+      send(Message.ToggledView());
+    } else if (m.help) {
+      send(Message.ToggledHelp());
+    } else if (m.clock) {
+      send(Message.ClosedClock());
+    } else if (m.route._tag !== "Studio") {
+      send(Message.DismissedPage());
+    } else if (m.sleeping) {
+      send(Message.ToggledSleep());
+    } else {
+      camera.reset();
+    }
+  }
+
   document.addEventListener(
     "keydown",
     (event) => {
@@ -145,18 +190,8 @@ export function controls({ stage, read, send, camera, signal, gaze }: Input) {
       if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) {
         return;
       }
-      if (event.key === "Escape") {
-        if (m.help) {
-          send(Message.ToggledHelp());
-        } else if (m.clock) {
-          send(Message.ClosedClock());
-        } else if (m.route._tag !== "Studio") {
-          send(Message.DismissedPage());
-        } else if (m.sleeping) {
-          send(Message.ToggledSleep());
-        } else {
-          camera.reset();
-        }
+      if (event.key === "Escape" || (m.clean && event.key === "?")) {
+        dismiss(m);
         return;
       }
       if (

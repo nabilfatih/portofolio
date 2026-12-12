@@ -12,14 +12,14 @@ export const opening: Bounds = [940, -100, 1170, 850];
 export const frame: Bounds = [0, 0, 1920, 1080];
 
 export const shapes = {
-  sky: opening,
-  night: opening,
-  clouds: opening,
+  sky: [940, -100, 1170, 525],
+  night: [940, -100, 1170, 525],
+  clouds: [940, -74, 1170, 500],
   sun: [1302, 198, 360, 360],
   water: [940, 420, 1170, 320],
   glints: [1250, 420, 455, 266],
-  islands: opening,
-  beach: opening,
+  islands: [940, 226, 1170, 244],
+  beach: [940, 180, 1170, 565],
   skiff: [1262, 395, 146, 98],
   palm: [1500, -80, 560, 660],
   room: world,
@@ -47,8 +47,8 @@ export const shapes = {
   hair: [780, 247, 350, 339],
   strands: [849, 291, 201, 158],
   table: [-240, 570, 1856, 630],
-  display: [-230, 339, 841, 514],
-  laptop: [-240, 529, 817, 471],
+  display: [-142, 369, 650, 426],
+  laptop: [-225, 559, 790, 441],
   boom: [480, 424, 279, 276],
   microphone: [612, 460, 162, 162],
   keyboard: [437, 653, 607, 234],
@@ -74,6 +74,36 @@ export const shapes = {
 } as const satisfies Record<string, Bounds>;
 
 export type Plate = keyof typeof shapes;
+
+// Only surfaces with soft edges or distant detail have smaller variants.
+// The face, hands, printed pages, icons and clock keep their full resolution.
+export const compactScale: Partial<Record<Plate, number>> = {
+  sky: 0.38,
+  night: 0.67,
+  clouds: 0.58,
+  sun: 0.52,
+  water: 0.7,
+  glints: 0.72,
+  islands: 0.66,
+  beach: 0.68,
+  palm: 0.7,
+  room: 0.58,
+  curtain: 0.76,
+  ivy: 0.75,
+  bulb: 0.5,
+  bed: 0.8,
+  pillows: 0.86,
+  trousers: 0.63,
+  jacket: 0.8,
+  seat: 0.76,
+  table: 0.67,
+  display: 0.94,
+  laptop: 0.98,
+  shadow: 0.54,
+  foliage: 0.77,
+  leaves: 0.68,
+  duvet: 0.91,
+};
 
 export function placement(
   [x, y, w, h]: Bounds,

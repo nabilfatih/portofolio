@@ -1,4 +1,5 @@
 import { books } from "#www/src/content/books";
+import { shelf } from "#www/src/world/objects";
 import { pot, vine } from "./garden.ts";
 import {
   clip,
@@ -122,24 +123,27 @@ function favourites() {
   const heights = [119, 116, 122, 120, 112, 117, 112] as const;
   return books
     .map((book, i) => {
-      const label = book.cover === "comic" ? "Physics" : book.title;
+      const label = book.title;
       const h = heights[i] ?? 113;
       const width = Math.min(h - 22, label.length * 14.5);
       const color = "#fff4be";
       const size = i < 3 ? 15 : 13;
       return move(
-        20 + i * 37,
-        389 - h,
+        shelf.left + i * shelf.spacing,
+        shelf.base - h,
         rect(0, 0, 36, h, book.color, 3, ink, 2.4) +
           fade(0.5, rect(1, 2, 4, h - 4, ink, 1.4)) +
           fade(0.36, rect(32, 2, 2, h - 4, color, 1)) +
           line(`M5 6H31M5 ${h - 6}H31`, "#edac61", 1.9) +
-          move(
-            18 + size / 2,
-            (h - width) / 2,
-            title(label, color, width, size),
-            90
-          ) +
+          (book.cover === "comic"
+            ? move(31, 11, title("The Cartoon", color, 89, 10.1), 90) +
+              move(18, 11, title("Guide to Physics", color, 90, 10.5), 90)
+            : move(
+                18 + size / 2,
+                (h - width) / 2,
+                title(label, color, width, size),
+                90
+              )) +
           (i === 0 ? star(18, 97, 5, color) : "")
       );
     })

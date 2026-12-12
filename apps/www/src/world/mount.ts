@@ -3,7 +3,7 @@ import { Mount } from "effect/ui";
 import { Message, Model } from "#www/src/state";
 import { actor } from "./actor.ts";
 import { atmosphere } from "./air.ts";
-import { pageCamera, viewfinder, views } from "./camera.ts";
+import { pageCamera, viewfinder, weatherCamera } from "./camera.ts";
 import { develop, find, paint } from "./elements.ts";
 import type { Send } from "./gestures.ts";
 import { controls } from "./gestures.ts";
@@ -12,9 +12,15 @@ import { soundscape } from "./sound.ts";
 
 function utilities(root: HTMLElement, send: Send, signal: AbortSignal) {
   const status = find(root, ".status");
+  let copyTimer = 0;
+  signal.addEventListener("abort", () => clearTimeout(copyTimer), {
+    once: true,
+  });
   function notify(message: string) {
     status.textContent = message;
-    status.getAnimations().forEach((animation) => animation.cancel());
+    for (const animation of status.getAnimations()) {
+      animation.cancel();
+    }
     status.animate(
       [{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }],
       { duration: 2100 }
@@ -39,6 +45,10 @@ function utilities(root: HTMLElement, send: Send, signal: AbortSignal) {
       if (!(event.target instanceof Element)) {
         return;
       }
+      if (event.target.closest("[data-print]")) {
+        window.print();
+        return;
+      }
       const copy = event.target.closest<HTMLElement>("[data-copy]");
       if (copy?.dataset.copy) {
         const text = copy.dataset.copy;
@@ -46,7 +56,16 @@ function utilities(root: HTMLElement, send: Send, signal: AbortSignal) {
           navigator.clipboard
             .writeText(text)
             .then(() => {
+              if (signal.aborted) {
+                return;
+              }
               notify("Email copied");
+              copy.setAttribute("data-copied", "");
+              clearTimeout(copyTimer);
+              copyTimer = window.setTimeout(
+                () => copy.removeAttribute("data-copied"),
+                1800
+              );
             })
             .catch(() => notify(text));
         } else {
@@ -62,6 +81,7 @@ function utilities(root: HTMLElement, send: Send, signal: AbortSignal) {
     },
     { signal }
   );
+  return notify;
 }
 
 function direct(
@@ -95,10 +115,11 @@ function direct(
     if (reduced) {
       return;
     }
-    element
-      .getAnimations()
-      .filter((a) => a.id === "feedback")
-      .forEach((a) => a.cancel());
+    for (const animation of element.getAnimations()) {
+      if (animation.id === "feedback") {
+        animation.cancel();
+      }
+    }
     element.animate(frames, {
       duration,
       easing: "cubic-bezier(0.23,1,0.32,1)",
@@ -227,13 +248,29 @@ function direct(
     if (tag !== "Studio") {
       camera.go(pageCamera(tag), instant);
     } else if (state.clock) {
-      camera.go(views.window, instant);
+      camera.go(
+        weatherCamera(stage.clientWidth, stage.clientHeight, state.climate),
+        instant
+      );
     } else if (state.sleeping) {
       camera.go(sleepingCamera(1, camera.aspect()), instant);
     } else {
       camera.reset();
     }
   }
+
+  window.addEventListener(
+    "resize",
+    () => {
+      if (
+        root.querySelector(".time-panel,.wake") &&
+        !root.hasAttribute("data-walking")
+      ) {
+        framePage(true);
+      }
+    },
+    { signal }
+  );
 
   controls({
     stage,
@@ -269,21 +306,68 @@ function direct(
   );
   preference.addEventListener("change", play, { signal });
   document.addEventListener("visibilitychange", play, { signal });
-  utilities(root, send, signal);
-  develop(root, signal, () => {
-    ready = true;
-    play();
-  });
+  const notify = utilities(root, send, signal);
   framePage(true);
   play();
 
+  function focusControls(model: Model, previous: Model) {
+    if (previous.clock !== model.clock && model.route._tag === "Studio") {
+      const selector = model.clock ? "#time" : ".clock-toggle";
+      root.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
+    }
+    if (previous.help !== model.help && !model.clock && !model.sleeping) {
+      const selector = model.help ? ".guide button" : ".explore";
+      root.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
+    }
+    if (model.clean === previous.clean) {
+      return;
+    }
+    if (!model.clean) {
+      root
+        .querySelector<HTMLElement>(".explore")
+        ?.focus({ preventScroll: true });
+      return;
+    }
+    notify("Tap or press Esc to show controls");
+    if (!previous.help) {
+      camera.reset();
+    }
+  }
+  function focusAfterNavigation(model: Model, previous: Model) {
+    focusControls(model, previous);
+    const samePage = model.route._tag === previous.route._tag;
+    const projectChanged =
+      model.route._tag === "Project" &&
+      previous.route._tag === "Project" &&
+      model.route.params.project !== previous.route.params.project;
+    if (samePage && !projectChanged) {
+      return;
+    }
+    if (model.route._tag === "Studio") {
+      root
+        .querySelector<HTMLElement>(".main-nav a")
+        ?.focus({ preventScroll: true });
+      return;
+    }
+    const panel = root.querySelector<HTMLElement>("#page");
+    if (panel) {
+      panel.scrollTop = 0;
+      panel.focus({ preventScroll: true });
+    }
+  }
+
   return {
+    developed: () => {
+      ready = true;
+      play();
+    },
     change: (model: Model) => {
       const previous = state;
       state = model;
       if (
         model.route._tag !== previous.route._tag ||
-        model.clock !== previous.clock
+        model.clock !== previous.clock ||
+        (model.clock && model.climate.minute !== previous.climate.minute)
       ) {
         framePage();
       }
@@ -300,20 +384,7 @@ function direct(
       if (previous.paused !== model.paused && model.paused) {
         sleep.move(model.sleeping, true);
       }
-      if (previous.clock !== model.clock) {
-        const selector = model.clock ? "#time" : ".clock-toggle";
-        root
-          .querySelector<HTMLElement>(selector)
-          ?.focus({ preventScroll: true });
-      }
-      if (
-        previous.route._tag !== model.route._tag &&
-        model.route._tag !== "Studio"
-      ) {
-        root
-          .querySelector<HTMLElement>("#page")
-          ?.focus({ preventScroll: true });
-      }
+      focusAfterNavigation(model, previous);
       play();
     },
     close: () => {
@@ -347,6 +418,15 @@ export const Explore = Mount.makeStream(
               resource.controller.abort();
               resource.scene.close();
             })
+        );
+        yield* develop(node).pipe(
+          Effect.tap(() => Effect.sync(studio.scene.developed)),
+          Effect.catchTag("LayerUnavailable", () =>
+            Effect.sync(() => {
+              node.setAttribute("data-static", "");
+            })
+          ),
+          Effect.forkScoped
         );
         const now = yield* Clock.currentTimeMillis;
         send(

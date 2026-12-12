@@ -2,6 +2,7 @@ import { Routes } from "#www/src/routes";
 import type { Model } from "#www/src/state";
 import { Message } from "#www/src/state";
 import type { Bounds } from "./layout.ts";
+import { boardBox, shelfBox } from "./objects.ts";
 
 export interface Target {
   readonly box: Bounds;
@@ -18,28 +19,34 @@ export const targets = (model: Model): readonly Target[] => [
     id: "display",
     label: "Selected work",
     href: Routes.Work.href(),
-    box: [202, 402, 292, 279],
-    point: [0.54, 0.42],
+    box: [247, 404, 199, 235],
+    point: [0.34, 0.36],
   },
   {
     id: "board",
     label: "My story",
     href: Routes.Story.href(),
-    box: [337, 90, 456, 293],
+    box: boardBox,
     point: [0.93, 0.82],
   },
   {
     id: "books",
     label: "Bookshelf",
     href: Routes.Books.href(),
-    box: [-125, 200, 415, 187],
-    point: [0.57, 0.22],
+    box: shelfBox,
+    point: [0.5, 0.048],
+  },
+  {
+    id: "camera",
+    label: "Hide controls",
+    message: Message.ToggledView(),
+    box: [54, 454, 119, 83],
   },
   {
     id: "laptop",
     label: "More work",
     href: Routes.Work.href(),
-    box: [-45, 633, 280, 240],
+    box: [-26, 649, 315, 240],
   },
   {
     id: "letter",
@@ -129,7 +136,7 @@ export const targets = (model: Model): readonly Target[] => [
     id: "cup",
     label: "Warm the coffee",
     message: Message.Touched({ object: "cup" }),
-    box: [356, 841, 169, 135],
+    box: [356, 846, 169, 130],
   },
   {
     id: "chair",

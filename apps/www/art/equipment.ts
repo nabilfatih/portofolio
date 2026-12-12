@@ -11,6 +11,7 @@ import {
   dot,
   fade,
   gradient,
+  group,
   ink,
   line,
   move,
@@ -48,6 +49,19 @@ function fanSlots(place: Projection, y: number, count: number, tint: string) {
   );
 }
 
+// Project the horizontal and vertical tangents at each decal's centre.
+// Both axes have the same size in metres, so round stickers become ellipses
+// in the same perspective as the case underneath them.
+function sticker(panel: typeof monitor, u: number, v: number, print: string) {
+  const [x, y] = panel.surface(u, v);
+  const [right, down] = panel.surface(u + 0.001 / panel.width, v);
+  const [across, bottom] = panel.surface(u, v + 0.001 / panel.height);
+  return group(
+    `matrix(${right - x} ${down - y} ${across - x} ${bottom - y} ${x} ${y})`,
+    print
+  );
+}
+
 export function display() {
   const face: Projection = (u, v) => monitor.surface(u, v, 0);
   const back = monitor.surface;
@@ -61,11 +75,15 @@ export function display() {
       0.85
     ) +
     gradient("arm-metal", ["#2e2339", "#6a5a66", "#836665", "#a27666"], 1, 0) +
-    fade(0.55, path("M63 767L353 735L415 787L334 812L29 824Z", ink)) +
+    fade(0.55, path("M29 753L298 717L401 734L358 759L91 768Z", ink)) +
     path(contour(pad), "#332135", ink, 4) +
     path(contour(foot), paint("arm-metal"), ink, 4) +
-    line("M196 790H366L404 769M252 778H297", "#f8b065", 2.5) +
-    line("M303 778Q212 762 150 764Q87 763 44 742S-82 731 -102 728", ink, 6) +
+    line(
+      `M${foot(0.04, 0.02)}L${foot(0.99, 0.02)}L${foot(0.99, 0.9)}M${foot(0.18, 0.36)}L${foot(0.46, 0.36)}`,
+      "#f8b065",
+      2.5
+    ) +
+    line("M294 739Q212 731 150 738Q87 736 44 721S-82 723 -102 728", ink, 6) +
     path(contour(face), "#d38c63", ink, 6) +
     line(contour(face, 0.005, 0.009, 0.987, 0.974), "#ffd577", 3.7) +
     path(contour(back), paint("titanium"), ink, 5.7) +
@@ -103,39 +121,43 @@ export function display() {
     ) +
     // The stand and tilt hinge sit on the side of the panel facing the visitor.
     path(contour(back, 0.34, 0.33, 0.32, 0.35, 0.06), "#483d50", ink, 4) +
-    oval(329, 551, 42, 52, "#32293c", ink, 4.7) +
-    oval(325, 551, 37, 47, "#635762", "#a77d6e", 2.5) +
+    oval(337, 532, 32, 45, "#32293c", ink, 4.7) +
+    oval(332, 533, 28, 40, "#635762", "#a77d6e", 2.5) +
     path(
-      "M286 555Q297 514 348 524L343 766Q306 785 271 765Z",
+      "M304 532Q313 506 357 513L335 731Q305 745 271 732Z",
       paint("arm-metal"),
       ink,
       5.2
     ) +
-    path("M348 526L363 544L358 745L340 765Z", "#352c3f", ink, 4.2) +
-    line("M342 535L336 748", "#c09579", 3.3) +
-    oval(306, 674, 17, 26, "#242234", "#99888a", 2.2) +
-    line("M310 667Q298 725 201 735T83 697", ink, 5.5) +
-    move(313, 573, star(0, 0, 20, "#ffcc7b") + star(12, -13, 7, "#ffedc5"), 7) +
-    move(
-      422,
-      595,
+    path("M357 514L369 530L347 721L335 732Z", "#352c3f", ink, 4.2) +
+    line("M351 525L330 724", "#c09579", 3.3) +
+    oval(314, 657, 14, 24, "#242234", "#99888a", 2.2) +
+    line("M318 650Q290 719 197 708T80 680", ink, 5.5) +
+    move(326, 570, star(0, 0, 18, "#ffcc7b") + star(12, -13, 7, "#ffedc5"), 7) +
+    sticker(
+      monitor,
+      0.826,
+      0.61,
       dot(0, 0, 46, "#ffe5ae", "#141324", 3.6) +
         dot(0, 0, 40, "#23434d") +
         repeat(3, (i) =>
           move(0, 0, oval(0, 0, 32, 12, "none", "#95dbc1", 2.4), i * 60)
         ) +
         dot(0, 0, 7, "#fd9d4c") +
-        star(26, -23, 10, "#fff4bf"),
-      -20,
-      0.88
+        star(26, -23, 10, "#fff4bf")
     ) +
-    move(
-      413,
-      455,
-      path("M-18 -6L-1 -24L18 -13L24 25L-19 18Z", "#fbdd95", ink, 3.8) +
-        path("M-12 11V-10H-3L11 7V-11H17V16H8L-5 0V13Z", "#bf5034"),
-      12,
-      0.9
+    sticker(
+      monitor,
+      0.81,
+      0.192,
+      move(
+        0,
+        0,
+        path("M-18 -6L-1 -24L18 -13L24 25L-19 18Z", "#fbdd95", ink, 3.8) +
+          path("M-12 11V-10H-3L11 7V-11H17V16H8L-5 0V13Z", "#bf5034"),
+        12,
+        1.08
+      )
     )
   );
 }
@@ -216,21 +238,31 @@ export function laptop() {
           2.7
         )
     ) +
-    move(86, 743, catDecal(), -11, 1.08) +
-    move(
-      150,
-      670,
-      oval(0, 0, 30, 31, "#db5336", "#ffecc4", 4) + star(0, 0, 20, "#ffe297"),
-      12
+    sticker(notebook, 0.52, 0.52, move(0, 0, catDecal(), -11, 0.82)) +
+    sticker(
+      notebook,
+      0.78,
+      0.225,
+      dot(0, 0, 22, "#db5336", "#ffecc4", 3) + star(0, 0, 14, "#ffe297")
     ) +
-    move(
-      163,
-      841,
-      rect(-35, -29, 70, 53, "#315861", 7, "#fff3cf", 5) +
-        line("M-17 -12L-6 0L-17 10M1 12H17", "#ffedbd", 4),
-      13
+    sticker(
+      notebook,
+      0.79,
+      0.78,
+      move(
+        0,
+        0,
+        rect(-35, -29, 70, 53, "#315861", 7, "#fff3cf", 5) +
+          line("M-17 -12L-6 0L-17 10M1 12H17", "#ffedbd", 4),
+        7,
+        0.72
+      )
     ) +
-    line("M287 928L314 920M332 913L358 905", ink, 4.6)
+    line(
+      `M${base(1, 0.08)}L${base(1, 0.19)}M${base(1, 0.25)}L${base(1, 0.35)}`,
+      ink,
+      4.6
+    )
   );
 }
 

@@ -12,13 +12,13 @@ export function surf(ctx: CanvasRenderingContext2D, t: number, sun: Sun) {
   const night = 1 - sun.daylight;
   const center = (sun.x - 998) * (1 - night) + 484 * night;
   ctx.clearRect(0, 0, 993, 242);
-  ctx.strokeStyle =
-    night > 0.5 ? "#bfedff" : sun.noon > 0.5 ? "#e7fffb" : "#fff7c0";
+  const reflection = sun.noon > 0.5 ? "#e7fffb" : "#fff7c0";
+  ctx.strokeStyle = night > 0.5 ? "#bfedff" : reflection;
   ctx.lineWidth = 1.6;
   ctx.lineCap = "round";
-  for (let bank = 0; bank < 4; bank++) {
+  for (let bank = 0; bank < 4; bank += 1) {
     ctx.beginPath();
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 26; i += 1) {
       const index = i + bank * 26;
       const d = fraction(index * 0.618_039);
       const y = 4 + d * 218 + Math.sin(phase * 1.22 + index) * 2 * roughness;
@@ -36,7 +36,7 @@ export function surf(ctx: CanvasRenderingContext2D, t: number, sun: Sun) {
       (1 - sun.overcast * 0.62);
     ctx.stroke();
   }
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 4; i += 1) {
     const p = fraction(phase * 0.105 + i / 4);
     const shift = 72 * p;
     ctx.globalAlpha = Math.sin(p * Math.PI) * 0.74;

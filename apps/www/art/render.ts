@@ -1,4 +1,3 @@
-import { BunRuntime, BunServices } from "@effect/platform-bun";
 import { Effect, FileSystem, Schema } from "effect";
 import type { OverlayOptions, Sharp } from "sharp";
 import sharp from "sharp";
@@ -6,7 +5,7 @@ import { books } from "#www/src/content/books";
 import { milestones } from "#www/src/content/story";
 import { expressions } from "#www/src/state";
 import type { Bounds, Plate } from "#www/src/world/layout";
-import { shapes, world } from "#www/src/world/layout";
+import { compactScale, shapes, world } from "#www/src/world/layout";
 import { handsAt } from "./board.ts";
 import { cover } from "./books.ts";
 import { symbols } from "./icons.ts";
@@ -22,9 +21,9 @@ class ArtError extends Schema.TaggedError<ArtError>()("ArtError", {
   cause: Schema.Defect(),
 }) {}
 
-const encode = <A>(name: string, render: () => Promise<A>) =>
+const encode = <A>(name: string, run: () => Promise<A>) =>
   Effect.tryPromise({
-    try: render,
+    try: run,
     catch: (cause) => new ArtError({ plate: name, cause }),
   });
 
@@ -65,7 +64,8 @@ const raster = Effect.fn("art.raster")(function* (name: Plate) {
   const box = shapes[name];
   const [x, y, w, h] = box;
   const content = plates[name]();
-  const scale = name === "rays" ? 0.26 : sharpPlates.has(name) ? 1.5 : 1;
+  const resolution = sharpPlates.has(name) ? 1.5 : 1;
+  const scale = name === "rays" ? 0.26 : resolution;
   const oversample = scale > 1 ? 2 : 1.5;
   const bitmap = yield* encode(name, () =>
     image(box, content, oversample).png().toBuffer()
@@ -74,6 +74,14 @@ const raster = Effect.fn("art.raster")(function* (name: Plate) {
     yield* save(
       name,
       sharp(bitmap).resize(Math.round(w * scale), Math.round(h * scale))
+    );
+  }
+  const compact = compactScale[name];
+  if (compact) {
+    yield* save(
+      `${name}-lite`,
+      sharp(bitmap).resize(Math.round(w * compact), Math.round(h * compact)),
+      74
     );
   }
   if (hidden.has(name)) {
@@ -177,7 +185,7 @@ const details = Effect.fn("art.details")(function* () {
   // high-frequency noise into every large compressed colour plane.
   const pick = random(12_495);
   const texture = Buffer.alloc(144 * 144);
-  for (let i = 0; i < texture.length; i++) {
+  for (let i = 0; i < texture.length; i += 1) {
     texture[i] = Math.round(255 * pick());
   }
   yield* save(
@@ -187,7 +195,10 @@ const details = Effect.fn("art.details")(function* () {
   );
 });
 
-type Frame = { readonly name: Plate; readonly layer: OverlayOptions };
+interface Frame {
+  readonly layer: OverlayOptions;
+  readonly name: Plate;
+}
 
 const plane = Effect.fn("art.plane")(function* (
   name: "horizon" | "studio",
@@ -273,21 +284,24 @@ const firstFrame = Effect.fn("art.firstFrame")(function* (frames: Frame[]) {
   );
 });
 
-const render = Effect.gen(function* () {
+export const render = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   yield* fs.remove("generated/art", { recursive: true, force: true });
   yield* fs.makeDirectory("generated/art", { recursive: true });
   yield* fs.writeFileString("generated/art/icons.svg", symbols());
   // Rasterising all layers at once can exhaust memory on a small builder.
-  sharp.concurrency(2);
+  const concurrency = Math.min(2, sharp.concurrency());
+  sharp.concurrency(concurrency);
+  sharp.cache({ memory: 16, files: 0, items: 24 });
   const items = Object.keys(plates) as Plate[];
-  const sheets = yield* Effect.forEach(items, raster, { concurrency: 2 });
+  const sheets = yield* Effect.forEach(items, raster, { concurrency });
   yield* firstFrame(sheets.filter((sheet) => sheet !== undefined));
   yield* expressionsSheet();
   yield* details();
   const files = yield* fs.readDirectory("generated/art");
   const count =
     items.length +
+    Object.keys(compactScale).length +
     Object.keys(posters).length +
     books.length +
     milestones.length +
@@ -304,5 +318,3 @@ const render = Effect.gen(function* () {
     `Rendered ${items.length} illustrated layers and the studio’s first frame.`
   );
 });
-
-render.pipe(Effect.provide(BunServices.layer), BunRuntime.runMain);

@@ -44,7 +44,10 @@ export const Model = Schema.Struct({
   catAwake: Schema.Boolean,
   fullscreen: Schema.NullOr(Schema.Boolean),
   help: Schema.Boolean,
-  local: LocalTime,
+  local: Schema.Struct({
+    ...LocalTime.fields,
+    forecast: Schema.NullOr(Forecast),
+  }),
   interaction: Schema.Int,
   object: actions,
 });
@@ -68,7 +71,7 @@ export const initial = (route: Model["route"]): Model => ({
   catAwake: false,
   fullscreen: false,
   help: false,
-  local: { date: goldenHour.date, minute: goldenHour.minute },
+  local: { date: goldenHour.date, minute: goldenHour.minute, forecast: null },
   interaction: 0,
   object: "reset",
 });

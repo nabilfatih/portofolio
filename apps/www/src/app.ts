@@ -58,16 +58,17 @@ export const Portfolio = Html.component({
     ChangedFullscreen: ($, { active }) => $.evolve({ fullscreen: active }),
     Ticked: ($, { date, minute }) =>
       $.evolve({
-        local: { date, minute },
+        local: (local) => ({ ...local, date, minute }),
         climate: (c) => (c.live ? { ...c, date, minute } : c),
       }),
     ReceivedForecast: ($, { forecast }) =>
       $.evolve({
-        climate: (c) => ({
-          ...c,
-          forecast,
-          weather: c.live && forecast.weather ? forecast.weather : c.weather,
-        }),
+        // A late hemisphere update must not reinterpret a manual season.
+        local: (local) => ({ ...local, forecast }),
+        climate: (c) =>
+          c.live
+            ? { ...c, forecast, weather: forecast.weather ?? c.weather }
+            : c,
       }),
     Touched: ($, { object }) =>
       $.evolve({ interaction: $.model.interaction + 1, object }),
@@ -100,12 +101,11 @@ export const Portfolio = Html.component({
     SelectedBook: ($, { index }) => $.evolve({ book: index }),
     ResetClock: ($) =>
       $.evolve({
-        climate: (c) => ({
+        climate: {
           ...goldenHour,
           ...$.model.local,
-          forecast: c.forecast,
-          weather: c.forecast?.weather ?? goldenHour.weather,
-        }),
+          weather: $.model.local.forecast?.weather ?? goldenHour.weather,
+        },
       }),
   },
   subscriptions: ({ model }) => [

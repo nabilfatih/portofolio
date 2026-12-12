@@ -380,6 +380,38 @@ test("follows device time and regional weather without overriding a visitor's ma
   await expect(view(page)).toHaveAttribute("data-weather", "Rain");
 });
 
+test("an arriving forecast cannot flip the season a visitor already chose", async ({
+  page,
+}) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.route("**/api/weather", async (route) => {
+    await expect(button("Spring")).toHaveAttribute("aria-pressed", "true");
+    await route.fulfill({
+      json: {
+        weather: "Rain",
+        wind: 18,
+        south: true,
+        daylight: 761,
+        noon: 735,
+      },
+    });
+  });
+  await page.clock.install({ time: "2026-12-24T11:16:07Z" });
+  await enter(page);
+  await page.locator(".clock-toggle").click();
+  const reply = page.waitForResponse("**/api/weather");
+  await button("Spring").click();
+  const response = await reply;
+  await response.finished();
+  await button("Dawn").click();
+  await expect(button("Spring")).toHaveAttribute("aria-pressed", "true");
+  await expect(view(page)).toHaveAttribute("data-season", "Spring");
+  await button("Use local time").click();
+  await expect(view(page)).toHaveAttribute("data-season", "Summer");
+  await expect(view(page)).toHaveAttribute("data-weather", "Rain");
+});
+
 test("clock, day, season, lighting and motion controls agree", async ({
   page,
 }) => {

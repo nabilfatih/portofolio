@@ -2,6 +2,7 @@ import type { Model } from "#www/src/state";
 import { Message } from "#www/src/state";
 import type { Viewfinder } from "./camera.ts";
 import { bookAt, printAt } from "./objects.ts";
+import { pointers } from "./pointers.ts";
 import { clamp } from "./weather.ts";
 
 export type Send = (message: Message) => void;
@@ -16,89 +17,39 @@ interface Input {
 }
 
 export function controls({ stage, read, send, camera, signal, gaze }: Input) {
-  const pointers = new Map<number, { x: number; y: number }>();
-  let origin = { x: 0, y: 0 };
-  let moved = false;
-  let pinch = 0;
-  const distance = () => {
-    const [a, b] = pointers.values();
-    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
-  };
+  const touch = pointers(stage, camera, gaze, signal);
 
+  // Safari reports trackpad pinches as scale gestures. iOS also dispatches
+  // pointer events for the same fingers, so use only one source at a time.
+  let previousScale = 1;
   stage.addEventListener(
-    "pointerdown",
+    "gesturestart",
     (event) => {
-      if (event.button !== 0) {
-        return;
-      }
-      if (!pointers.size) {
-        moved = false;
-        origin = { x: event.clientX, y: event.clientY };
-      }
-      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      if (pointers.size === 2) {
-        pinch = distance();
-        moved = true;
-      }
+      event.preventDefault();
+      previousScale = 1;
     },
-    { signal }
+    { signal, passive: false }
   );
-
   stage.addEventListener(
-    "pointermove",
+    "gesturechange",
     (event) => {
-      const pointer = pointers.get(event.pointerId);
-      const x = event.clientX,
-        y = event.clientY;
-      if (!pointer) {
-        if (event.pointerType === "mouse") {
-          const u = (x / stage.clientWidth - 0.5) * 2;
-          const v = (y / stage.clientHeight - 0.5) * 2;
-          camera.parallax(u, v);
-          gaze(u, v);
-        }
+      event.preventDefault();
+      if (
+        touch.active() ||
+        !("scale" in event) ||
+        typeof event.scale !== "number" ||
+        event.scale <= 0
+      ) {
         return;
       }
-      if (!moved && Math.hypot(x - origin.x, y - origin.y) < 6) {
-        return;
-      }
-      moved = true;
-      if (!stage.hasPointerCapture(event.pointerId)) {
-        stage.setPointerCapture(event.pointerId);
-      }
-      stage.setAttribute("data-drag", "");
-      pointers.set(event.pointerId, { x, y });
-      if (pointers.size === 2) {
-        const size = distance();
-        const [a, b] = pointers.values();
-        if (pinch && size && a && b) {
-          camera.zoom(size / pinch, (a.x + b.x) / 2, (a.y + b.y) / 2, true);
-        }
-        pinch = size;
-      } else {
-        camera.pan(x - pointer.x, y - pointer.y, true);
-      }
+      const { clientX, clientY } =
+        event instanceof MouseEvent
+          ? event
+          : { clientX: undefined, clientY: undefined };
+      camera.zoom(event.scale / previousScale, clientX, clientY);
+      previousScale = event.scale;
     },
-    { signal }
-  );
-  const release = (event: PointerEvent) => {
-    pointers.delete(event.pointerId);
-    if (!pointers.size) {
-      stage.removeAttribute("data-drag");
-    }
-  };
-  stage.addEventListener("pointerup", release, { signal });
-  stage.addEventListener("pointercancel", release, { signal });
-  stage.addEventListener("lostpointercapture", release, { signal });
-  stage.addEventListener(
-    "pointerleave",
-    () => {
-      if (!pointers.size) {
-        camera.parallax(0, 0);
-        gaze(0, 0);
-      }
-    },
-    { signal }
+    { signal, passive: false }
   );
 
   function selectObject(event: MouseEvent) {
@@ -131,10 +82,9 @@ export function controls({ stage, read, send, camera, signal, gaze }: Input) {
       if (!(event.target instanceof Element && stage.contains(event.target))) {
         return;
       }
-      if (event.detail && moved) {
+      if (event.detail && touch.consumeDrag()) {
         event.preventDefault();
         event.stopImmediatePropagation();
-        moved = false;
         return;
       }
       if (read().clean) {
@@ -148,11 +98,23 @@ export function controls({ stage, read, send, camera, signal, gaze }: Input) {
   stage.addEventListener(
     "wheel",
     (event) => {
-      if (event.ctrlKey || event.metaKey) {
+      if (event.metaKey) {
         return;
       }
       event.preventDefault();
-      const delta = event.deltaY || event.deltaX;
+      if (event.ctrlKey) {
+        camera.zoom(
+          Math.exp(-clamp(event.deltaY, -84, 84) * 0.012),
+          event.clientX,
+          event.clientY
+        );
+        return;
+      }
+      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+        camera.pan(-event.deltaX, -event.deltaY);
+        return;
+      }
+      const delta = event.deltaY;
       camera.wheel(
         clamp(delta * (event.deltaMode === 0 ? 1 / 429 : 0.074), -0.6, 0.6)
       );

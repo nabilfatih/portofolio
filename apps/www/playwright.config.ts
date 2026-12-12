@@ -13,10 +13,19 @@ export default defineConfig({
     viewport: { width: 1380, height: 840 },
     locale: "en-US",
   },
+  // The multi-contact input suite uses Chrome DevTools Protocol.
   projects: [
     { name: "chromium", use: { browserName: "chromium" } },
-    { name: "webkit", use: { browserName: "webkit" } },
-    { name: "firefox", use: { browserName: "firefox" } },
+    {
+      name: "webkit",
+      testIgnore: "**/touch.spec.ts",
+      use: { browserName: "webkit" },
+    },
+    {
+      name: "firefox",
+      testIgnore: "**/touch.spec.ts",
+      use: { browserName: "firefox" },
+    },
   ],
   ...(site
     ? {}

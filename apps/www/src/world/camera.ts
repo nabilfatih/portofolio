@@ -1,6 +1,8 @@
 import type { Page } from "#www/src/routes";
+import type { Contact, Point } from "./inertia.ts";
+import { followAxis, glide, underFingers } from "./inertia.ts";
 import type { Climate } from "./weather.ts";
-import { clamp, sunlight } from "./weather.ts";
+import { clamp, smooth, sunlight } from "./weather.ts";
 
 export interface Camera {
   readonly x: number;
@@ -114,14 +116,37 @@ function fit(view: Camera, span: number): Camera {
 export function travel(position: number, span = 2400): Camera {
   const bounded = clamp(position, 0, tour.length - 1);
   const index = Math.floor(bounded);
-  return interpolate(
-    fit(tour[index] ?? home, span),
-    fit(tour[index + 1] ?? home, span),
-    bounded - index
-  );
+  const from = fit(tour[index] ?? home, span);
+  const to = fit(tour[index + 1] ?? home, span);
+  const amount = smooth(bounded - index);
+  const view = interpolate(from, to, amount);
+  const distance = Math.hypot(to.x - from.x, to.y - from.y);
+  const pullBack = clamp(distance / span - 0.21, 0, 0.82);
+  // A long track across the room feels faster through a long lens.
+  // Widen the shot between objects and only push in near a destination.
+  return {
+    ...view,
+    zoom: mix(view.zoom, 1, 4 * amount * (1 - amount) * pullBack),
+  };
 }
 
 export const stops = tour.length - 1;
+function nearestStop(view: Camera) {
+  let nearest = 0;
+  let gap = Number.POSITIVE_INFINITY;
+  for (const [index, point] of tour.entries()) {
+    const distance = Math.hypot(
+      view.x - point.x,
+      view.y - point.y,
+      (view.zoom - point.zoom) * 160
+    );
+    if (distance < gap) {
+      gap = distance;
+      nearest = index;
+    }
+  }
+  return nearest;
+}
 
 export const depth = {
   vista: 0.115,
@@ -142,7 +167,8 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
     [viewport.querySelector<HTMLElement>(".p-foliage"), depth.foreground],
     [viewport.querySelector<HTMLElement>(".p-leaves"), depth.foreground],
   ] as const;
-  const pins = [...viewport.querySelectorAll<HTMLElement>(".anchor")];
+  const pins = [...viewport.querySelectorAll<HTMLElement>(".anchor.marked")];
+  let highlighted: HTMLElement | undefined;
   const wallTargets = [
     ...viewport.querySelectorAll<HTMLElement>(
       ".hit-board,.hit-books,.hit-clock,.hit-curtain,.hit-camera"
@@ -162,7 +188,10 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
   let position = 0;
   let frame = 0;
   let last = 0;
-  let response = 105;
+  let frequency = 0.021;
+  let velocity = { x: 0, y: 0, zoom: 0 };
+  let coasting = 0;
+  let touring = true;
   let fixed = false;
   let driftX = 0;
   let driftY = 0;
@@ -176,6 +205,10 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
     const pin = label?.parentElement;
     if (!(pin && label)) {
       return;
+    }
+    if (pin.classList.contains("plain")) {
+      highlighted = pin;
+      pin.style.transform = `translate(-50%,-50%) scale(${1 / actual.zoom})`;
     }
     const box = pin.getBoundingClientRect();
     const width = label.offsetWidth;
@@ -215,31 +248,55 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
     // them. Responsive room width already sets their layout coordinates.
     if (previousZoom !== zoom) {
       previousZoom = zoom;
+      const size = `translate(-50%,-50%) scale(${1 / zoom})`;
       for (const pin of pins) {
-        pin.style.transform = `translate(-50%,-50%) scale(${1 / zoom})`;
+        pin.style.transform = size;
+      }
+      if (highlighted) {
+        highlighted.style.transform = size;
       }
     }
   };
 
+  function stop() {
+    cancelAnimationFrame(frame);
+    cancelAnimationFrame(coasting);
+    frame = 0;
+    coasting = 0;
+    last = 0;
+    velocity = { x: 0, y: 0, zoom: 0 };
+  }
+
   function tick(time: number) {
-    const elapsed = last ? Math.min(time - last, 48) : 16;
+    const elapsed = last ? clamp(time - last, 0, 48) : 12;
     last = time;
-    const t = fixed ? 1 : 1 - Math.exp(-elapsed / response);
-    actual = interpolate(actual, current, t);
-    driftX = mix(driftX, aimX, t);
-    driftY = mix(driftY, aimY, t);
+    const x = followAxis(actual.x, velocity.x, current.x, elapsed, frequency);
+    const y = followAxis(actual.y, velocity.y, current.y, elapsed, frequency);
+    const zoom = followAxis(
+      actual.zoom,
+      velocity.zoom,
+      current.zoom,
+      elapsed,
+      frequency
+    );
+    actual = contain({ x: x.value, y: y.value, zoom: zoom.value }, w, h, base);
+    velocity = { x: x.speed, y: y.speed, zoom: zoom.speed };
+    const amount = 1 - Math.exp(-elapsed / 92);
+    driftX = mix(driftX, aimX, amount);
+    driftY = mix(driftY, aimY, amount);
     const close =
       Math.abs(current.x - actual.x) +
         Math.abs(current.y - actual.y) +
         Math.abs(aimX - driftX) +
         Math.abs(aimY - driftY) <
-        0.18 && Math.abs(current.zoom - actual.zoom) < 0.0002;
+        0.12 &&
+      Math.abs(current.zoom - actual.zoom) < 0.000_15 &&
+      Math.hypot(x.speed, y.speed, zoom.speed * 100) < 0.01;
     if (close) {
       actual = current;
       driftX = aimX;
       driftY = aimY;
-      last = 0;
-      frame = 0;
+      stop();
     } else {
       frame = requestAnimationFrame(tick);
     }
@@ -249,26 +306,104 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
     }
   }
 
-  function go(destination: Camera, instant = false, follow = false) {
-    response = follow ? 43 : 105;
+  function place(destination: Camera) {
     desired = destination;
     current = contain(desired, w, h, base);
     const moved =
       current.zoom > 1.01 ||
       Math.abs(current.x - 960) + Math.abs(current.y - 540) > 16;
     parent.toggleAttribute("data-moved", moved);
-    // Keep the side scenery on screen while the camera is travelling back
-    // from a deep link, even when the live layers are still in flight.
     if (moved && !viewport.hasAttribute("data-developed")) {
       viewport.setAttribute("data-extended", "");
     }
+  }
+
+  function go(destination: Camera, instant = false, follow = false) {
+    cancelAnimationFrame(coasting);
+    coasting = 0;
+    frequency = follow ? 0.054 : 0.021;
+    place(destination);
     if (instant || fixed) {
+      stop();
       actual = current;
       draw();
     } else if (!frame) {
       frame = requestAnimationFrame(tick);
     }
   }
+
+  function grab() {
+    stop();
+    desired = actual;
+    current = actual;
+    aimX = driftX;
+    aimY = driftY;
+  }
+
+  function shiftBy(x: number, y: number) {
+    return {
+      x: current.x - x / (base * current.zoom),
+      y: current.y - y / (base * current.zoom),
+      zoom: current.zoom,
+    };
+  }
+
+  function scroll(by: number, direct = false) {
+    if (!touring) {
+      position = nearestStop(actual);
+    }
+    if (position === stops && by > 0) {
+      position = 0;
+    } else if (position === 0 && by < 0) {
+      position = stops;
+    }
+    position = clamp(position + by, 0, stops);
+    touring = true;
+    const view = travel(position, w / base);
+    if (direct) {
+      place(view);
+      actual = current;
+      draw();
+    } else {
+      go(view);
+    }
+  }
+
+  const swipeScale = () => 1 / Math.min(455, Math.max(260, h * 0.52));
+
+  function release(speed: Point, swipe: boolean) {
+    if (fixed || Math.hypot(speed.x, speed.y) < 0.065) {
+      return;
+    }
+    let previous = performance.now();
+    let vx = clamp(speed.x, -3.3, 3.3);
+    let vy = clamp(speed.y, -3.3, 3.3);
+    const coast = (time: number) => {
+      const dt = clamp(time - previous, 0, 40);
+      previous = time;
+      const x = glide(vx, dt);
+      const y = glide(vy, dt);
+      vx = x.speed;
+      vy = y.speed;
+      if (swipe) {
+        scroll(-y.distance * swipeScale(), true);
+      } else {
+        const before = current;
+        place(shiftBy(x.distance, y.distance));
+        if (dt && before.x === current.x) {
+          vx = 0;
+        }
+        if (dt && before.y === current.y) {
+          vy = 0;
+        }
+        actual = current;
+        draw();
+      }
+      coasting = Math.hypot(vx, vy) > 0.012 ? requestAnimationFrame(coast) : 0;
+    };
+    coasting = requestAnimationFrame(coast);
+  }
+
   function resize() {
     w = viewport.clientWidth;
     h = viewport.clientHeight;
@@ -287,6 +422,7 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
     aspect: () => w / h,
     reset: () => {
       position = 0;
+      touring = true;
       go(home);
     },
     reduce: (value: boolean) => {
@@ -300,7 +436,7 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
       }
     },
     parallax: (x: number, y: number) => {
-      if (fixed) {
+      if (fixed || coasting) {
         return;
       }
       aimX = -x * 7;
@@ -309,34 +445,32 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
         frame = requestAnimationFrame(tick);
       }
     },
-    wheel: (by: number) => {
-      if (position === stops && by > 0) {
-        position = 0;
-      } else if (position === 0 && by < 0) {
-        position = stops;
-      }
-      position = clamp(position + by, 0, stops);
-      go(travel(position, w / base));
+    grab,
+    release,
+    canTour: () => touring,
+    swipe: (delta: number) => scroll(-delta * swipeScale(), true),
+    wheel: (by: number) => scroll(by),
+    track: (before: Contact, after: Contact) => {
+      touring = false;
+      place(underFingers(current, before, after, w, h, base));
+      actual = current;
+      draw();
     },
-    pan: (x: number, y: number, direct = false) =>
+    pan: (x: number, y: number) => {
+      touring = false;
+      go(shiftBy(x, y));
+    },
+    zoom: (multiplier: number, x = w / 2, y = h / 2) => {
+      touring = false;
       go(
-        {
-          x: current.x - x / (base * current.zoom),
-          y: current.y - y / (base * current.zoom),
-          zoom: current.zoom,
-        },
-        direct
-      ),
-    zoom: (multiplier: number, x = w / 2, y = h / 2, direct = false) => {
-      const next = clamp(current.zoom * multiplier, 1, 3.8);
-      const change = (1 / current.zoom - 1 / next) / base;
-      go(
-        {
-          x: current.x + (x - w / 2) * change,
-          y: current.y + (y - h / 2) * change,
-          zoom: next,
-        },
-        direct
+        underFingers(
+          current,
+          { x, y, radius: 1 },
+          { x, y, radius: multiplier },
+          w,
+          h,
+          base
+        )
       );
     },
     focus: (el: HTMLElement) => {
@@ -353,7 +487,7 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
     },
     close: () => {
       observer.disconnect();
-      cancelAnimationFrame(frame);
+      stop();
     },
   };
 }

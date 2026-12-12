@@ -1,5 +1,4 @@
 import {
-  clip,
   dot,
   fade,
   gradient,
@@ -11,10 +10,8 @@ import {
   paint,
   path,
   pattern,
-  random,
   rect,
   repeat,
-  star,
 } from "./ink.ts";
 import { weave } from "./material.ts";
 
@@ -23,27 +20,27 @@ function flannel(id: string, transform: string) {
   const stripe =
     fade(
       0.82,
-      rect(7, 0, 17, size, "#432739") +
+      rect(7, 0, 14, size, "#392538") +
         rect(10, 0, 2.5, size, "#925349") +
         rect(17, 0, 1.8, size, "#cb854d") +
         rect(22, 0, 2, size, "#77443a")
     ) +
     rect(29, 0, 2.2, size, "#70363a") +
     rect(48, 0, 2.4, size, "#ecad5d") +
-    rect(52, 0, 4, size, "#af5334") +
+    rect(52, 0, 3.2, size, "#ab593c") +
     rect(58, 0, 1, size, "#a3492e");
   return pattern(
     id,
     size,
     size,
-    rect(0, 0, size + 1, size + 1, "#e49853") +
+    rect(0, 0, size + 1, size + 1, "#dfa565") +
       fade(
-        0.61,
+        0.74,
         rect(26, 0, 18, size, "#ffe3a2") + rect(0, 26, size, 18, "#ffe3a2")
       ) +
       stripe +
       fade(0.88, group("matrix(0 1 1 0 0 0)", stripe)) +
-      rect(8, 8, 15, 15, "#302032") +
+      rect(8, 8, 13, 13, "#302032") +
       fade(
         0.2,
         repeat(17, (i) => line(`M${i * 4} 0v68M0 ${i * 4}h68`, "#6e3631", 0.9))
@@ -59,9 +56,6 @@ function flannel(id: string, transform: string) {
 export function stitching(d: string, color = "#ffd789", width = 1.5) {
   return `<path d="${d}" stroke="${color}" stroke-width="${width}" stroke-dasharray="4 5" fill="none"/>`;
 }
-
-const fold = "#492138";
-const edge = "#281b25";
 
 export function cloth() {
   return (
@@ -138,179 +132,30 @@ function seat() {
   );
 }
 
-function collar() {
+export function pocket() {
   return (
+    cloth() +
     path(
-      "M837 506L877 459L977 463L1031 488L1060 516L997 578L925 605L851 553Z",
-      "#4d2a35",
-      ink,
-      5
-    ) +
-    path(
-      "M900 410L993 413Q985 485 1014 505L1026 537L997 585L920 611L858 551L874 522Q902 489 900 410Z",
-      "#e6854e",
-      ink,
-      5
-    ) +
-    path(
-      "M900 432L991 429L992 479Q962 512 927 518L897 494L881 522L892 486Z",
-      "#aa4735"
-    ) +
-    path(
-      "M898 465L898 495L878 530L912 549L931 567L889 552L865 537L889 505Z",
-      "#ce603b"
-    ) +
-    line("M982 452Q981 483 988 498L1004 512", "#ffc465", 4) +
-    path(
-      "M990 470Q991 533 947 571Q972 566 989 555L1015 513Q996 506 990 470Z",
-      "#ffb858"
-    ) +
-    line(
-      "M890 531Q905 536 913 544M943 547Q960 535 974 534M995 525L976 557",
-      "#aa4735",
-      2.6
-    )
-  );
-}
-
-function tee() {
-  return (
-    gradient("tee", ["#a77465", "#f7dfb3", "#ffe7b5"], 0.85, 0.28) +
-    path(
-      "M842 513Q877 566 920 570Q966 577 1007 523L1066 677L1019 854L960 881Q917 901 861 884L816 848Z",
-      paint("tee"),
-      edge,
-      4
-    ) +
-    path(
-      "M833 582L914 649L879 648L936 735L916 680L968 724L944 792L817 812Z",
-      "#cf9e80"
-    ) +
-    path(
-      "M835 786L896 816L855 808L892 842L934 817L916 844L983 815L956 867L888 888L842 866Z",
-      "#e3b48b"
-    ) +
-    line(
-      "M846 793L873 811M905 861Q935 864 959 849M851 835L878 851",
-      "#b27658",
-      2.5
-    ) +
-    line("M861 563Q935 659 1016 555M875 678Q880 690 890 696", "#b5795c", 3.1) +
-    line("M886 588Q934 627 1009 556", "#8d5c50", 2.4) +
-    move(
-      903,
-      680,
-      path(
-        "M-24 0Q-10 -25 0 -29L6 -11L24 -28L21 -2Q37 27 3 28Q-27 28 -24 0Z",
-        "#413244",
-        "#542c2c",
-        1.5
-      ) +
-        dot(-12, 4, 3, "#ffe4aa") +
-        dot(11, 4, 3, "#ffe4aa") +
-        line("M-8 12Q-4 17 0 12Q5 17 9 12", "#ffe4aa", 2.5),
-      10,
-      0.83
-    )
-  );
-}
-
-function leftPanel() {
-  const silhouette =
-    "M865 492Q807 505 770 532Q746 562 757 625Q776 700 773 775L778 865Q812 878 870 886L864 706Q849 595 865 492Z";
-  return (
-    path(silhouette, paint("far"), edge, 5.5) +
-    clip(
-      "far-panel",
-      path(silhouette, ink),
-      rect(694, 480, 215, 420, paint("warmcloth")) +
-        fade(
-          0.54,
-          path(
-            "M761 527L845 616L807 600L840 639L828 674L816 649L831 728L852 810L667 797L709 531Z",
-            fold
-          )
-        ) +
-        line(
-          "M794 544Q829 565 836 592M781 625L801 682M854 640L869 810",
-          edge,
-          3.8
-        ) +
-        stitching("M854 604L865 871L784 858")
-    ) +
-    path(
-      "M862 483Q830 488 800 521L808 574L838 569L827 605L865 689Q851 581 871 536Z",
+      "M1023 620L1077 627L1071 691L1044 703L1017 683Z",
       paint("sleeve"),
       ink,
-      4
+      3.8
     ) +
     fade(
-      0.42,
-      path(
-        "M862 494Q820 524 810 552L809 574L838 569L827 605L865 689Q851 581 871 536Z",
-        fold
-      )
-    ) +
-    line("M823 561L841 563L851 580", edge, 2.7)
-  );
-}
-
-function rightPanel() {
-  const silhouette =
-    "M1013 487Q1034 503 1095 522L1141 545Q1116 668 1128 738L1118 907Q1044 909 933 887Q933 801 939 753L963 643L984 578Z";
-  return (
-    path(silhouette, paint("plaid"), edge, 5.5) +
-    clip(
-      "near-panel",
-      path(silhouette, ink),
-      rect(913, 479, 271, 469, paint("warmcloth")) +
-        fade(
-          0.55,
-          path(
-            "M960 520L1026 561L1078 573L1044 630L1079 617L1043 656L1056 674L1036 724L1093 655L1089 757L1168 765L1208 916H899V727L1002 706L973 679L991 652L949 625Z",
-            fold
-          )
-        ) +
-        line(
-          "M1080 576Q1044 628 1052 684M1081 626L1061 642M1060 675L1080 648M966 661Q956 740 944 794",
-          "#642e2d",
-          3
-        ) +
-        stitching("M974 660Q959 740 951 794") +
-        path(
-          "M992 648L1068 661L1057 743L1019 759L979 727Z",
-          paint("sleeve"),
-          ink,
-          3.4
-        ) +
-        path(
-          "M992 649L1069 660L1066 677L1023 682L990 665Z",
-          paint("far"),
-          ink,
-          3
-        ) +
-        dot(1026, 670, 4.7, "#ffdc90", ink, 2) +
-        stitching("M997 662L1025 676L1064 674") +
-        dot(966, 696, 6.6, "#693436", ink, 1.9) +
-        line("M964 694L968 697M967 692L965 699", "#edb778", 1.5)
+      0.32,
+      path("M1022 643L1075 645L1073 660L1046 674L1020 655Z", "#452237")
     ) +
     path(
-      "M1009 491Q1045 496 1057 520L1053 583L1025 588L1040 608L957 684Q981 587 992 545Z",
+      "M1022 619L1078 626L1076 642L1046 650L1020 636Z",
       paint("far"),
       ink,
-      4.8
+      3.2
     ) +
-    fade(
-      0.4,
-      path("M1007 496L1041 559L1009 593L1024 602L967 660L989 537Z", fold)
-    ) +
-    stitching("M1049 520L1045 575L1010 581L1029 609L969 663") +
-    line("M1011 493Q1049 499 1056 520L1055 572M1063 518L1108 531", "#ffd773", 6)
+    dot(1047, 640, 4.4, "#ffdc90", ink, 2.1) +
+    stitching(
+      "M1025 633L1046 645L1072 639M1025 645L1022 681L1045 698L1066 688L1070 652"
+    )
   );
-}
-
-export function torso() {
-  return cloth() + collar() + tee() + leftPanel() + rightPanel();
 }
 
 function earpiece(angle: number, x: number, y: number, scale: number) {
@@ -324,8 +169,7 @@ function earpiece(angle: number, x: number, y: number, scale: number) {
       oval(12, 2, 37, 51, paint("headphones"), ink, 4.3) +
       oval(16, 3, 28, 40, "#29263a", "#9f6150", 2.5) +
       line("M19 -37Q40 -33 44 -3M-5 24Q0 42 17 43", "#ffcb7a", 3.3) +
-      star(16, 5, 14, "#d69d64") +
-      star(24, -7, 4, "#ffe5a0") +
+      oval(16, 3, 23, 34, paint("earcup"), "#423447", 1.8) +
       rect(5, -57, 20, 19, "#7e5149", 5, ink, 3) +
       dot(15, -49, 5, "#cd9266", ink, 1.7),
     angle,
@@ -341,29 +185,29 @@ export function headphones() {
       0.88,
       0.35
     ) +
-    path(
-      "M838 503Q804 514 810 576L848 615L867 552L864 521Z",
-      "#292136",
-      ink,
-      5
+    gradient("earcup", ["#494052", "#302e42", "#231e30"], 0.6, 0.78) +
+    // The band goes around the nape. Only the two padded ends and the
+    // short metal yokes come forward over the lapels.
+    fade(
+      0.33,
+      oval(881, 563, 37, 45, "#4b2031") + oval(1014, 565, 38, 46, "#4b2031")
     ) +
     path(
-      "M1018 498Q1058 508 1062 570L1047 595L1013 593L1003 538Z",
-      "#372135",
+      "M903 478Q865 482 855 522L863 552L883 535Q882 501 902 489Z",
+      paint("headphones"),
       ink,
       4
     ) +
-    line("M1018 498Q1055 504 1060 559", "#f5af64", 4) +
-    earpiece(-19, 849, 567, 0.75) +
-    earpiece(21, 1003, 577, 0.9) +
-    line("M994 627Q964 670 972 709L982 747", ink, 4) +
-    line("M995 628Q968 676 975 700", "#e49462", 1.3)
-  );
-}
-
-export function buttonLine(x: number, y: number) {
-  const pick = random(965);
-  return repeat(3, (i) =>
-    dot(x + pick(-2, 3), y + 22 * i, 4.4, "#ffe5a6", ink, 1.9)
+    path(
+      "M989 477Q1026 481 1037 522L1029 552L1009 534Q1010 501 990 488Z",
+      paint("headphones"),
+      ink,
+      4
+    ) +
+    line("M860 515Q872 486 897 483", "#96767a", 3.2) +
+    line("M995 482Q1021 487 1032 514", "#ffcb7a", 3.2) +
+    // Both cushions face the centreline. The near cup catches the light.
+    group("translate(1756 0) scale(-1 1)", earpiece(13, 878, 555, 0.67)) +
+    earpiece(13, 1014, 557, 0.7)
   );
 }

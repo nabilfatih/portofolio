@@ -1,3 +1,4 @@
+import { ceilingTrim, windowFrame } from "#www/src/world/geometry";
 import {
   clip,
   dot,
@@ -19,8 +20,18 @@ import {
 } from "./ink.ts";
 import { flecks, plank, timber, weave } from "./material.ts";
 
-const aperture = "M1051 654V155Q1051 63 1148 63H1830Q1924 63 1924 155V654Z";
-const arch = "M1002 680V142Q1002 25 1122 25H1854Q1971 25 1971 142V680Z";
+// All mouldings turn around the same two centres. Insetting the radius
+// as well as the jambs keeps an even reveal around both corners.
+function casing(inset: number) {
+  const { left, right, top, radius, bottom } = windowFrame;
+  const x = left + inset;
+  const end = right - inset;
+  const y = top + inset;
+  const spring = top + radius;
+  return `M${x} ${bottom}V${spring}Q${x} ${y} ${left + radius} ${y}H${right - radius}Q${end} ${y} ${end} ${spring}V${bottom}Z`;
+}
+const aperture = casing(windowFrame.trim);
+const arch = casing(0);
 
 function plaster() {
   const pick = random(93_145);
@@ -38,11 +49,11 @@ function plaster() {
     oval(1150, 381, 773, 491, paint("pool")) +
     fade(
       0.66,
-      path("M1184 74L1114 602L398 864L-258 864L-258 645Z", "#ffc768")
+      path("M1234 198L1155 602L398 864L-258 864L-258 755Z", "#ffc768")
     ) +
-    path("M1043 196L1043 578L460 822L-40 822Z", "#fbb260") +
-    fade(0.71, path("M1044 209L1044 316L20 866H-279Z", "#d68649")) +
-    fade(0.27, path("M1101 103L1044 187L174 618L246 565Z", "#ffe39a")) +
+    path("M1155 275L1155 578L460 822L-40 822Z", "#fbb260") +
+    fade(0.71, path("M1155 281L1155 360L20 866H-279Z", "#d68649")) +
+    fade(0.27, path("M1215 211L1155 284L174 688L246 635Z", "#ffe39a")) +
     rect(-260, -120, 2450, 970, paint("shade")) +
     fade(0.52, rect(-260, -120, 2460, 970, paint("lime"))) +
     fade(
@@ -57,87 +68,70 @@ function plaster() {
         );
       })
     ) +
-    line(
-      "M956 96L946 119L949 132L929 139M942 134L931 152M348 663L394 647L423 650L454 617",
-      "#80392e",
-      2.5
-    )
+    line("M348 663L394 647L423 650L454 617", "#80392e", 2.5)
   );
 }
 
 function roomWall() {
-  const outer = rect(-250, -130, 2450, 1030, "white");
-  const shade = path(aperture, "black");
-  return (
-    `<defs><mask id="open">${outer + shade}</mask></defs><g mask="url(#open)">` +
+  // Trace the opening in the opposite direction to the outer wall.
+  // A geometric clip also works when a WebView drops luminance masks
+  // while rasterising a decoded SVG onto an accelerated canvas.
+  const wall = path(`M-250 -130V900H2200V-130Z${aperture}`, ink);
+  return clip(
+    "open",
+    wall,
     plaster() +
-    rect(-260, 554, 2500, 292, paint("walnut")) +
-    repeat(26, (i) =>
-      rect(-247 + i * 96, 570, 95, 269, paint("upright"), 0, ink, 3)
-    ) +
-    fade(0.48, rect(-264, 571, 2515, 274, "#25172b")) +
-    fade(0.7, path("M995 575L793 835L460 843L903 569Z", "#e28a40")) +
-    plank(-248, 551, 2430, 26) +
-    plank(-250, 785, 2520, 49, "walnut") +
-    line("M-247 577H2177M-254 832H2173", "#341923", 7) +
-    path("M-248 581H1022L990 608H-262Z", "#432128") +
-    rect(1939, -70, 240, 901, paint("upright"), 2, ink, 6) +
-    fade(0.46, rect(1963, 0, 222, 849, ink)) +
-    repeat(5, (i) => line(`M${1981 + i * 48} -120v956`, ink, 3)) +
-    path("M311 -47H2284V-125H-270L-263 125L94 111Z", "#2b202c") +
-    repeat(11, (i) =>
-      line(`M${-280 + i * 258} -122L${i * 217 - 104} 2`, "#6b392e", 5)
-    ) +
-    plank(-259, -21, 2447, 70, "darkwood") +
-    plank(-252, 46, 2428, 17, "walnut") +
-    fade(0.53, path("M-248 65H1653L1058 93L276 99L-248 175Z", "#271830")) +
-    path(
-      "M-291 -170L110 -70L426 -19L331 63L-245 202Z",
-      paint("walnut"),
-      ink,
-      6
-    ) +
-    path("M-268 139L274 -31L385 -20L-249 216Z", paint("darkwood"), ink, 4) +
-    path("M-270 209L387 -25L438 11L-268 238Z", "#231623") +
-    fade(0.5, path("M910 60H1010L879 156L910 112Z", "#40233a")) +
-    fade(0.52, move(-29, 21, path(arch, ink))) +
-    path(arch, paint("upright"), ink, 7) +
-    path(
-      "M1021 654V149Q1021 41 1136 41H1844Q1957 41 1957 148V654Z",
-      paint("goldwood"),
-      sepia,
-      4
-    ) +
-    path(
-      "M1030 637V151Q1030 53 1142 53H1836Q1941 53 1941 151V637Z",
-      "#63302a",
-      ink,
-      3
-    ) +
-    line(
-      "M1036 617V153Q1036 54 1140 55L1842 55Q1937 58 1937 151L1937 610",
-      "#ffc467",
-      4
-    ) +
-    line(aperture, ink, 11) +
-    line("M1046 617V152Q1048 72 1124 63", "#ffe191", 6) +
-    line("M1929 602L1929 171Q1928 111 1895 87", "#dd8343", 4) +
-    "</g>"
+      rect(-260, 554, 2500, 292, paint("walnut")) +
+      repeat(26, (i) =>
+        rect(-247 + i * 96, 570, 95, 269, paint("upright"), 0, ink, 3)
+      ) +
+      fade(0.48, rect(-264, 571, 2515, 274, "#25172b")) +
+      fade(0.7, path("M995 575L793 835L460 843L903 569Z", "#e28a40")) +
+      plank(-248, 551, 2430, 26) +
+      plank(-250, 785, 2520, 49, "walnut") +
+      line("M-247 577H2177M-254 832H2173", "#341923", 7) +
+      path("M-248 581H1022L990 608H-262Z", "#432128") +
+      rect(1939, -70, 240, 901, paint("upright"), 2, ink, 6) +
+      fade(0.46, rect(1963, 0, 222, 849, ink)) +
+      repeat(5, (i) => line(`M${1981 + i * 48} -120v956`, ink, 3)) +
+      path("M311 -47H2284V-125H-270L-263 125L94 111Z", "#2b202c") +
+      repeat(11, (i) =>
+        line(`M${-280 + i * 258} -122L${i * 217 - 104} 2`, "#6b392e", 5)
+      ) +
+      plank(-259, -21, 2447, 70, "darkwood") +
+      plank(-252, 46, 2428, ceilingTrim - 46, "walnut") +
+      fade(0.53, path("M-248 65H1653L1058 93L276 99L-248 175Z", "#271830")) +
+      path(
+        "M-291 -170L110 -70L426 -19L331 63L-245 202Z",
+        paint("walnut"),
+        ink,
+        6
+      ) +
+      path("M-268 139L274 -31L385 -20L-249 216Z", paint("darkwood"), ink, 4) +
+      path("M-270 209L387 -25L438 11L-268 238Z", "#231623") +
+      fade(0.5, path("M910 60H1010L879 156L910 112Z", "#40233a")) +
+      fade(0.52, move(-17, 15, path(arch, ink))) +
+      path(arch, paint("upright"), ink, 7) +
+      path(casing(14), paint("goldwood"), sepia, 4) +
+      path(casing(25), "#63302a", ink, 3) +
+      line(casing(29), "#ffc467", 3.5) +
+      line(aperture, ink, 10) +
+      line(casing(34), "#ffe191", 3)
   );
 }
 
 function windowsill() {
   return (
-    path("M1033 615H1962L2011 639H971Z", paint("goldwood"), ink, 5) +
-    path("M1059 615H1939L1976 627H994Z", "#ffda87") +
-    line("M1080 618H1901M1270 627H1375M1432 625H1618", "#ffed9c", 3.5) +
-    rect(972, 637, 1033, 28, paint("oak"), 3, ink, 4) +
-    line("M977 639H2001", "#ffcf69", 4) +
-    line("M975 661H2004", "#5a302d", 4) +
-    fade(0.8, path("M992 665H1925L1845 732H958Z", "#40212a")) +
+    path("M1116 615H1962L2011 639H1067Z", paint("goldwood"), ink, 5) +
+    path("M1153 615H1939L1976 627H1096Z", "#ffda87") +
+    line("M1154 618H1901M1270 627H1375M1432 625H1618", "#ffed9c", 3.5) +
+    rect(1068, 637, 937, 28, paint("oak"), 3, ink, 4) +
+    line("M1072 639H2001", "#ffcf69", 4) +
+    line("M1072 661H2004", "#5a302d", 4) +
+    fade(0.8, path("M1086 665H1925L1845 732H1052Z", "#40212a")) +
     repeat(3, (i) =>
       move(
-        1052 + i * 418,
+        1148 + i * 370,
         645,
         path("M0 9L29 13L9 54L-4 60Z", paint("walnut"), ink, 3) +
           dot(11, 21, 3, "#fdb462", ink, 1.5)
@@ -227,11 +221,35 @@ function kilim() {
   );
 }
 
+function rail() {
+  return (
+    rect(1805, 110, 269, 12, paint("walnut"), 6, ink, 3) +
+    line("M1814 112H2070", "#ffbf73", 2) +
+    dot(1805, 116, 10, paint("goldwood"), ink, 3) +
+    dot(2078, 116, 10, paint("goldwood"), ink, 3) +
+    repeat(7, (i) =>
+      move(
+        1843 + i * 33,
+        116,
+        oval(0, 5, 6, 15, "none", ink, 5) +
+          oval(0, 5, 6, 15, "none", "#e7a65b", 2.6) +
+          rect(-6, 9, 12, 26, "#ffd89a", 4, "#6f3531", 2.4)
+      )
+    )
+  );
+}
+
 export function room() {
-  return timber() + roomWall() + floorboards() + kilim() + windowsill();
+  return (
+    timber() + roomWall() + floorboards() + kilim() + windowsill() + rail()
+  );
 }
 
 export function curtain() {
+  return group("translate(0 136) scale(1 0.79)", linen());
+}
+
+function linen() {
   const silhouette =
     "M1830 2L2057 -9Q1996 148 2012 326Q2032 532 2085 653Q2027 629 2000 677Q1931 637 1872 681Q1835 689 1811 651Q1784 652 1741 635Q1782 578 1811 507Q1874 324 1830 2Z";
   return (

@@ -1,6 +1,6 @@
 import { find, paint } from "./elements.ts";
 import { compactRenderer } from "./raster.ts";
-import { surf } from "./waves.ts";
+import { buoyancy, surf } from "./waves.ts";
 import type { Climate } from "./weather.ts";
 import { seasonOf, sunlight } from "./weather.ts";
 
@@ -92,15 +92,51 @@ function breeze(ctx: CanvasRenderingContext2D, t: number, climate: Climate) {
   }
 }
 
+function skyGlimmers(
+  ctx: CanvasRenderingContext2D,
+  t: number,
+  daylight: number
+) {
+  // Specks of pollen drift sideways in daylight. At night, distant points
+  // stay fixed in the sky and only vary in luminance.
+  ctx.fillStyle = daylight > 0.4 ? "#ffedb9" : "#cee6ff";
+  const night = 1 - daylight;
+  for (let i = 0; i < 17; i += 1) {
+    const seed = i * 19.83;
+    const shimmer = Math.sin(t * (0.75 + 0.27 * (i % 5)) + seed);
+    const x =
+      70 +
+      672 * fraction(0.6187 * i) +
+      daylight * 24 * Math.sin(seed + t * 0.29);
+    const y =
+      203 +
+      101 * fraction(0.271 * i) +
+      daylight * (27 + 16 * Math.cos(seed + t * 0.37));
+    const radius = (0.91 + 0.3 * (i % 4)) * (0.8 + 0.48 * shimmer);
+    ctx.globalAlpha = (0.43 + 0.36 * shimmer) * (0.51 + night * 0.48);
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, tau);
+    ctx.fill();
+    if (night > 0.5 && shimmer > 0.55) {
+      ctx.globalAlpha *= (shimmer - 0.55) * 1.5;
+      ctx.fillRect(x - 4, y - 0.55, 8, 1.1);
+      ctx.fillRect(x - 0.55, y - 5, 1.1, 10);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
 function birds(ctx: CanvasRenderingContext2D, t: number) {
   ctx.strokeStyle = "#4a2d37";
   ctx.lineWidth = 2.5;
   ctx.lineCap = "round";
   ctx.beginPath();
   for (let i = 0; i < 4; i += 1) {
-    const x = fraction(t * 0.024 + 0.33) * 1130 - 54 + i * 39;
-    const y = 218 + Math.sin(i * 1.31 + t * 0.44) * 17 - i * 11;
-    const wing = 5 + Math.sin(t * 4.4 + i * 0.64) * 5;
+    const x = fraction(t * 0.039 + 0.245) * 1214 - 182 + i * 39;
+    const y = 262 + Math.sin(i * 1.31 + t * 0.44) * 18 - i * 8;
+    const glide = 0.5 + 0.5 * Math.sin(t * 1.64 + i * 0.88);
+    const wing =
+      4 + Math.sin(t * (6.6 + i * 0.31) + i * 0.64) * (1.3 + glide * 6.1);
     ctx.moveTo(x - 12, y - wing);
     ctx.quadraticCurveTo(x - 3, y - wing * 0.9, x, y);
     ctx.quadraticCurveTo(x + 2, y - wing * 0.7, x + 12, y - wing);
@@ -154,8 +190,11 @@ export function atmosphere(root: HTMLElement, thunder: () => void) {
     lamplight = find(root, ".lamplight");
   const bulb = paint(root, "bulb");
   const ship = paint(root, "skiff");
+  const boatTarget = find(root, ".hit-ship");
 
   let elapsed = 0;
+  let swell = 0;
+  let breezeSpeed = 1;
   let last = 0;
   let frame = 0;
   let enabled = false;
@@ -223,11 +262,11 @@ export function atmosphere(root: HTMLElement, thunder: () => void) {
     surface.lineWidth = 3.5;
     surface.beginPath();
     surface.moveTo(519, 0);
-    surface.lineTo(464, 103);
-    surface.lineTo(472, 139);
-    surface.lineTo(435, 192);
-    surface.lineTo(479, 173);
-    surface.lineTo(399, 345);
+    surface.lineTo(464, 191);
+    surface.lineTo(472, 216);
+    surface.lineTo(435, 265);
+    surface.lineTo(479, 246);
+    surface.lineTo(399, 369);
     surface.stroke();
     light.style.opacity = String(1 - intensity * 0.8);
   }
@@ -246,20 +285,33 @@ export function atmosphere(root: HTMLElement, thunder: () => void) {
       ctx.fillRect(0, 0, 993, 657);
     }
     if (sea) {
-      surf(sea, t, solar);
+      surf(sea, swell, solar);
     }
-    if (climate.weather === "Clear" && solar.daylight > 0.32) {
-      birds(ctx, t);
+    if (solar.overcast < 0.5) {
+      skyGlimmers(ctx, t, solar.daylight);
+      if (solar.daylight > 0.32) {
+        birds(ctx, t);
+      }
     }
     breeze(ctx, t, climate);
     precipitation(ctx, t, climate);
     if (climate.weather === "Storm" && enabled) {
       lightning(ctx);
     }
-    ship.style.transform = `translateY(${Math.sin(t * 1.85) * 1.8}%) rotate(${Math.sin(t * 1.4) * 1.6}deg)`;
+    const boat = buoyancy(swell, breezeSpeed);
+    const offset = `${boat.drift / 1.46}% ${boat.heave / 0.98}%`;
+    ship.style.translate = offset;
+    boatTarget.style.translate = offset;
+    ship.style.rotate = `${boat.roll}rad`;
   }
   function tick(now: number) {
-    elapsed += last ? Math.min(now - last, 120) : 0;
+    const delta = last ? Math.min(now - last, 120) : 0;
+    elapsed += delta;
+    // Integrate speed rather than rescaling absolute time when a live
+    // weather report arrives. The boat stays on the same wave.
+    breezeSpeed +=
+      (Math.sqrt(solar.wind) - breezeSpeed) * (1 - Math.exp(-delta / 1200));
+    swell += (delta * breezeSpeed) / 1000;
     last = now;
     paintAir();
     frame = requestAnimationFrame(tick);

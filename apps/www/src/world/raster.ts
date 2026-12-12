@@ -1,13 +1,41 @@
 import type { Draw, Size } from "./brush.ts";
 import { brush } from "./brush.ts";
+import { lighting, outside, stationary } from "./composite.ts";
 import type { Plate } from "./layout.ts";
+import type { Focus } from "./texture.ts";
 
 type Context = CanvasRenderingContext2D;
 
 export function compactRenderer() {
   const device = navigator as Navigator & { readonly deviceMemory?: number };
-  const memory = device.deviceMemory ?? 8;
+  const memory = device.deviceMemory;
+  // A 3x touch screen can composite more than two million pixels before
+  // any parallax or zoom. Keep its moving surface bounded on devices
+  // without a memory hint. A mouse-driven desktop retains the SVG scene.
+  if (memory === undefined) {
+    return devicePixelRatio >= 2.5 && matchMedia("(pointer: coarse)").matches;
+  }
   return memory <= 2 || (memory <= 4 && device.hardwareConcurrency <= 4);
+}
+
+// On a browser without a memory hint, time one small moving layer before
+// revealing dozens of them. Spending a quarter of a frame on the clouds
+// alone is enough to start with cached layers instead of switching mid-drag.
+export function slowVectorPaint(
+  viewport: HTMLElement,
+  cloud: HTMLImageElement | undefined
+) {
+  if ("deviceMemory" in navigator || !cloud) {
+    return false;
+  }
+  const screen = viewport.querySelector<HTMLCanvasElement>(".surface");
+  const ctx = screen?.getContext("2d", { alpha: false });
+  if (!ctx) {
+    return false;
+  }
+  const start = performance.now();
+  ctx.drawImage(cloud, 0, 0, 300, 150);
+  return performance.now() - start > 4;
 }
 
 const number = Number.parseFloat;
@@ -62,22 +90,30 @@ function transform(ctx: Context, s: CSSStyleDeclaration, b: Box) {
 
 type Images = ReadonlyMap<Plate, HTMLImageElement>;
 
-function piece(node: Element, images: Images) {
+function piece(node: Element, images: Images, focus: Focus, index = 0) {
   const s = getComputedStyle(node);
   const b = measure(s);
   const source = node.getAttribute("data-plate") as Plate | null;
-  const paint = brush(node, s, b, source ? images.get(source) : undefined);
+  const paint = brush(
+    node,
+    s,
+    b,
+    source ? images.get(source) : undefined,
+    focus
+  );
   const children: Piece[] = paint
     ? []
-    : [...node.children].map((child) => piece(child, images));
+    : [...node.children].map((child, i) => piece(child, images, focus, i));
   const order = number(s.zIndex) || 0;
-  const sort = (left: Piece, right: Piece) => left.order - right.order;
+  // Match CSS paint order even after a sleeve has crossed behind the
+  // torso and returned to the same elevation as the headphones.
+  const sort = (left: Piece, right: Piece) =>
+    left.order - right.order || left.index - right.index;
   children.sort(sort);
-  // Only the sleeves change stacking level when the wrists clear the desk.
-  const sleeves = node.classList.contains("rig")
-    ? children.find((child) => child.sleeves)
-    : undefined;
-  const draw: Draw = (ctx) => {
+  const articulated = node.classList.contains("rig")
+    ? children.filter((child) => child.articulated)
+    : [];
+  const render: Draw = (ctx) => {
     const alpha = Number(s.opacity);
     if (!alpha) {
       return;
@@ -86,25 +122,44 @@ function piece(node: Element, images: Images) {
     ctx.globalAlpha *= alpha;
     transform(ctx, s, b);
     paint?.(ctx);
-    if (sleeves) {
-      const layer = number(sleeves.style.zIndex);
-      if (layer !== sleeves.order) {
-        sleeves.order = layer;
-        children.sort(sort);
+    let reorder = false;
+    for (const joint of articulated) {
+      const layer = number(joint.style.zIndex);
+      if (layer !== joint.order) {
+        joint.order = layer;
+        reorder = true;
       }
+    }
+    if (reorder) {
+      children.sort(sort);
     }
     for (const child of children) {
       child.draw(ctx);
     }
     ctx.restore();
   };
-  return { draw, order, style: s, sleeves: node.classList.contains("sleeves") };
+  let draw = render;
+  if (node.classList.contains("vista")) {
+    draw = outside(node, render);
+  } else if (node.classList.contains("lighting")) {
+    draw = lighting(node, render, focus);
+  } else if (node.matches(".fixtures, .equipment")) {
+    draw = stationary(render, focus);
+  }
+  return {
+    articulated: node.matches(".sleeves, .collar"),
+    draw,
+    index,
+    order,
+    style: s,
+  };
 }
 
 interface Piece {
+  readonly articulated: boolean;
   readonly draw: Draw;
+  readonly index: number;
   order: number;
-  readonly sleeves: boolean;
   readonly style: CSSStyleDeclaration;
 }
 
@@ -112,7 +167,7 @@ interface Piece {
 // pixel grid of a 1080p phone even after a slow compositor needed relief.
 function density(area: number, zoom: number, moving: boolean, slow: boolean) {
   if (moving && slow) {
-    return Math.min(devicePixelRatio, 1, Math.sqrt(710_000 / area));
+    return Math.min(devicePixelRatio, 1, Math.sqrt(540_000 / area));
   }
   if (!moving && zoom > 1.08) {
     return Math.min(devicePixelRatio, 3, Math.sqrt(2_650_000 / area));
@@ -123,7 +178,8 @@ function density(area: number, zoom: number, moving: boolean, slow: boolean) {
 export function surface(
   viewport: HTMLElement,
   images: Images,
-  signal: AbortSignal
+  signal: AbortSignal,
+  onReady: () => void
 ) {
   const screen = viewport.querySelector<HTMLCanvasElement>(".surface");
   const world = viewport.querySelector<HTMLElement>(".world");
@@ -140,32 +196,58 @@ export function surface(
   let content: Piece[] = [];
   let width = 0;
   let height = 0;
+  let worldWidth = 0;
+  let worldHeight = 0;
   let changed = true;
   let ratio = 0;
   let lastView = "";
   let movingUntil = 0;
   let previous = 0;
-  let slowFrames = 0;
+  const switching = viewport.hasAttribute("data-developed");
+  let slowFrames = switching ? 4 : 0;
   let activeUntil = 0;
-  const movement = getComputedStyle(lens);
-  const draw = (time: number) => {
-    frame = 0;
-    if (document.hidden) {
-      return;
-    }
+  function sampleCadence(time: number) {
     const gap = time - previous;
     if (previous && slowFrames < 4) {
       slowFrames =
         gap > 25 && gap < 160 ? slowFrames + 1 : Math.max(0, slowFrames - 0.18);
     }
     previous = time;
-    if (changed) {
-      width = viewport.clientWidth;
-      height = viewport.clientHeight;
-      content = [...planes.children].map((node) => piece(node, images));
-      changed = false;
-      ratio = 0;
+  }
+  const movement = getComputedStyle(lens);
+  const queue: Array<() => void> = [];
+  const focus: Focus = {
+    sharp: false,
+    stationary: false,
+    zoomed: false,
+    budget: 0,
+    limit: 0,
+    warmup: undefined,
+  };
+  function prepare() {
+    const start = performance.now();
+    while (queue.length) {
+      queue.pop()?.();
+      if (performance.now() - start > 6) {
+        return false;
+      }
     }
+    return true;
+  }
+  const measureScene = () => {
+    worldWidth = world.offsetWidth;
+    worldHeight = world.offsetHeight;
+    width = viewport.clientWidth;
+    height = viewport.clientHeight;
+    if (!viewport.hasAttribute("data-raster")) {
+      queue.length = 0;
+      focus.warmup = queue;
+    }
+    content = [...planes.children].map((node) => piece(node, images, focus));
+    changed = false;
+    ratio = 0;
+  };
+  const setView = (time: number) => {
     // A throttled refresh rate should only lower the resolution in transit.
     // Keep the measured rig and cached tints while changing the pixel grid.
     const view = movement.transform;
@@ -194,10 +276,47 @@ export function surface(
       height * ratio * 0.5
     );
     ctx.transform(m.a, m.b, m.c, m.d, m.e, m.f);
-    ctx.translate(-world.offsetWidth * 0.5, -world.offsetHeight * 0.5);
+    ctx.translate(-worldWidth * 0.5, -worldHeight * 0.5);
+    focus.zoomed = m.a > 1.08;
+    focus.sharp = time >= movingUntil && focus.zoomed;
+    focus.stationary = slowFrames >= 4 && time >= movingUntil && !focus.warmup;
+    // Leave the rest of each frame to the gesture, the rig and compositing.
+    focus.budget = 2;
+    focus.limit = slowFrames >= 4 ? 1_900_000 : 7_000_000;
+  };
+  const reveal = () => {
+    if (viewport.hasAttribute("data-raster")) {
+      return;
+    }
+    viewport.setAttribute("data-raster", "");
+    for (const layer of planes.querySelectorAll<HTMLElement>("[data-plate]")) {
+      layer.style.removeProperty("background-image");
+    }
+    onReady();
+  };
+  const draw = (time: number) => {
+    frame = 0;
+    if (document.hidden) {
+      return;
+    }
+    sampleCadence(time);
+    if (changed) {
+      measureScene();
+    }
+    if (!prepare()) {
+      frame = requestAnimationFrame(draw);
+      return;
+    }
+    setView(time);
     for (const child of content) {
       child.draw(ctx);
     }
+    if (focus.warmup) {
+      focus.warmup = undefined;
+      frame = requestAnimationFrame(draw);
+      return;
+    }
+    reveal();
     if (!root.hasAttribute("data-still") || time < activeUntil) {
       frame = requestAnimationFrame(draw);
     }
@@ -209,7 +328,11 @@ export function surface(
     }
   }
   const observer = new ResizeObserver(() => {
-    changed = true;
+    changed =
+      width !== viewport.clientWidth ||
+      height !== viewport.clientHeight ||
+      worldWidth !== world.offsetWidth ||
+      worldHeight !== world.offsetHeight;
     invalidate();
   });
   observer.observe(world);
@@ -230,10 +353,6 @@ export function surface(
   activity.observe(root, { attributes: true, attributeFilter: ["data-still"] });
   document.addEventListener("visibilitychange", invalidate, { signal });
   draw(performance.now());
-  viewport.setAttribute("data-raster", "");
-  for (const layer of planes.querySelectorAll<HTMLElement>("[data-plate]")) {
-    layer.style.removeProperty("background-image");
-  }
   toggle();
   signal.addEventListener(
     "abort",

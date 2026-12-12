@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html";
 import { art } from "#www/src/images";
 import type { Model } from "#www/src/state";
-import { Message } from "#www/src/state";
+import { faceColumns, faceRows, Message } from "#www/src/state";
 import { wallClock } from "#www/src/world/geometry";
 import type { Bounds, Plate } from "#www/src/world/layout";
 import { opening, placement, shapes } from "#www/src/world/layout";
@@ -11,9 +11,13 @@ import { targets } from "#www/src/world/targets";
 type H = Html.H<Message>;
 
 function Layer(h: H, name: Plate) {
+  const atlas =
+    name === "features"
+      ? `;background-size:${100 * faceColumns.length}% ${100 * faceRows.length}%`
+      : "";
   return h.div.class("paint", `p-${name}`).attrs({
     "data-plate": name,
-    style: placement(shapes[name]),
+    style: placement(shapes[name]) + atlas,
   });
 }
 
@@ -40,6 +44,12 @@ function Hands(h: H, minute: number, preview = false) {
         "stroke-width": "3.8",
         transform: `rotate(${minute * 6} 50 50)`,
       }),
+      !preview &&
+        h.path.class("second").attrs({
+          d: "M50 60V9M47 58H53",
+          stroke: "#d84b27",
+          "stroke-width": "1.5",
+        }),
       h.circle.attrs({
         cx: "50",
         cy: "50",
@@ -81,15 +91,16 @@ function Actor(h: H) {
   return h.div
     .class("plane", "actor")
     .children(
-      Layer(h, "jacket"),
       Layer(h, "body"),
-      Layer(h, "cans"),
+      Layer(h, "placket"),
+      Layer(h, "pocket"),
       h.div
         .class("plane", "neck")
         .children(
           h.div
             .class("plane", "head")
             .children(
+              Layer(h, "profile"),
               Layer(h, "portrait"),
               Layer(h, "features"),
               h.div
@@ -145,25 +156,14 @@ function Backdrop(h: H) {
   );
 }
 
-function Arms(h: H) {
+function Arm(h: H, near: boolean) {
   return h.div
-    .class("plane", "sleeves")
+    .class("plane", "sleeves", near ? "near-arm" : "far-arm")
     .children(
-      h.div
-        .class("plane", "far-arm")
-        .children(
-          Layer(h, "farForearm"),
-          Layer(h, "farSleeve"),
-          Layer(h, "farHand")
-        ),
-      h.div
-        .class("plane", "near-arm")
-        .children(
-          h.div
-            .class("plane", "elbow")
-            .children(Layer(h, "forearm"), Layer(h, "nearHand")),
-          Layer(h, "nearSleeve")
-        )
+      Layer(h, near ? "forearm" : "farForearm"),
+      Layer(h, near ? "nearHand" : "farHand"),
+      Layer(h, near ? "nearPalm" : "farPalm"),
+      Layer(h, near ? "nearSleeve" : "farSleeve")
     );
 }
 
@@ -220,7 +220,13 @@ export const Stage = (h: H, m: Model) =>
                 Layer(h, "islands"),
                 Layer(h, "beach"),
                 Layer(h, "skiff"),
-                Layer(h, "palm"),
+                h.div
+                  .class("plane", "palm-tree")
+                  .children(
+                    Layer(h, "palm"),
+                    Layer(h, "fronds"),
+                    Layer(h, "fan")
+                  ),
                 h.canvas.class("weather").attrs({
                   style: placement([998, 8, 993, 657]),
                   width: "993",
@@ -230,14 +236,20 @@ export const Stage = (h: H, m: Model) =>
               h.div
                 .class("plane", "architecture")
                 .children(
-                  Layer(h, "room"),
+                  h.div
+                    .class("plane", "fixtures")
+                    .children(
+                      Layer(h, "room"),
+                      Layer(h, "bookcase"),
+                      Layer(h, "spines"),
+                      Layer(h, "board"),
+                      Layer(h, "clock")
+                    ),
                   Layer(h, "curtain"),
-                  Layer(h, "bookcase"),
-                  Layer(h, "spines"),
-                  Layer(h, "board"),
-                  Layer(h, "clock"),
                   Hands(h, m.climate.minute),
-                  Layer(h, "ivy")
+                  Layer(h, "ivy"),
+                  Layer(h, "trail"),
+                  Layer(h, "tendrils")
                 ),
               h.div.class("plane", "rig").children(
                 h.div
@@ -245,7 +257,14 @@ export const Stage = (h: H, m: Model) =>
                   .children(
                     h.div
                       .class("plane", "hips")
-                      .children(Layer(h, "farLeg"), Layer(h, "nearLeg"))
+                      .children(
+                        h.div
+                          .class("plane", "far-step")
+                          .children(Layer(h, "farCalf"), Layer(h, "farLeg")),
+                        h.div
+                          .class("plane", "near-step")
+                          .children(Layer(h, "nearCalf"), Layer(h, "nearLeg"))
+                      )
                   ),
                 Layer(h, "bed"),
                 Layer(h, "pillows"),
@@ -253,21 +272,28 @@ export const Stage = (h: H, m: Model) =>
                 Layer(h, "seat"),
                 Actor(h),
                 Layer(h, "lip"),
+                Layer(h, "restHand"),
                 Layer(h, "tucked"),
                 Layer(h, "duvet"),
                 Layer(h, "lamp"),
                 h.div
                   .class("plane", "desk")
                   .children(
-                    Layer(h, "table"),
-                    Layer(h, "display"),
-                    Layer(h, "laptop"),
-                    Layer(h, "boom"),
-                    Layer(h, "microphone"),
-                    Layer(h, "keyboard"),
+                    h.div
+                      .class("plane", "equipment")
+                      .children(
+                        Layer(h, "table"),
+                        Layer(h, "display"),
+                        Layer(h, "laptop"),
+                        Layer(h, "boom"),
+                        Layer(h, "microphone"),
+                        Layer(h, "keyboard")
+                      ),
                     Layer(h, "shadow")
                   ),
-                Arms(h),
+                Arm(h, false),
+                Arm(h, true),
+                h.div.class("plane", "collar").children(Layer(h, "cans")),
                 h.div.class("plane", "props").children(
                   Layer(h, "cup"),
                   Layer(h, "notes"),
@@ -288,10 +314,14 @@ export const Stage = (h: H, m: Model) =>
                     .children(h.i(), h.i(), h.i())
                 )
               ),
-              h.div.class("plane", "light"),
-              h.div.class("plane", "lamplight"),
-              Layer(h, "bulb"),
-              Layer(h, "rays"),
+              h.div
+                .class("plane", "lighting")
+                .children(
+                  h.div.class("plane", "light"),
+                  h.div.class("plane", "lamplight"),
+                  Layer(h, "bulb"),
+                  Layer(h, "rays")
+                ),
               Layer(h, "foliage"),
               Layer(h, "leaves")
             ),

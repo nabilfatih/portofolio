@@ -3,12 +3,12 @@ import type { OverlayOptions, Sharp } from "sharp";
 import sharp from "sharp";
 import { books } from "#www/src/content/books";
 import { milestones } from "#www/src/content/story";
-import { expressions } from "#www/src/state";
+import { faceColumns, faceRows } from "#www/src/state";
 import type { Bounds, Plate } from "#www/src/world/layout";
 import { shapes, world } from "#www/src/world/layout";
 import { handsAt } from "./board.ts";
 import { cover } from "./books.ts";
-import { move, random, rect, star, svg } from "./ink.ts";
+import { move, random, rect, svg } from "./ink.ts";
 import { flecks } from "./material.ts";
 import { hidden, plates } from "./plates.ts";
 import { features, portrait } from "./portrait.ts";
@@ -106,8 +106,8 @@ const drawLayer = Effect.fn("art.layer")(function* (name: Plate) {
 // own clip and gradient IDs, since the sheet is a single SVG document.
 function expressionsSheet() {
   const [x, y, w, h] = shapes.features;
-  const rows = [...expressions.literals, "Blink"] as const;
-  const gaze = [-6, -4, -2, 0, 2, 4, 6];
+  const rows = faceRows;
+  const gaze = faceColumns;
   const cells = rows.flatMap((mood, row) =>
     gaze.map((dx, column) =>
       move(
@@ -147,9 +147,7 @@ const details = Effect.fn("art.details")(function* () {
     61
   );
   const icon =
-    rect(0, 0, 400, 400, "#ffbf6a", 90) +
-    move(-748, -155, portrait()) +
-    star(332, 287, 22, "#fff9d9");
+    rect(0, 0, 400, 400, "#ffbf6a", 90) + move(-756, -188, portrait());
   yield* encode("apple", () =>
     image([0, 0, 400, 400], icon)
       .resize(180, 180)

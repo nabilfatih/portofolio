@@ -5,7 +5,7 @@ export type Point = readonly [x: number, y: number];
 
 export const lens = { focal: 1650, height: 1.06, x: 960, horizon: 420 };
 export const deskHeight = 0.74;
-export const eyes: Point3 = [-0.022, 1.12, 2.18];
+export const eyes: Point3 = [-0.022, 1.091, 2.18];
 
 export function project([x, height, distance]: Point3): Point {
   const scale = lens.focal / distance;
@@ -73,19 +73,28 @@ function screen(
 // The monitor sits farther down the side of the desk. From either eye the
 // inboard edge clears the far corner of the laptop, including its lid.
 export const display = screen([-0.614, 0.95, 1.688], 0.47, 0.263, 0.024);
-const lidCenter: Point3 = [-0.52, 0.85, 1.034];
+
+// 14-inch MacBook Pro, November 2023. Exterior dimensions in metres.
+// The hinge sits on the chassis, below the thin display when closed.
+export const macBook = {
+  width: 0.3126,
+  depth: 0.2212,
+  chassis: 0.0115,
+  lid: 0.004,
+};
+const lidCenter: Point3 = [-0.521, 0.856, 1.046];
 const lidNormal = unit(plus(eyes, lidCenter, -1));
-const hingeHeight = deskHeight + 0.016;
+const hingeHeight = deskHeight + macBook.chassis;
 const lidHeight =
   (2 * (lidCenter[1] - hingeHeight)) / Math.hypot(lidNormal[0], lidNormal[2]);
-export const laptop = screen(lidCenter, 0.285, lidHeight, 0.009);
+export const laptop = screen(lidCenter, macBook.width, lidHeight, macBook.lid);
 
 export function laptopDeck(u: number, v: number, offset = 0): Point3 {
   const hinge = laptop.position(u, 1);
   return plus(
     [hinge[0], hingeHeight + offset, hinge[2]],
     laptop.forward,
-    v * 0.197
+    v * macBook.depth
   );
 }
 
@@ -121,6 +130,16 @@ export function keyPlane(u: number, v: number, raise = 0): Point3 {
 
 export const mug = { center: onPlane(439, 951), radius: 0.043 };
 
-export const wallClock = { x: 900, y: 138, radius: 60 };
-export const windowJamb = 1002;
+export const moon = { x: 1482, y: 274 };
+export const ceilingTrim = 63;
+export const wallClock = { x: 932, y: 159, radius: 64 };
+export const pendant = { x: 1108, y: 109, scale: 0.64 };
+export const windowFrame = {
+  left: 1116,
+  top: 159,
+  right: 1962,
+  bottom: 633,
+  radius: 118,
+  trim: 39,
+};
 export const boardEdge = 801;

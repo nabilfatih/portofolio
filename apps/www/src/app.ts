@@ -1,12 +1,18 @@
 import { Schema } from "effect";
-import { Command, Router } from "effect/ui";
+import { Command, Component, Router } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
 import { metadata } from "#www/src/content/meta";
 import { Routes } from "#www/src/routes";
 import { expressions, initial, Message, Model } from "#www/src/state";
-import { PanelRef } from "#www/src/ui/pages";
+import { BookRef, PanelRef } from "#www/src/ui/pages";
 import { DockRef, Studio } from "#www/src/view";
 import { clamp, goldenHour, validDate } from "#www/src/world/weather";
+
+const revealBook = (index: number) =>
+  HtmlCommand.scrollIntoView(BookRef.at(String(index)), () => Component.noop, {
+    block: "nearest",
+    inline: "nearest",
+  });
 
 export const Portfolio = Html.component({
   name: "Portfolio",
@@ -33,6 +39,9 @@ export const Portfolio = Html.component({
         dialog: null,
         closing: null,
       });
+      if (route._tag === "Books" && !entering) {
+        return changed.run(revealBook($.model.book));
+      }
       if (entering) {
         return changed.run(
           HtmlCommand.waitForPaint(() => Message.FirstPaint())
@@ -46,7 +55,12 @@ export const Portfolio = Html.component({
           )
         : changed;
     },
-    FirstPaint: ($) => $.evolve({ entering: false }),
+    FirstPaint: ($) => {
+      const shown = $.evolve({ entering: false });
+      return $.model.route._tag === "Books"
+        ? shown.run(revealBook($.model.book))
+        : shown;
+    },
     FinishedExit: ($) => $.evolve({ previous: null }),
     DismissedPage: ($) =>
       $.run(Router.push(Routes, Routes.Studio()).pipe(Command.asNoop)),
@@ -112,7 +126,12 @@ export const Portfolio = Html.component({
       return $.evolve({ expression: poses[next] ?? "Smile" });
     },
     SelectedMemory: ($, { index }) => $.evolve({ story: index }),
-    SelectedBook: ($, { index }) => $.evolve({ book: index }),
+    SelectedBook: ($, { index }) => {
+      const next = $.evolve({ book: index });
+      return $.model.route._tag === "Books"
+        ? next.run(revealBook(index))
+        : next;
+    },
     ResetClock: ($) =>
       $.evolve({
         climate: {

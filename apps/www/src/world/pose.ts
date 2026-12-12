@@ -15,21 +15,21 @@ type Axis = Exclude<keyof Key, "t">;
 // turn into the aisle, then shift the weight onto the far side of the bed.
 const keys: readonly Key[] = [
   { t: 0, x: 946, y: 420, size: 1, tilt: 0 },
-  { t: 0.056, x: 950, y: 418, size: 1, tilt: 0.8 },
-  { t: 0.118, x: 937, y: 435, size: 1.002, tilt: -3.8 },
-  { t: 0.181, x: 960, y: 382, size: 0.94, tilt: -5 },
-  { t: 0.255, x: 1007, y: 338, size: 0.81, tilt: -1.6 },
-  { t: 0.345, x: 1124, y: 334, size: 0.715, tilt: 1.6 },
-  { t: 0.43, x: 1256, y: 312, size: 0.647, tilt: 3 },
-  { t: 0.51, x: 1385, y: 277, size: 0.595, tilt: 2.2 },
-  { t: 0.586, x: 1499, y: 275, size: 0.55, tilt: 0.6 },
-  { t: 0.633, x: 1544, y: 293, size: 0.524, tilt: 2.4 },
-  { t: 0.695, x: 1539, y: 420, size: 0.505, tilt: -5.5 },
-  { t: 0.73, x: 1531, y: 466, size: 0.5, tilt: -7 },
-  { t: 0.756, x: 1541, y: 460, size: 0.497, tilt: -4 },
-  { t: 0.811, x: 1630, y: 482, size: 0.492, tilt: 18 },
-  { t: 0.869, x: 1727, y: 552, size: 0.485, tilt: 51 },
-  { t: 0.923, x: 1763, y: 621, size: 0.476, tilt: 71 },
+  { t: 0.044, x: 949, y: 417, size: 1, tilt: 0.65 },
+  { t: 0.111, x: 934, y: 431, size: 1.004, tilt: -3.2 },
+  { t: 0.173, x: 953, y: 373, size: 0.947, tilt: -4.4 },
+  { t: 0.24, x: 1002, y: 328, size: 0.841, tilt: -1.6 },
+  { t: 0.332, x: 1119, y: 327, size: 0.733, tilt: 2 },
+  { t: 0.427, x: 1264, y: 311, size: 0.646, tilt: 2.8 },
+  { t: 0.512, x: 1396, y: 286, size: 0.584, tilt: 1.7 },
+  { t: 0.581, x: 1506, y: 294, size: 0.548, tilt: -1.1 },
+  { t: 0.618, x: 1535, y: 303, size: 0.53, tilt: -3.6 },
+  { t: 0.691, x: 1529, y: 417, size: 0.507, tilt: -9.1 },
+  { t: 0.727, x: 1533, y: 463, size: 0.5, tilt: -8.3 },
+  { t: 0.765, x: 1541, y: 459, size: 0.496, tilt: -3.7 },
+  { t: 0.819, x: 1630, y: 482, size: 0.491, tilt: 18 },
+  { t: 0.874, x: 1727, y: 552, size: 0.484, tilt: 51 },
+  { t: 0.923, x: 1763, y: 621, size: 0.475, tilt: 71 },
   { t: 0.958, x: 1770, y: 646, size: 0.47, tilt: 79 },
   { t: 1, x: 1773, y: 639, size: 0.47, tilt: 77 },
 ];
@@ -76,25 +76,54 @@ function track(time: number) {
   };
 }
 
-export const toBedMs = 3940;
-export const fromBedMs = 3680;
+export const toBedMs = 4580;
+export const fromBedMs = 4210;
 export const clearDesk = 0.235;
 
-export function poseAt(t: number) {
+function walk(t: number, direction: number) {
+  // Four alternating footfalls. Centring the weight over the planted foot
+  // raises the pelvis twice per stride, with a delayed shoulder swing.
+  const gait = clamp((t - 0.222) / 0.395);
+  const phase = gait * Math.PI * 4;
+  const stride = smooth(gait * 6) * smooth((1 - gait) * 6);
+  // The straight stance leg travels back at close to the pace of the hips.
+  // Its opposite knee flexes on the forward swing in either direction.
+  const advance = Math.cos(phase);
+  const step = Math.sin(phase) * (1 - 0.22 * advance * advance) * stride;
+  const swing = Math.sin(phase - 0.48 * direction) * stride;
+  const rise = 0.5 + 0.5 * Math.cos(phase * 2 - 0.42 * direction);
+  return {
+    step,
+    stride,
+    swing,
+    sway: Math.sin(phase - 0.19) * stride,
+    lift: rise * stride * 11,
+    nearKnee: smooth(-advance) * stride * direction,
+    farKnee: smooth(advance) * stride * direction,
+  };
+}
+
+export type Pose = ReturnType<typeof poseAt>;
+
+export function poseAt(t: number, direction = 1) {
   const key = track(t);
-  const gait = clamp((t - 0.234) / 0.373);
-  const step =
-    Math.sin(gait * Math.PI * 3) * smooth(gait * 7) * smooth((1 - gait) * 7);
-  const stride = smooth((t - 0.22) / 0.116) * (1 - smooth((t - 0.57) / 0.105));
-  const sway = Math.sin(gait * Math.PI * 3 - 0.6) * stride;
-  const tilt = key.tilt + step * 1.15;
-  const lift = step * step * 9.2;
+  const { step, stride, swing, sway, lift, nearKnee, farKnee } = walk(
+    t,
+    direction
+  );
+  const returning = (1 - direction) * 0.5;
+  const pushOff =
+    returning * smooth((1 - t) / 0.138) * smooth((t - 0.71) / 0.098);
+  const balance =
+    returning * smooth((t - 0.554) / 0.14) * smooth((0.778 - t) / 0.09);
+  const turn = smooth((t - 0.065) / 0.189) * (1 - smooth((t - 0.545) / 0.185));
+  const tilt = key.tilt + 1.38 * sway - 10.4 * pushOff - 5.2 * balance;
   const radians = (tilt * Math.PI) / 180;
-  const transfer = smooth((t - 0.66) / 0.072);
-  const recline = smooth((t - 0.75) / 0.216);
-  // Pivot around the seated pelvis, not the face. The mattress yields
-  // under the hips first, then the pillow takes the head's weight.
-  const sink = 6.4 * Math.exp(-(((t - 0.731) / 0.016) ** 2));
+  const transfer = smooth((t - 0.653) / 0.071);
+  const recline = smooth((t - 0.747) / 0.217);
+  // A fixed seat point supports the spine. The pelvis compresses the
+  // mattress before the shoulders descend. On waking the elbow leads.
+  const sink = 6.4 * Math.exp(-(((t - 0.731) / 0.022) ** 2));
   const hipX = mix(
     1565,
     1773 - Math.sin((77 * Math.PI) / 180) * 435 * 0.47,
@@ -102,17 +131,21 @@ export function poseAt(t: number) {
   );
   const hipY =
     mix(674, 639 + Math.cos((77 * Math.PI) / 180) * 435 * 0.47, recline) + sink;
-  const x = mix(key.x, hipX + Math.sin(radians) * 435 * key.size, transfer);
+  const x = mix(
+    key.x + sway * 3 - balance * 7,
+    hipX + Math.sin(radians) * 435 * key.size,
+    transfer
+  );
   const y = mix(
-    key.y - lift,
+    key.y - lift + balance * 7,
     hipY - Math.cos(radians) * 435 * key.size,
     transfer
   );
   const bend = 34 * smooth((t - 0.59) / 0.17) - 15 * smooth((t - 0.82) / 0.15);
-  const turn = smooth((t - 0.02) / 0.135) * (1 - smooth((t - 0.625) / 0.157));
-  const settle = smooth((t - 0.79) / 0.16);
-  const nod = smooth(t / 0.115) * (1 - smooth((t - 0.12) / 0.136));
-  const brace = smooth((t - 0.63) / 0.1) * (1 - smooth((t - 0.765) / 0.145));
+  const settle = smooth((t - 0.777) / 0.184);
+  const nod = smooth(t / 0.11) * (1 - smooth((t - 0.115) / 0.127));
+  const brace = smooth((t - 0.607) / 0.126) * (1 - smooth((t - 0.773) / 0.156));
+  const sit = smooth((t - 0.588) / 0.147) * smooth((0.89 - t) / 0.15);
   return {
     x,
     y,
@@ -120,14 +153,26 @@ export function poseAt(t: number) {
     size: key.size,
     step,
     sway,
+    swing,
     lift,
     stride,
-    width: Math.cos(((stride * 30 + 6 * sway) * Math.PI) / 180),
+    returning,
+    pushOff,
+    balance,
+    sit,
+    // The thighs move toward the foot of the bed first. The ankles
+    // trail the knees until he has rolled onto his side.
+    nearThigh: 14 * step - 13 * nearKnee + 11 * sit,
+    farThigh: -14 * step - 13 * farKnee + 5 * sit,
+    nearKnee: 25 * nearKnee - 36 * sit,
+    farKnee: 25 * farKnee - 28 * sit,
+    standing: smooth((t - 0.118) / 0.172) * smooth((0.923 - t) / 0.213),
+    facing: direction * turn,
     hipAngle: (74.5 + 3.5 * settle - tilt) * smooth((t - 0.58) / 0.24),
     legProjection: Math.cos((bend * Math.PI) / 180),
     reach: smooth((t - 0.037) / 0.16),
-    lower: smooth((t - clearDesk) / 0.117),
-    tuck: smooth((t - 0.61) / 0.16),
+    lower: smooth((t - clearDesk) / 0.104),
+    tuck: smooth((t - 0.606) / 0.17),
     brace,
     turn,
     nod,

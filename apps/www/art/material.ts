@@ -7,6 +7,7 @@ import {
   move,
   n,
   oval,
+  ovalLoop,
   paint,
   path,
   pattern,
@@ -77,24 +78,22 @@ export function flecks(
   amount: number
 ) {
   const pick = random(seed);
-  return pattern(
-    id,
-    157,
-    131,
-    repeat(amount, (i) => {
-      const radius = pick(0.4, 1.5);
-      return fade(
-        n(pick(0.15, 0.62)),
-        oval(
-          pick(0, 157),
-          pick(0, 131),
-          radius * pick(0.8, 2),
-          radius,
-          i % 5 > 1 ? dark : light
-        )
-      );
-    })
-  );
+  // Keep the original scattering and grain sizes. Group similar tones so
+  // a close-up of the cork doesn't need thousands of compositing groups.
+  const shavings = new Array<string>(20).fill("");
+  for (let i = 0; i < amount; i += 1) {
+    const radius = pick(0.4, 1.5);
+    const tone = Math.floor(pick(0, 10));
+    const index = 2 * tone + (i % 5 > 1 ? 0 : 1);
+    const x = pick(0, 157);
+    const y = pick(0, 131);
+    shavings[index] += ovalLoop(x, y, radius * pick(0.8, 2), radius);
+  }
+  const grain = shavings.map((loops, index) => {
+    const opacity = n(0.17 + Math.floor(index / 2) * 0.048);
+    return fade(opacity, path(loops, index % 2 ? light : dark));
+  });
+  return pattern(id, 157, 131, grain.join(""));
 }
 
 export function metalPin(x: number, y: number, radius = 7, color = "#c04328") {

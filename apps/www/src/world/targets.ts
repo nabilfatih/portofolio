@@ -1,6 +1,7 @@
 import { Routes } from "#www/src/routes";
 import type { Model } from "#www/src/state";
 import { Message } from "#www/src/state";
+import { pendant, wallClock, windowFrame } from "./geometry.ts";
 import type { Bounds } from "./layout.ts";
 import { shapes } from "./layout.ts";
 import { boardBox, shelfBox } from "./objects.ts";
@@ -20,7 +21,7 @@ export const targets = (model: Model): readonly Target[] => [
     id: "display",
     label: "Selected work",
     href: Routes.Work.href(),
-    box: [247, 404, 199, 235],
+    box: [247, 404, 199, 190],
     point: [0.34, 0.36],
   },
   {
@@ -47,7 +48,7 @@ export const targets = (model: Model): readonly Target[] => [
     id: "laptop",
     label: "More work",
     href: Routes.Work.href(),
-    box: [-26, 649, 315, 240],
+    box: [-10, 618, 310, 252],
   },
   {
     id: "letter",
@@ -66,26 +67,36 @@ export const targets = (model: Model): readonly Target[] => [
     id: "head",
     label: "Change expression",
     message: Message.ChangedExpression(),
-    box: [831, 231, 253, 260],
+    box: [848, 264, 228, 238],
   },
   {
     id: "clock",
     label: "Time and weather",
     message: Message.OpenedDialog({ dialog: "Clock" }),
-    box: [838, 76, 124, 124],
+    box: [
+      wallClock.x - wallClock.radius,
+      wallClock.y - wallClock.radius,
+      wallClock.radius * 2,
+      wallClock.radius * 2,
+    ],
   },
   {
     id: "lamp",
     label: "Desk light",
     message: Message.ToggledLamp(),
     pressed: model.climate.lamp,
-    box: [1036, 27, 210, 158],
+    box: [
+      pendant.x - 125 * pendant.scale,
+      pendant.y - 85 * pendant.scale,
+      250 * pendant.scale,
+      174 * pendant.scale,
+    ],
   },
   {
     id: "window",
     label: "View the coast",
     message: Message.OpenedDialog({ dialog: "Clock" }),
-    box: [1258, 172, 430, 200],
+    box: [1258, windowFrame.top + windowFrame.trim + 28, 430, 163],
   },
   {
     id: "ship",

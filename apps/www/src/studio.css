@@ -3,6 +3,11 @@
 @import "./ui/pages.css";
 @import "./ui/resume.css";
 
+.glyphs {
+  position: absolute;
+  pointer-events: none;
+}
+
 @font-face {
   font-family: Allo;
   font-weight: 400 780;
@@ -158,6 +163,11 @@ img {
     --edge: 16px;
     --top: max(18px, env(safe-area-inset-top));
     --bottom: max(18px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 660px) and (max-width: 680px) {
+  :root {
+    --top: max(8px, env(safe-area-inset-top));
   }
 }
 @media (max-height: 520px) {

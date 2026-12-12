@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import type { Point, Point3 } from "./geometry.ts";
 import {
   boardEdge,
+  ceilingTrim,
   deskHeight,
   display,
   dot3,
@@ -9,13 +10,14 @@ import {
   keyPlane,
   laptop,
   laptopDeck,
+  macBook,
   mug,
   onPlane,
   plus,
   project,
   standFoot,
   wallClock,
-  windowJamb,
+  windowFrame,
 } from "./geometry.ts";
 
 const corners: readonly Point[] = [
@@ -86,10 +88,22 @@ describe("workstation sight lines", () => {
     }
   });
 
-  it("anchors the hinge to the laptop deck", () => {
+  it("anchors the hinge and preserves the 14-inch MacBook Pro dimensions", () => {
+    const corner = laptopDeck(0, 0);
+    expect(Math.hypot(...plus(laptopDeck(1, 0), corner, -1))).toBeCloseTo(
+      0.3126,
+      8
+    );
+    expect(Math.hypot(...plus(laptopDeck(0, 1), corner, -1))).toBeCloseTo(
+      0.2212,
+      8
+    );
+    expect(laptop.thickness + macBook.chassis).toBeCloseTo(0.0155, 8);
+    expect(laptop.height).toBeLessThan(macBook.depth);
+    expect(laptop.height).toBeGreaterThan(macBook.depth - 0.01);
     for (const u of [0, 0.5, 1]) {
       expect(laptop.position(u, 1)).toEqual(laptopDeck(u, 0));
-      expect(laptopDeck(u, 1, -0.016)[1]).toBeCloseTo(deskHeight);
+      expect(laptopDeck(u, 1, -macBook.chassis)[1]).toBeCloseTo(deskHeight);
     }
   });
 
@@ -103,7 +117,11 @@ describe("workstation sight lines", () => {
 describe("contact and spacing", () => {
   it("keeps the board, clock and window apart", () => {
     expect(wallClock.x - wallClock.radius - boardEdge).toBeGreaterThan(28);
-    expect(windowJamb - wallClock.x - wallClock.radius).toBeGreaterThan(30);
+    expect(windowFrame.left - wallClock.x - wallClock.radius).toBeGreaterThan(
+      72
+    );
+    expect(windowFrame.top - ceilingTrim).toBeGreaterThan(82);
+    expect(wallClock.y - wallClock.radius - ceilingTrim).toBeGreaterThan(24);
   });
   it("maps projected contact points back to the desk", () => {
     for (const p of [keyPlane(0, 0), standFoot(1, 1, deskHeight), mug.center]) {

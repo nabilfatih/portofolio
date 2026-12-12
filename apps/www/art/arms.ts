@@ -1,84 +1,118 @@
 import { cloth, stitching } from "./clothes.ts";
-import { clip, fade, gradient, ink, line, paint, path, rect } from "./ink.ts";
+import {
+  clip,
+  fade,
+  gradient,
+  group,
+  ink,
+  line,
+  move,
+  paint,
+  path,
+  rect,
+} from "./ink.ts";
 
 const deep = "#4e2631";
 const crease = "#9c4635";
 
 function leftSleeve() {
-  const d =
-    "M804 526Q771 524 749 561L696 636L682 679L765 730L822 654L839 612L819 567Z";
-  return (
-    path(d, paint("far"), ink, 5.5) +
-    clip(
-      "sleeve-left",
-      path(d, ink),
-      rect(652, 501, 203, 260, paint("warmcloth")) +
-        fade(
-          0.55,
-          path(
-            "M821 570L786 586L808 562L776 567L768 589L744 606L769 603L743 623L750 643L772 635L769 653L782 660L760 705L810 741L863 644Z",
-            deep
-          )
-        ) +
-        line(
-          "M752 608Q782 609 815 586M764 633L792 620M787 630L770 654M810 611L817 580",
-          deep,
-          3.1
-        )
-    ) +
-    line("M809 535Q826 557 829 575", "#ffc268", 3.4)
+  const shape =
+    "M-45 3C-42 -38 -11 -52 15 -39Q40 -31 45 4L43 44L51 105L45 146L-48 141L-45 91L-52 60Z";
+  return group(
+    "translate(816 548) rotate(37.06) scale(1 0.64)",
+    gradient("inner-elbow", [
+      [0, "#a34532"],
+      [0.58, "#d46a3f"],
+      [1, "#e88848", 0],
+    ]) +
+      path(
+        "M-35 132L35 135L33 191Q28 216 4 216Q-24 218 -31 198Z",
+        paint("inner-elbow")
+      ) +
+      line("M-33 146L-33 181M34 135L33 172", ink, 3.4) +
+      path(shape, paint("far"), ink, 4.7) +
+      clip(
+        "sleeve-left",
+        path(shape, ink),
+        rect(-62, -52, 128, 227, paint("warmcloth")) +
+          fade(
+            0.51,
+            path(
+              "M-59 -4L-29 12L-18 71L-30 54L-10 87L-22 86L1 117L-38 106L-46 141L-71 149ZM43 20L23 68L38 53L8 93L39 84L18 120L53 125Z",
+              deep
+            )
+          ) +
+          line(
+            "M-34 51Q-25 76 -6 81M30 66L19 79M-22 99Q-2 111 19 96",
+            deep,
+            2.4
+          ) +
+          stitching("M-39 9Q-14 -32 27 -16")
+      ) +
+      line("M-24 -35Q7 -58 36 -20L42 -2", "#ffd276", 4)
   );
 }
 
 export function farForearm() {
-  const outline =
-    "M702 631Q745 641 778 676C777 690 758 702 736 719Q722 732 717 734Q706 741 685 734Q674 730 677 722Q681 708 678 689C675 672 690 651 702 631Z";
+  // At the desk this forearm points away from the camera. Draw the joint
+  // in its own coordinates so the same elbow also fits the longer projection.
+  const contour =
+    "M-32 -19Q-20 -39 7 -39Q31 -37 36 -20L35 25Q32 61 24 105L18 163L-18 169L-24 128L-34 61Q-39 24 -32 -19Z";
   return (
-    gradient("lower-arm", ["#af4938", "#e18345", "#f6a054"], 0.94, 0.24) +
-    path(outline, paint("lower-arm"), ink, 4) +
-    clip(
-      "elbow-shadow",
-      path(outline, ink),
-      path(
-        "M660 695L690 678L693 695Q697 696 702 694Q687 707 689 720L693 736L670 732Z",
-        "#bd5439"
-      ) +
-        path("M670 648Q707 645 746 666L761 682L782 685L783 639Z", "#a44936") +
-        path("M777 686Q745 706 738 712L745 701L735 704L761 680Z", "#ffac55") +
-        line("M688 692L696 690M741 701L729 705M694 720L698 723", crease, 1.65)
+    gradient("lower-arm", ["#be583d", "#e98749", "#ffc26e"], 0.94, 0.24) +
+    group(
+      "translate(742 646) rotate(26.805) scale(1 0.642)",
+      path(contour, paint("lower-arm")) +
+        line(
+          "M-30 -19Q-20 -39 7 -39Q31 -37 36 -20L35 25Q32 61 24 105L18 163M-18 169L-24 128L-34 61Q-39 24 -32 -19",
+          ink,
+          3.8
+        ) +
+        clip(
+          "elbow-shadow",
+          path(contour, ink),
+          path(
+            "M-40 7L-29 26L-25 57L-19 53L-21 99L-13 142L-11 184H-44Z",
+            "#b8543a"
+          ) +
+            path("M-44 -55H64V12L33 9L3 -4L-34 11Z", "#bb5138") +
+            path("M29 40L30 64L20 105L19 121L11 156L22 160L43 48Z", "#ffba62") +
+            line("M-17 63L-14 74M17 96L14 105M-8 66L-7 70", crease, 1.65)
+        )
     )
   );
 }
 
 function farCuff() {
-  return (
-    path(
-      "M704 609Q730 612 771 642L791 668Q807 697 778 703L765 686L728 664Q686 657 682 641L690 622L698 621Z",
-      paint("rolled"),
-      ink,
-      4.5
-    ) +
-    path(
-      "M690 615Q715 607 761 645L787 687L774 699L744 664L686 648Q674 633 690 615Z",
-      paint("sleeve"),
-      ink,
-      4
-    ) +
-    fade(
-      0.45,
-      path(
-        "M691 617L756 650L738 650L786 680L777 699L734 668L691 653Q674 644 691 617Z",
-        deep
-      )
-    ) +
-    stitching("M687 637Q704 629 746 656L769 679") +
-    line("M695 615Q710 611 726 622", "#ffc466", 3)
+  const contour =
+    "M-47 117L-49 111Q-40 94 18 105L42 114L47 124L54 134L51 162L15 156L-39 166Q-55 167 -54 153L-57 135Z";
+  return group(
+    "translate(816 548) rotate(37.06) scale(1 0.64)",
+    path(contour, paint("rolled"), ink, 5.1) +
+      clip(
+        "far-turn",
+        path(contour, ink),
+        path(
+          "M-57 117Q-10 97 52 128L57 146Q4 129 -58 150Z",
+          paint("sleeve"),
+          ink,
+          3.8
+        ) +
+          fade(
+            0.57,
+            path(
+              "M-61 111L-17 116L-46 128L-26 133L16 153L52 140L63 191H-61Z",
+              deep
+            )
+          ) +
+          stitching("M-48 124Q-8 113 45 134", "#ffd588", 2.3)
+      ) +
+      line("M7 105Q49 107 49 128", "#ffda83", 4)
   );
 }
 
-export function farHand() {
-  // Leave the wrist open. The rim of the thumb joins the forearm at
-  // (731, 725), just behind the cuff, even when the fingers flex.
+function fingers() {
+  // Leave the wrist open where the hand joins the forearm.
   const contour =
     "M680 697Q655 690 633 694L614 698Q606 699 599 706L580 726Q575 733 580 736Q584 740 590 736L602 726L594 739Q590 746 596 749Q602 752 608 745L620 730L614 743Q610 751 617 754Q623 757 629 750L643 735L637 744Q633 751 640 754Q646 757 653 751L664 742L674 740L661 747Q655 754 665 757Q683 760 703 751Q719 744 731 725";
   const shape = `${contour}Q725 704 709 699L692 695Z`;
@@ -126,62 +160,85 @@ export function farHand() {
 
 function rightSleeve() {
   const cap =
-    "M1053 549Q1086 514 1126 543Q1152 561 1165 625L1171 653Q1182 664 1178 676L1191 692L1178 734L1081 774L1047 678L1038 618Z";
+    "M1020 539Q1046 504 1077 526Q1104 543 1114 601L1127 653L1124 664L1138 686L1073 732L1050 705L1038 660L1022 624L1014 580Z";
   return (
-    path(cap, paint("sleeve"), ink, 5.6) +
+    path(cap, paint("sleeve"), ink, 4.8) +
     clip(
-      "shirt-cap",
+      "sleeve-right",
       path(cap, ink),
-      rect(1021, 516, 179, 257, paint("warmcloth")) +
+      rect(1002, 513, 155, 220, paint("warmcloth")) +
         fade(
-          0.58,
+          0.53,
           path(
-            "M1027 622L1058 562L1055 604L1065 592L1063 631L1105 623L1073 653L1078 659L1101 656L1063 702L1145 674L1130 724L1088 747L1044 762Z",
+            "M1016 532L1045 544L1074 590L1052 582L1061 617L1080 621L1058 628L1070 657L1106 642L1065 683L1120 686L1101 770L1015 693L990 587Z",
             deep
           )
         ) +
         path(
-          "M1099 534Q1135 534 1154 585L1169 638L1154 625L1158 648L1141 631L1142 601L1137 610L1119 560L1089 546Z",
+          "M1058 526Q1091 534 1103 586L1119 641L1109 625L1112 647L1097 621L1092 587L1088 599L1073 555L1053 540Z",
           paint("fabriclight")
         ) +
         line(
-          "M1053 595Q1047 640 1064 656M1043 628Q1051 654 1096 619M1069 684Q1089 657 1124 656M1151 641L1168 654M1101 656L1074 666",
+          "M1027 585Q1035 625 1051 629M1031 625L1055 645L1086 623M1059 665Q1072 645 1090 644M1104 635L1114 650",
           deep,
-          3.1
+          2.6
         ) +
-        stitching("M1059 552Q1087 552 1106 595")
+        stitching("M1028 538Q1063 542 1077 585")
     ) +
-    line("M1080 535Q1144 528 1161 611L1168 645", "#ffcf63", 5.5) +
-    line("M1138 552Q1156 572 1166 617M1172 654L1178 665", "#ffec9f", 3.6)
+    line("M1042 523Q1097 504 1112 602L1121 640", "#ffd47b", 4.8) +
+    line("M1083 536Q1106 550 1114 601M1127 658L1131 671", "#ffec9f", 3.1)
   );
 }
 
-function cuff() {
+function nearCuff() {
   const shape =
-    "M1053 697Q1092 677 1163 662Q1188 660 1190 684L1187 701L1197 713L1188 731Q1123 726 1086 770L1068 762L1064 742L1053 733L1050 715L1045 709Z";
+    "M1043 685Q1068 664 1121 657Q1141 654 1142 673L1138 684L1149 694L1142 712Q1095 713 1060 746L1049 739L1047 723L1036 715L1038 700L1031 693Z";
   return (
-    path(shape, paint("rolled"), ink, 5.4) +
+    path(shape, paint("rolled"), ink, 4.6) +
     clip(
       "turnback",
       path(shape, ink),
       path(
-        "M1042 705Q1103 673 1178 676L1189 701Q1114 704 1051 741Z",
+        "M1030 694Q1078 659 1134 669L1144 685Q1089 688 1038 720Z",
         paint("sleeve"),
         ink,
-        3.4
+        3
       ) +
         fade(
-          0.6,
+          0.53,
           path(
-            "M1043 700L1073 709L1100 705L1075 722L1119 710L1099 730L1188 716L1196 738L1084 774L1055 732Z",
+            "M1029 688L1058 696L1079 687L1062 708L1093 697L1076 718L1145 695L1161 723L1074 751L1035 738Z",
             deep
           )
         ) +
-        stitching("M1060 714Q1115 684 1185 687") +
-        line("M1078 738Q1117 710 1189 708M1064 723L1055 714", ink, 3) +
-        path("M1150 652L1200 650L1198 733L1126 712Z", paint("fabriclight"))
+        stitching("M1045 699Q1072 675 1137 678") +
+        line("M1050 718Q1085 696 1140 692M1047 712L1040 707", ink, 2.5) +
+        path("M1114 651L1148 640L1165 718L1129 714Z", paint("fabriclight"))
     ) +
-    line("M1135 669Q1191 649 1189 687L1185 700L1195 714", "#ffd677", 5)
+    line("M1105 663Q1146 648 1140 678L1138 683L1147 693", "#ffd677", 4)
+  );
+}
+
+// The elbow is a rounded joint shared by the cuff and the lower arm.
+// The sleeve hides the upper rim while the wrist swings freely below.
+function elbow() {
+  return (
+    gradient("elbow", [
+      [0, "#a94937"],
+      [0.4, "#e68645"],
+      [0.82, "#ee9250", 0.9],
+      [1, "#e89555", 0],
+    ]) +
+    path(
+      "M1053 698L1137 688L1133 743Q1131 779 1116 789Q1090 799 1067 784Q1057 771 1056 749Z",
+      paint("elbow")
+    ) +
+    path(
+      "M1055 699L1137 687L1134 717Q1116 716 1100 736L1082 735L1056 751Z",
+      "#a94b39"
+    ) +
+    line("M1053 708Q1051 727 1058 742M1136 703L1131 757", ink, 3.8) +
+    line("M1133 713L1129 749", "#ffde7a", 3.3)
   );
 }
 
@@ -189,38 +246,37 @@ export function forearm() {
   return (
     gradient(
       "skin-arm",
-      ["#ffd274", "#f3994c", "#dd7143", "#b54c36"],
+      ["#ffbd68", "#f3994c", "#dd7143", "#b54c36"],
       0.23,
       1
     ) +
     path(
-      "M1074 723Q1135 693 1183 711L1187 750Q1191 803 1144 817Q1095 831 1035 825L921 815L906 810L911 754L918 756L998 746L1068 742Z",
-      paint("skin-arm"),
-      ink,
-      5
+      "M908 764Q992 753 1065 740Q1128 723 1133 759Q1139 799 1095 807Q1051 815 985 811L916 809L903 800Z",
+      paint("skin-arm")
     ) +
-    path(
-      "M918 756Q976 747 1066 743L1079 733L1091 738L1149 721L1128 741L1097 746Q1087 753 1049 757L967 758L948 768Z",
-      "#ffcb66"
-    ) +
-    path(
-      "M940 809Q1022 816 1093 809Q1140 803 1169 772Q1148 815 1119 819L1052 825Z",
-      "#bf5336"
-    ) +
-    path(
-      "M1066 744Q1080 770 1093 762Q1141 726 1177 738L1183 707L1098 704Z",
-      "#a94935"
-    ) +
-    line("M1183 713Q1199 795 1145 814M992 749L1064 742", "#ffe387", 4.4) +
     line(
-      "M1060 753L1075 752M1140 800L1155 791M970 780L959 785M1021 795L1008 798M1042 772L1031 776",
+      "M912 764Q992 753 1064 740M1132 752Q1144 797 1095 807Q1051 815 985 811L916 809",
+      ink,
+      4.2
+    ) +
+    path(
+      "M922 766Q992 754 1058 744L1084 741L1106 747L1066 754L1020 758L959 771L947 777Z",
+      "#ffcc72"
+    ) +
+    path(
+      "M933 802Q1033 811 1081 798Q1126 787 1131 758Q1135 793 1099 803L1050 810L950 808Z",
+      "#c35b3e"
+    ) +
+    line("M1130 754Q1138 786 1108 799M968 759L1054 745", "#ffe387", 3.7) +
+    line(
+      "M1040 760L1033 765M1106 786L1112 778M962 782L972 777M1023 789L1034 786",
       "#cc633b",
-      1.65
+      1.4
     )
   );
 }
 
-export function nearHand() {
+function palm() {
   const d =
     "M925 754Q893 734 867 732L812 728Q795 730 786 737L758 754L733 775Q725 785 733 791Q738 794 745 790L754 787L746 796Q741 806 751 809Q756 812 771 803L764 812Q758 822 768 826Q777 829 789 818L808 806L834 807Q819 820 834 828Q840 832 854 822L874 818Q901 824 921 815L949 811Z";
   return (
@@ -267,4 +323,66 @@ export function nearHand() {
 }
 
 export const farSleeve = () => cloth() + leftSleeve() + farCuff();
-export const nearSleeve = () => cloth() + rightSleeve() + cuff();
+export const nearSleeve = () => cloth() + elbow() + rightSleeve() + nearCuff();
+
+export const farHand = () => move(125, 148, fingers(), 0, 0.81);
+export const nearHand = () => move(181, 160, palm(), 0, 0.8);
+
+// A hand leaving the keyboard rotates onto its little-finger edge.
+// The thumb is set back at the heel of the palm. Each fingertip curls
+// at a slightly different height, with the index finger hanging longest.
+export function relaxedHand(near: boolean) {
+  const outline =
+    "M-19 -4Q-16 0 -21 19C-28 33 -26 54 -25 65L-21 77Q-17 84 -13 80L-10 87Q-5 94 0 89Q6 98 11 91L14 76Q21 60 19 43L24 53Q30 59 33 51Q32 37 25 25L19 12L17 -4";
+  const shape = `${outline}Q7 -19 -19 -4Z`;
+  const x = near ? 922 : 694;
+  const y = near ? 790 : 741;
+  return (
+    gradient(
+      "palm",
+      near
+        ? ["#b44b39", "#e88649", "#ffae5e"]
+        : ["#be5c41", "#e88648", "#fbac5a"],
+      1,
+      0.21
+    ) +
+    move(
+      x,
+      y,
+      group(
+        near ? "scale(-1 1)" : "scale(1 1)",
+        path(shape, paint("palm")) +
+          gradient("join", [
+            [0, "#ed9551", 0],
+            [0.57, "#ed9551", 0.9],
+            [1, "#ed9551", 0],
+          ]) +
+          path("M-16 -23H18L16 10L-17 13Z", paint("join")) +
+          clip(
+            "curl",
+            path(shape, ink),
+            path(
+              "M-29 11L-12 30L-10 47L-16 60L-12 75L-6 69L1 83L7 67L14 60L8 37L24 27L35 59L26 102H-32Z",
+              "#c65b3b"
+            ) +
+              path(
+                "M-16 -2L-10 17L-13 34L-18 25L-20 50L-25 43V0ZM4 29L15 21L23 31L28 50L20 39L12 41L10 34Z",
+                "#ffbd68"
+              ) +
+              line(
+                "M-16 17L-10 22M-5 17L-1 20M-6 44L-2 48M9 49L12 47M23 39L25 39",
+                crease,
+                1.9
+              )
+          ) +
+          line(outline, ink, 3.8) +
+          line(
+            "M-13 80L-16 62L-14 55M0 89L-4 69L-2 56M11 92L8 72L10 59M19 43L13 34L7 32",
+            deep,
+            2.7
+          ) +
+          line("M-21 26Q-26 52 -21 65M-6 84L-7 76M19 27L25 35", "#ffc978", 2.5)
+      )
+    )
+  );
+}

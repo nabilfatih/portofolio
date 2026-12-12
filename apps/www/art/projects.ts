@@ -15,7 +15,6 @@ import {
   random,
   rect,
   repeat,
-  star,
 } from "./ink.ts";
 import { title } from "./lettering.ts";
 import { timber } from "./material.ts";
@@ -98,9 +97,6 @@ function nakafa() {
     glow("turquoise", "#48a599", 0.48) +
     oval(205, 129, 196, 129, paint("turquoise")) +
     move(198, 126, orbit(), -4, 1.07) +
-    star(97, 52, 16, bone) +
-    star(287, 183, 12, bone) +
-    star(102, 177, 6, bone) +
     move(288, 168, path("M0 0L42 19L25 25L19 43Z", bone, ink, 3.8), 6, 0.85)
   );
 }
@@ -122,7 +118,7 @@ function grandmother() {
       ) +
       path("M-39 49L-12 99L22 63L9 41Z", skin, ink, 3) +
       path("M-55 54Q-20 58 -15 87L-6 145H-49Z", "#ac3a2a", ink, 4) +
-      repeat(6, (i) => star(-37 + i * 1.6, 71 + 11 * i, 4, "#ec9850")) +
+      line("M-39 67Q-25 87 -25 145", "#ec9850", 2) +
       dot(0, -1, 65, "#624a50", ink, 4.2) +
       oval(-7, 1, 55, 60, skin, ink, 3.6) +
       path("M-55 -29Q-84 0 -43 37L-21 56Q-63 54 -63 12Z", "#ffcb70") +
@@ -194,8 +190,7 @@ function studio() {
       "#fffbd1"
     ) +
     path("M87 176H114Q141 191 117 211H85Q53 194 87 176Z", "#db873c", ink, 3.3) +
-    line("M81 187Q104 192 119 185M76 197L82 200", bone, 2.7) +
-    star(73, 134, 9, bone)
+    line("M81 187Q104 192 119 185M76 197L82 200", bone, 2.7)
   );
 }
 
@@ -239,7 +234,7 @@ function consoleWork() {
         dot(0, 0, 26, "#f48242", "#ffe6a2", 3.4) +
         line("M29 26L64 58", ink, 13) +
         line("M29 26L64 58", orange, 6.8) +
-        star(-3, 1, 19, bone)
+        line("M-14 -7Q-12 -14 -3 -16", bone, 3.5)
     )
   );
 }
@@ -272,9 +267,7 @@ function aksara() {
         line("M-15 0L-3 12L19 -15", bone, 7),
       -15,
       0.94
-    ) +
-    star(70, 60, 15, bone) +
-    star(320, 73, 11, bone)
+    )
   );
 }
 
@@ -307,10 +300,7 @@ function nina() {
             oval(14, -4, 4, 8, ink) +
             line("M-9 13Q1 23 10 13", ink, 3.6)
         )
-    ) +
-    move(81, 70, star(0, 0, 32, "#ffb84c") + star(0, 0, 17, bone)) +
-    move(310, 178, star(0, 0, 42, "#ffcf6a") + star(24, -19, 15, bone)) +
-    star(139, 209, 8, bone)
+    )
   );
 }
 

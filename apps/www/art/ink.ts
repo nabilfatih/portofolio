@@ -42,6 +42,14 @@ export const rect = (
 ) =>
   `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${r}" ${coat(fill, stroke, width)}/>`;
 
+// Compound paths can stamp hundreds of overlapping ovals as one silhouette.
+// Trace each loop in the same direction to keep the nonzero fill continuous.
+export function ovalLoop(x: number, y: number, rx: number, ry = rx) {
+  const arc = `a${n(rx)} ${n(ry)} 0 0 1`;
+  const width = n(2 * n(rx));
+  return `M${n(x - rx)} ${n(y)}${arc} ${width} 0${arc} -${width} 0Z`;
+}
+
 export const oval = (
   x: number,
   y: number,
@@ -120,14 +128,4 @@ export function pattern(
   transform = ""
 ) {
   return `<defs><pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse" patternTransform="${transform}">${children}</pattern></defs>`;
-}
-
-export function star(x: number, y: number, size: number, color: string) {
-  return move(
-    x,
-    y,
-    path("M0 -12Q1 -1 9 0Q1 1 0 12Q-1 1 -9 0Q-1 -1 0 -12", color),
-    0,
-    size / 12
-  );
 }

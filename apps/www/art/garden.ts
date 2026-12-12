@@ -15,7 +15,6 @@ import {
   random,
   rect,
   repeat,
-  star,
 } from "./ink.ts";
 
 type Greens = readonly [
@@ -200,7 +199,10 @@ export function shadeLamp() {
       0.2
     ) +
     gradient("lamp-base", ["#48252d", "#8d5944", "#4b2929"], 1, 0) +
-    line("M0 -223V-88", ink, 8) +
+    line("M0 -273V-88", ink, 8) +
+    oval(0, -273, 32, 11, paint("lamp-base"), ink, 4) +
+    rect(-12, -270, 24, 17, "#764036", 4, ink, 3.5) +
+    line("M-6 -266H8", "#c8874e", 2.4) +
     rect(-14, -111, 28, 44, "#ad6140", 6, ink, 4) +
     rect(-30, -92, 60, 32, "#743533", 10, ink, 4.6) +
     path(d, paint("shade-high"), ink, 6) +
@@ -244,6 +246,6 @@ export function bulbGlow() {
     dot(0, 57, 159, paint("photon")) +
     path("M-15 33Q-47 76 0 84Q48 76 15 33Z", "#fffabb", "#ffda61", 2.7) +
     line("M-9 35L-5 56L0 49L6 56L10 35", "#ffad47", 2.3) +
-    star(-14, 68, 9, "#fff")
+    line("M-20 56Q-22 66 -13 71", "#fff", 4)
   );
 }

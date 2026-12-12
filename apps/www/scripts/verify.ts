@@ -44,6 +44,15 @@ const checkPage = Effect.fn("verify.page")(function* (
     });
   }
   titles.add(title);
+  // A large inline symbol sheet or hydration state can bury the Markdown
+  // index even when the directive is the first line in the source template.
+  const body = html.indexOf("<body>");
+  const index = html.indexOf("/llms.txt", body);
+  yield* check(
+    file,
+    body >= 0 && index > body && index - body < 512,
+    "The Markdown index must appear near the start of the rendered body"
+  );
   const url = origin + path;
   yield* check(
     file,

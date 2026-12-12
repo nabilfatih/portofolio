@@ -1,8 +1,10 @@
+import { moon } from "#www/src/world/geometry";
 import {
   dot,
   fade,
   glow,
   gradient,
+  move,
   n,
   oval,
   paint,
@@ -10,7 +12,6 @@ import {
   random,
   rect,
   repeat,
-  star,
 } from "./ink.ts";
 
 export function night() {
@@ -32,11 +33,15 @@ export function night() {
       )
     ) +
     repeat(22, () =>
-      star(pick(1032, 1910), pick(6, 379), pick(2, 7), "#ffffdd")
+      dot(pick(1032, 1910), pick(6, 379), pick(1.1, 2.2), "#ffffdd")
     ) +
     glow("moonlight", "#83dcff", 0.57) +
-    dot(1482, 235, 167, paint("moonlight")) +
-    path("M1484 191A44 44 0 1 0 1523 258A49 49 0 0 1 1484 191", "#fff7c0")
+    dot(moon.x, moon.y, 147, paint("moonlight")) +
+    move(
+      moon.x,
+      moon.y,
+      path("M2 -44A44 44 0 1 0 41 23A49 49 0 0 1 2 -44", "#fff7c0")
+    )
   );
 }
 

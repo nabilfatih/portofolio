@@ -1,11 +1,13 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import sharp from "sharp";
-import { expressions } from "#www/src/state";
+import { faceColumns, faceRows } from "#www/src/state";
+import { windowFrame } from "#www/src/world/geometry";
 import type { Bounds } from "#www/src/world/layout";
 import { shapes } from "#www/src/world/layout";
 import { favourites } from "./books.ts";
 import { svg } from "./ink.ts";
+import { plates } from "./plates.ts";
 import { features } from "./portrait.ts";
 import { sampling } from "./sampling.ts";
 
@@ -47,11 +49,88 @@ describe("detail at full zoom", () => {
       })
   );
 
+  it.effect("keeps articulated silhouettes inside their drawing bounds", () =>
+    Effect.gen(function* () {
+      const joints = [
+        "portrait",
+        "profile",
+        "hair",
+        "strands",
+        "tuft",
+        "laptop",
+        "envelope",
+        "clock",
+        "lamp",
+        "bulb",
+        "curtain",
+        "body",
+        "cans",
+        "nearSleeve",
+        "farSleeve",
+        "farForearm",
+        "forearm",
+        "nearHand",
+        "farHand",
+        "nearPalm",
+        "farPalm",
+        "restHand",
+        "pocket",
+        "placket",
+        "farLeg",
+        "farCalf",
+        "nearLeg",
+        "nearCalf",
+        "palm",
+        "fan",
+        "fronds",
+        "ivy",
+        "trail",
+        "tendrils",
+      ] as const;
+      for (const name of joints) {
+        const clearance = yield* contour(shapes[name], plates[name]());
+        expect(clearance, name).toBeGreaterThanOrEqual(6);
+      }
+    })
+  );
+
+  it.effect("cuts one clear window through a solid wall", () =>
+    Effect.gen(function* () {
+      const room = plates.room();
+      // Android WebView can drop a masked group despite a successful decode.
+      expect(room).not.toContain("<mask");
+      const [x, y, width, height] = shapes.room;
+      const alpha = yield* Effect.promise(() =>
+        sharp(Buffer.from(svg(shapes.room, room)))
+          .ensureAlpha()
+          .extractChannel("alpha")
+          .raw()
+          .toBuffer()
+      );
+      const at = (u: number, v: number) => alpha[(v - y) * width + u - x];
+      const { left, right, top, trim } = windowFrame;
+      for (let u = x + 20; u < x + width - 18; u += 19) {
+        for (let v = y + 20; v < y + height - 19; v += 17) {
+          if (
+            u < left + trim ||
+            u >= right - trim ||
+            v < top + trim ||
+            v >= windowFrame.bottom
+          ) {
+            expect(at(u, v), `wall at ${u}, ${v}`).toBe(255);
+          }
+        }
+      }
+      for (const v of [top + trim + 12, 340, 540, 607]) {
+        expect(at(1482, v)).toBe(0);
+      }
+    })
+  );
+
   it.effect("keeps every gaze and expression inside its atlas cell", () =>
     Effect.gen(function* () {
-      const poses = [...expressions.literals, "Blink"] as const;
-      for (const pose of poses) {
-        for (const x of [-6, -4, -2, 0, 2, 4, 6]) {
+      for (const pose of faceRows) {
+        for (const x of faceColumns) {
           const ink = features(pose, x, pose === "Focus" ? 3 : 0);
           expect(yield* contour(shapes.features, ink)).toBeGreaterThanOrEqual(
             6

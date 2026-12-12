@@ -1,9 +1,10 @@
 import type { Bounds, Plate } from "#www/src/world/layout";
 
-// Only the software compositor needs bitmap plates. Characters, lettering
-// and the expression sheet need several samples per world unit at 3.8x.
+// Both compositors can use a bitmap when a vector fails to decode.
+// Fine seams, lettering and expressions need more samples at 3.8x.
 // The larger air and lighting layers carry little high-frequency detail.
 const samples: Partial<Record<Plate, number>> = {
+  profile: 2,
   portrait: 3,
   features: 3,
   hair: 2.5,
@@ -25,8 +26,9 @@ const samples: Partial<Record<Plate, number>> = {
   farHand: 2,
   keyboard: 1.75,
   display: 1.5,
-  laptop: 1.5,
+  laptop: 2,
   body: 1.25,
+  placket: 2,
   room: 0.62,
   table: 0.7,
   water: 0.8,

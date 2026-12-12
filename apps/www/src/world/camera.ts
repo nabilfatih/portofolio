@@ -1,4 +1,5 @@
 import type { Page } from "#www/src/routes";
+import { moon } from "./geometry.ts";
 import type { Contact, Point } from "./inertia.ts";
 import { followAxis, glide, underFingers } from "./inertia.ts";
 import type { Climate } from "./weather.ts";
@@ -60,8 +61,8 @@ export function weatherCamera(
   climate: Climate
 ): Camera {
   const sun = sunlight(climate);
-  const x = sun.daylight > 0.5 ? sun.x : 1482;
-  const y = sun.daylight > 0.5 ? sun.y : 235;
+  const x = sun.daylight > 0.5 ? sun.x : moon.x;
+  const y = sun.daylight > 0.5 ? sun.y : moon.y;
   if (height < 526 && width >= 700) {
     return { x: x - 332, y: y + 26, zoom: 1.72 };
   }

@@ -1,3 +1,6 @@
+import type { Focus } from "./texture.ts";
+import { illustration } from "./texture.ts";
+
 type Context = CanvasRenderingContext2D;
 export type Draw = (ctx: Context) => void;
 
@@ -9,21 +12,31 @@ export interface Size {
 const number = Number.parseFloat;
 
 function dial(node: Element, size: number): Draw {
-  const hands = [...node.querySelectorAll("path")];
+  const hands = [...node.querySelectorAll("path")].map((path) => {
+    const sweep = path.classList.contains("second")
+      ? getComputedStyle(path)
+      : undefined;
+    return {
+      angle: () =>
+        number(
+          sweep?.rotate ?? path.getAttribute("transform")?.slice(7) ?? "0"
+        ) || 0,
+      color: path.getAttribute("stroke") ?? "#271922",
+      width: number(path.getAttribute("stroke-width") ?? "4"),
+      shape: new Path2D(path.getAttribute("d") ?? ""),
+    };
+  });
   return (ctx) => {
     ctx.translate(size / 2, size / 2);
     ctx.scale(size / 100, size / 100);
     ctx.lineCap = "round";
     for (const hand of hands) {
       ctx.save();
-      ctx.rotate(
-        (number((hand.getAttribute("transform") ?? "").slice(7)) * Math.PI) /
-          180
-      );
-      ctx.strokeStyle = hand.getAttribute("stroke") ?? "#271922";
-      ctx.lineWidth = number(hand.getAttribute("stroke-width") ?? "4");
+      ctx.rotate((hand.angle() * Math.PI) / 180);
+      ctx.strokeStyle = hand.color;
+      ctx.lineWidth = hand.width;
       ctx.translate(-50, -50);
-      ctx.stroke(new Path2D(hand.getAttribute("d") ?? ""));
+      ctx.stroke(hand.shape);
       ctx.restore();
     }
     ctx.fillStyle = "#ffe4ab";
@@ -103,7 +116,7 @@ function light(node: Element, s: CSSStyleDeclaration, box: Size): Draw {
           c.restore();
         };
         if (lamp) {
-          glow(0.575, 0.21, 0.11, 0.22, "#ffb04769");
+          glow(0.5617, 0.2011, 0.11, 0.22, "#ffb04769");
           glow(0.53, 0.66, 0.19, 0.15, "#ffcf6d30");
         } else {
           glow(0.52, 0.32, 0.2, 0.44, "transparent");
@@ -120,7 +133,8 @@ export function brush(
   node: Element,
   style: CSSStyleDeclaration,
   b: Size,
-  image: HTMLImageElement | undefined
+  image: HTMLImageElement | undefined,
+  focus: Focus
 ): Draw | undefined {
   const { w, h } = b;
   if (node instanceof HTMLCanvasElement) {
@@ -157,55 +171,5 @@ export function brush(
     }
     return;
   }
-  if (node.classList.contains("p-features")) {
-    const width = image.naturalWidth / 7;
-    const height = image.naturalHeight / 5;
-    return (ctx) => {
-      const [x = "0", y = "0"] = style.backgroundPosition.split(" ");
-      ctx.drawImage(
-        image,
-        width * Math.round(number(x) * 0.06),
-        height * Math.round(number(y) * 0.04),
-        width,
-        height,
-        0,
-        0,
-        w,
-        h
-      );
-    };
-  }
-  const filters = node.matches(
-    ".p-clouds,.p-water,.p-glints,.p-islands,.p-beach,.p-ivy,.p-palm"
-  );
-  if (filters) {
-    // Tint each texture once per lighting change. Re-filtering a full
-    // ocean or sky on every frame stalls software-backed WebViews.
-    const tile = document.createElement("canvas");
-    tile.width = image.naturalWidth;
-    tile.height = image.naturalHeight;
-    const c = tile.getContext("2d", { willReadFrequently: true });
-    let last = "";
-    return (ctx) => {
-      const { filter } = style;
-      if (!(c && filter) || filter === "none") {
-        ctx.drawImage(image, 0, 0, w, h);
-        return;
-      }
-      if (filter !== last) {
-        c.clearRect(0, 0, tile.width, tile.height);
-        c.filter = filter;
-        c.drawImage(image, 0, 0);
-        last = filter;
-      }
-      ctx.drawImage(tile, 0, 0, w, h);
-    };
-  }
-  const shadow = node.classList.contains("p-shadow");
-  return (ctx) => {
-    if (shadow) {
-      ctx.globalCompositeOperation = "multiply";
-    }
-    ctx.drawImage(image, 0, 0, w, h);
-  };
+  return illustration(node, style, b, image, focus);
 }

@@ -13,7 +13,8 @@ export const prepaint = `(() => {
   root.style.setProperty("--hour", local / 2 + "deg");
   root.style.setProperty("--minute", local * 6 + "deg");
   root.style.setProperty("--sun-x", (452 - 90 * Math.cos(angle)) / 11.7 + "%");
-  root.style.setProperty("--sun-y", (516 - 286 * Math.sin(angle)) / 5.25 + "%");
+  const altitude = Math.sin(angle);
+  root.style.setProperty("--sun-y", (516 - 286 * altitude / (1 + 0.94 * altitude * altitude)) / 5.25 + "%");
 })()`;
 
 export const prepaintHash = createHash("sha256")

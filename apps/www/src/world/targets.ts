@@ -2,6 +2,7 @@ import { Routes } from "#www/src/routes";
 import type { Model } from "#www/src/state";
 import { Message } from "#www/src/state";
 import type { Bounds } from "./layout.ts";
+import { shapes } from "./layout.ts";
 import { boardBox, shelfBox } from "./objects.ts";
 
 export interface Target {
@@ -90,7 +91,7 @@ export const targets = (model: Model): readonly Target[] => [
     id: "ship",
     label: "Send the boat sailing",
     message: Message.Touched({ object: "ship" }),
-    box: [1246, 386, 175, 119],
+    box: shapes.skiff,
   },
   {
     id: "curtain",

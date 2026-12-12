@@ -138,20 +138,32 @@ function direct(
     root.toggleAttribute("data-walking", progress > 0 && progress < 1);
   });
 
-  function animate(element: HTMLElement, frames: Keyframe[], duration: number) {
+  const feedback = new Map<HTMLElement, Animation>();
+  function animate(
+    element: HTMLElement,
+    frames: Keyframe[],
+    duration: number,
+    composite: CompositeOperation = "replace"
+  ) {
     if (reduced) {
       return;
     }
-    for (const animation of element.getAnimations()) {
-      if (animation.id === "feedback") {
-        animation.cancel();
-      }
+    // A second touch turns the object around at its current position.
+    const active = feedback.get(element);
+    if (active && active.playState !== "finished") {
+      active.reverse();
+      return;
     }
-    element.animate(frames, {
-      duration,
-      easing: "cubic-bezier(0.23,1,0.32,1)",
-      id: "feedback",
-    });
+    const effect = element.animate(
+      frames.map((key) => ({ easing: "ease-in-out", ...key })),
+      { duration, composite, id: "feedback" }
+    );
+    feedback.set(element, effect);
+    effect.onfinish = () => {
+      if (feedback.get(element) === effect) {
+        feedback.delete(element);
+      }
+    };
   }
 
   function interact(item: Model["object"]) {
@@ -170,20 +182,11 @@ function direct(
         break;
       case "cup":
         animate(
-          paint(root, "cup"),
-          [
-            { transform: "none" },
-            { transform: "translateY(-5%) rotate(-4deg)", offset: 0.33 },
-            { transform: "none" },
-          ],
-          650
-        );
-        animate(
           find(root, ".steam"),
           [
-            { opacity: 1 },
-            { opacity: 1, transform: "translateY(-22%) scale(1.38)" },
-            { opacity: 0 },
+            { opacity: 0.54, transform: "none" },
+            { opacity: 1, transform: "scale(1.47)", offset: 0.28 },
+            { opacity: 0.54, transform: "none" },
           ],
           1750
         );
@@ -198,22 +201,30 @@ function direct(
             { rotate: "1deg" },
             { rotate: "0deg" },
           ],
-          1100
+          1100,
+          "add"
         );
         break;
       case "curtain":
         animate(
           paint(root, "curtain"),
-          [{ translate: "0" }, { translate: "-10% 1%" }, { translate: "0" }],
-          1800
+          [
+            { rotate: "0deg" },
+            { rotate: "4deg", offset: 0.33 },
+            { rotate: "0deg" },
+          ],
+          1800,
+          "add"
         );
         break;
       case "ship":
-        animate(
-          paint(root, "skiff"),
-          [{ translate: "0" }, { translate: "98% 7%" }, { translate: "0" }],
-          4700
-        );
+        for (const node of [paint(root, "skiff"), find(root, ".hit-ship")]) {
+          animate(
+            node,
+            [{ translate: "0" }, { translate: "98% 7%" }, { translate: "0" }],
+            4700
+          );
+        }
         break;
       case "chair":
         animate(
@@ -252,6 +263,13 @@ function direct(
     reduced = preference.matches || state.paused;
     const active = state.route._tag === "Studio" && !document.hidden;
     root.toggleAttribute("data-still", reduced || !active);
+    for (const effect of feedback.values()) {
+      if (!active || reduced) {
+        effect.pause();
+      } else if (effect.playState === "paused") {
+        effect.play();
+      }
+    }
     camera.reduce(reduced);
     sleep.visibility(!document.hidden);
     character.update(state, reduced);
@@ -416,6 +434,9 @@ function direct(
     close: () => {
       character.attention(false);
       clearTimeout(typing);
+      for (const effect of feedback.values()) {
+        effect.cancel();
+      }
       camera.close();
       sleep.close();
       air.close();

@@ -422,6 +422,7 @@
 }
 .steam {
   opacity: 0.54;
+  transform-origin: center bottom;
 }
 .steam i {
   position: absolute;

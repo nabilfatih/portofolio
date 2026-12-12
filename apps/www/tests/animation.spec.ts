@@ -178,6 +178,70 @@ test("shows the visitor’s clock and lighting even while the application script
   await expect(page.locator(".poster-studio img")).toBeVisible();
 });
 
+test("keeps the boat tappable while sailing, paused and reversing", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(room(page)).toBeAttached();
+  const boat = page.locator(".p-skiff");
+  const x = () =>
+    boat.evaluate((element) => element.getBoundingClientRect().left);
+  const docked = await x();
+  await activate(page, ".hit-ship");
+  await expect.poll(x).toBeGreaterThan(docked + 34);
+  await activate(page, '[aria-label="Pause motion"]');
+  const trip = await boat.evaluateHandle((element) => {
+    const animation = element
+      .getAnimations()
+      .find((motion) => motion.id === "feedback");
+    if (!animation) {
+      throw new Error("Missing sailing animation");
+    }
+    return animation;
+  });
+  await expect
+    .poll(() => trip.evaluate((motion) => motion.playState))
+    .toBe("paused");
+  // The pending pause resolves on the browser's next animation sample.
+  await trip.evaluate(async (motion) => {
+    await motion.ready;
+  });
+  const paused = await x();
+  await boat.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      })
+  );
+  expect(await x()).toBeCloseTo(paused, 1);
+  await activate(page, '[aria-label="Resume motion"]');
+  await expect
+    .poll(() => trip.evaluate((motion) => motion.playState))
+    .toBe("running");
+  const anchored = await boat.evaluate((node) => {
+    const rect = node.getBoundingClientRect();
+    const cx = rect.x + rect.width / 2;
+    const cy = rect.y + rect.height / 2;
+    const target = document
+      .elementFromPoint(cx, cy)
+      ?.closest<HTMLElement>(".hit-ship");
+    if (!target) {
+      return false;
+    }
+    const box = target.getBoundingClientRect();
+    target.click();
+    return (
+      Math.hypot(cx - box.x - box.width / 2, cy - box.y - box.height / 2) < 4
+    );
+  });
+  expect(anchored).toBe(true);
+  await expect
+    .poll(() => trip.evaluate((motion) => motion.playbackRate))
+    .toBeLessThan(0);
+  await expect.poll(x).toBeLessThan(docked + 5);
+  await trip.dispose();
+});
+
 test("handles a second route while a previous panel is sliding away", async ({
   page,
 }) => {

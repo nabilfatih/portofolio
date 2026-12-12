@@ -177,6 +177,7 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
     [viewport.querySelector<HTMLElement>(".architecture"), depth.architecture],
     [viewport.querySelector<HTMLElement>(".p-foliage"), depth.foreground],
     [viewport.querySelector<HTMLElement>(".p-leaves"), depth.foreground],
+    [viewport.querySelector<HTMLElement>(".hit-leaves"), depth.foreground],
   ] as const;
   const pins = [...viewport.querySelectorAll<HTMLElement>(".anchor.marked")];
   let highlighted: HTMLElement | undefined;

@@ -22,7 +22,6 @@ import {
   path,
   rect,
   repeat,
-  star,
 } from "./ink.ts";
 
 type Projection = (u: number, v: number) => Point;
@@ -134,7 +133,6 @@ export function display() {
     line("M351 525L330 724", "#c09579", 3.3) +
     oval(314, 657, 14, 24, "#242234", "#99888a", 2.2) +
     line("M318 650Q290 719 197 708T80 680", ink, 5.5) +
-    move(326, 570, star(0, 0, 18, "#ffcc7b") + star(12, -13, 7, "#ffedc5"), 7) +
     sticker(
       monitor,
       0.826,
@@ -144,8 +142,7 @@ export function display() {
         repeat(3, (i) =>
           move(0, 0, oval(0, 0, 32, 12, "none", "#95dbc1", 2.4), i * 60)
         ) +
-        dot(0, 0, 7, "#fd9d4c") +
-        star(26, -23, 10, "#fff4bf")
+        dot(0, 0, 7, "#fd9d4c")
     ) +
     sticker(
       monitor,

@@ -12,7 +12,6 @@ import {
   pattern,
   rect,
   repeat,
-  star,
 } from "./ink.ts";
 import { weave } from "./material.ts";
 
@@ -170,8 +169,7 @@ function earpiece(angle: number, x: number, y: number, scale: number) {
       oval(12, 2, 37, 51, paint("headphones"), ink, 4.3) +
       oval(16, 3, 28, 40, "#29263a", "#9f6150", 2.5) +
       line("M19 -37Q40 -33 44 -3M-5 24Q0 42 17 43", "#ffcb7a", 3.3) +
-      star(16, 5, 14, "#d69d64") +
-      star(24, -7, 4, "#ffe5a0") +
+      oval(16, 3, 23, 34, paint("earcup"), "#423447", 1.8) +
       rect(5, -57, 20, 19, "#7e5149", 5, ink, 3) +
       dot(15, -49, 5, "#cd9266", ink, 1.7),
     angle,
@@ -187,6 +185,7 @@ export function headphones() {
       0.88,
       0.35
     ) +
+    gradient("earcup", ["#494052", "#302e42", "#231e30"], 0.6, 0.78) +
     // The band goes around the nape. Only the two padded ends and the
     // short metal yokes come forward over the lapels.
     fade(

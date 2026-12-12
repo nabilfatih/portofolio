@@ -13,7 +13,6 @@ import {
   path,
   rect,
   repeat,
-  star,
 } from "./ink.ts";
 import { title } from "./lettering.ts";
 
@@ -46,11 +45,11 @@ export function coffee() {
           0.54,
           path("M-59 -95L7 -15L52 -32Q66 -15 31 -2L-42 6Z", "#6a1734")
         ) +
-          path("M33 -85L44 -85L40 -49L32 -24L34 -65L30 -68Z", "#ffe2a0") +
-          line("M-38 -79L-36 -60M-35 -53L-31 -35", "#e36b48", 2.5) +
-          star(-2, -44, 23, "#ffe7b0") +
-          star(13, -52, 8, "#fff8c4") +
-          dot(-16, -51, 2, "#fff3af")
+          fade(
+            0.74,
+            path("M33 -85L44 -85Q44 -51 34 -30Q37 -55 33 -85Z", "#ffe2a0")
+          ) +
+          line("M-38 -79Q-38 -58 -32 -37", "#d56b50", 2.2)
       ) +
       oval(0, -90, 53, 15, "#ffeecc", ink, 4.7) +
       oval(0, -89, 46, 10, "#6e2929", "#f6b26a", 2.3) +
@@ -174,7 +173,6 @@ export function envelope() {
       fade(0.35, dot(84, 76, 19, "#843129")) +
       dot(86, 72, 18, "#b03427", ink, 2.4) +
       dot(86, 72, 13.8, "#dc5033", "#7d2d2b", 1.7) +
-      line("M71 68Q75 57 87 57M98 81L100 78", "#ff9470", 2) +
-      star(86, 72, 10.5, "#ffdb87")
+      line("M71 68Q75 57 87 57M98 81L100 78", "#ff9470", 2)
   );
 }

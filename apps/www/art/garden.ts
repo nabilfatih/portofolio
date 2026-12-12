@@ -15,7 +15,6 @@ import {
   random,
   rect,
   repeat,
-  star,
 } from "./ink.ts";
 
 type Greens = readonly [
@@ -247,6 +246,6 @@ export function bulbGlow() {
     dot(0, 57, 159, paint("photon")) +
     path("M-15 33Q-47 76 0 84Q48 76 15 33Z", "#fffabb", "#ffda61", 2.7) +
     line("M-9 35L-5 56L0 49L6 56L10 35", "#ffad47", 2.3) +
-    star(-14, 68, 9, "#fff")
+    line("M-20 56Q-22 66 -13 71", "#fff", 4)
   );
 }

@@ -129,13 +129,3 @@ export function pattern(
 ) {
   return `<defs><pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse" patternTransform="${transform}">${children}</pattern></defs>`;
 }
-
-export function star(x: number, y: number, size: number, color: string) {
-  return move(
-    x,
-    y,
-    path("M0 -12Q1 -1 9 0Q1 1 0 12Q-1 1 -9 0Q-1 -1 0 -12", color),
-    0,
-    size / 12
-  );
-}

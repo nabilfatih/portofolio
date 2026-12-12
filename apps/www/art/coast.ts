@@ -17,7 +17,6 @@ import {
   random,
   rect,
   repeat,
-  star,
 } from "./ink.ts";
 
 export function evening() {
@@ -327,7 +326,7 @@ export function glints() {
       );
     }) +
     repeat(16, () =>
-      star(pick(1418, 1545), pick(428, 590), pick(2, 9), "#fffdd7")
+      oval(pick(1418, 1545), pick(428, 590), pick(3, 12), 1.2, "#fffdd7")
     )
   );
 }

@@ -17,7 +17,6 @@ import {
   random,
   rect,
   repeat,
-  star,
 } from "./ink.ts";
 import { title } from "./lettering.ts";
 import { plank, timber } from "./material.ts";
@@ -53,7 +52,7 @@ function spine(w: number, h: number, color: string, kind: number) {
           : "") +
         (kind % 2
           ? rect(3, 14, w - 6, 13, label, 0, ink, 1.2)
-          : star(mid, 26, 6, label)) +
+          : line(`M5 19H${w - 5}`, label, 1.6)) +
         move(mid, h / 2, path("M0 -12L5 0L0 12L-5 0Z", "none", label, 1.5)) +
         dot(mid, h - 24, 2.3, label)
     )
@@ -306,17 +305,5 @@ function diagram(kind: Cover) {
 }
 
 export function cover(kind: Cover) {
-  return move(
-    100,
-    77,
-    diagram(kind) +
-      repeat(11, (i) =>
-        star(
-          Math.cos(i * 1.72) * 85,
-          Math.sin(i * 1.72) * 65,
-          (i % 3) + 3,
-          "#ffe5a0"
-        )
-      )
-  );
+  return move(100, 80, diagram(kind));
 }

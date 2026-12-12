@@ -8,7 +8,7 @@ import type { Bounds, Plate } from "#www/src/world/layout";
 import { shapes, world } from "#www/src/world/layout";
 import { handsAt } from "./board.ts";
 import { cover } from "./books.ts";
-import { move, random, rect, star, svg } from "./ink.ts";
+import { move, random, rect, svg } from "./ink.ts";
 import { flecks } from "./material.ts";
 import { hidden, plates } from "./plates.ts";
 import { features, portrait } from "./portrait.ts";
@@ -147,9 +147,7 @@ const details = Effect.fn("art.details")(function* () {
     61
   );
   const icon =
-    rect(0, 0, 400, 400, "#ffbf6a", 90) +
-    move(-756, -188, portrait()) +
-    star(332, 287, 22, "#fff9d9");
+    rect(0, 0, 400, 400, "#ffbf6a", 90) + move(-756, -188, portrait());
   yield* encode("apple", () =>
     image([0, 0, 400, 400], icon)
       .resize(180, 180)

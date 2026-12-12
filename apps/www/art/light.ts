@@ -12,7 +12,6 @@ import {
   random,
   rect,
   repeat,
-  star,
 } from "./ink.ts";
 
 export function night() {
@@ -34,7 +33,7 @@ export function night() {
       )
     ) +
     repeat(22, () =>
-      star(pick(1032, 1910), pick(6, 379), pick(2, 7), "#ffffdd")
+      dot(pick(1032, 1910), pick(6, 379), pick(1.1, 2.2), "#ffffdd")
     ) +
     glow("moonlight", "#83dcff", 0.57) +
     dot(moon.x, moon.y, 147, paint("moonlight")) +

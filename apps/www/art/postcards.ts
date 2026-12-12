@@ -14,7 +14,6 @@ import {
   path,
   rect,
   repeat,
-  star,
 } from "./ink.ts";
 
 export type Memory = (typeof milestones)[number]["key"];
@@ -40,7 +39,7 @@ function medal(x: number, y: number, silver: boolean) {
         ink,
         2.3
       ) +
-      star(-28, -26, 13, shine) +
+      line("M-29 -22Q-23 -34 -8 -37", shine, 2.5) +
       line("M22 18Q28 12 30 4", shine, 2.5),
     silver ? 15 : -8,
     silver ? 0.79 : 1
@@ -118,10 +117,8 @@ function school() {
       "#753e39",
       3
     ) +
-    star(137, 47, 38, "#ff9244") +
-    star(140, 46, 22, "#ffe483") +
-    star(162, 27, 10, "#fdeb9b") +
-    star(87, 21, 14, "#fbdf9c")
+    line("M118 56Q130 50 144 49M118 68L138 64", "#753e39", 2.6) +
+    path("M148 32L162 32V65L155 58L148 65Z", "#c94828", ink, 2.2)
   );
 }
 
@@ -136,8 +133,7 @@ function leaves() {
       "M100 141Q87 101 48 60M101 110Q111 71 155 32M75 91L58 85M129 62V43M128 63L151 60",
       ink,
       3.2
-    ) +
-    star(56, 24, 12, "#fff8cb")
+    )
   );
 }
 
@@ -223,9 +219,7 @@ function lantern() {
     path("M79 82Q69 62 86 43V26H113V42Q131 62 119 82Z", "#fcaa42", ink, 3.5) +
     path("M94 74Q81 66 102 41Q99 49 109 59Q118 78 94 74Z", "#fffcc9") +
     path("M83 78H115Q143 98 118 117H80Q58 98 83 78Z", "#c87532", ink, 4) +
-    line("M83 89Q118 94 120 84M81 107Q95 111 117 107", "#f9bf52", 3.4) +
-    star(151, 46, 7, "#ffde82") +
-    star(45, 76, 5, "#fcd26e")
+    line("M83 89Q118 94 120 84M81 107Q95 111 117 107", "#f9bf52", 3.4)
   );
 }
 
@@ -243,8 +237,7 @@ export function postcard(key: Memory) {
       gradient("medals", ["#79506c", "#392c49"]) +
       rect(0, 0, 200, 140, paint("medals")) +
       medal(139, 80, true) +
-      medal(73, 83, false) +
-      star(159, 112, 11, "#fff3aa"),
+      medal(73, 83, false),
   };
   return (
     clip(`card-${key}`, rect(0, 0, 200, 136, ink), illustrations[key]()) +

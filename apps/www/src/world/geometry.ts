@@ -5,7 +5,7 @@ export type Point = readonly [x: number, y: number];
 
 export const lens = { focal: 1650, height: 1.06, x: 960, horizon: 420 };
 export const deskHeight = 0.74;
-export const eyes: Point3 = [-0.043, 1.06, 2.18];
+export const eyes: Point3 = [-0.022, 1.12, 2.18];
 
 export function project([x, height, distance]: Point3): Point {
   const scale = lens.focal / distance;
@@ -121,6 +121,6 @@ export function keyPlane(u: number, v: number, raise = 0): Point3 {
 
 export const mug = { center: onPlane(439, 951), radius: 0.043 };
 
-export const wallClock = { x: 900, y: 153, radius: 60 };
+export const wallClock = { x: 900, y: 138, radius: 60 };
 export const windowJamb = 1002;
 export const boardEdge = 801;

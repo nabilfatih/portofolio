@@ -22,7 +22,8 @@ import {
   shelf,
   shelfBox,
 } from "./objects.ts";
-import { poseAt, sleepingCamera } from "./rest.ts";
+import { poseAt } from "./pose.ts";
+import { sleepingCamera } from "./rest.ts";
 import { targets } from "./targets.ts";
 import { goldenHour } from "./weather.ts";
 

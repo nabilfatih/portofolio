@@ -2,7 +2,7 @@ import type { Random } from "effect";
 import type { Model } from "#www/src/state";
 import { expressions } from "#www/src/state";
 import { find, paint } from "./elements.ts";
-import { clamp } from "./weather.ts";
+import { clamp, smooth } from "./weather.ts";
 
 export function actor(root: HTMLElement, random: Random.Random) {
   const eyes = paint(root, "features");
@@ -19,6 +19,7 @@ export function actor(root: HTMLElement, random: Random.Random) {
   let sleeping = false;
   let still = false;
   let walking = false;
+  let strideGaze = 0;
   let focus = false;
   let activeCat = false;
   let attending = false;
@@ -27,7 +28,12 @@ export function actor(root: HTMLElement, random: Random.Random) {
 
   function direction() {
     if (walking) {
-      return { row: 0, column: 6, lean: 3.9, nod: 2 };
+      return {
+        row: 0,
+        column: 3 + strideGaze,
+        lean: 0.38 * strideGaze,
+        nod: 1.4,
+      };
     }
     if (focus || pose === "Focus") {
       return { row: 3, column: 0, lean: -4, nod: 3 };
@@ -122,12 +128,16 @@ export function actor(root: HTMLElement, random: Random.Random) {
       pitch = clamp(y, -1, 1);
       draw();
     },
-    rest: (t: number) => {
-      const closed = t > 0.85;
-      const moving = t > 0.11 && t < 0.86;
-      if (sleeping !== closed || walking !== moving) {
+    rest: (t: number, goingToBed: boolean) => {
+      const closed = t > (goingToBed ? 0.864 : 0.91);
+      const turn =
+        smooth((t - 0.032) / 0.07) * (1 - smooth((t - 0.61) / 0.203));
+      const glance = Math.round((goingToBed ? 3 : -3) * turn);
+      const moving = t > 0.035 && t < 0.86;
+      if (sleeping !== closed || walking !== moving || strideGaze !== glance) {
         sleeping = closed;
         walking = moving;
+        strideGaze = glance;
         draw();
       }
     },

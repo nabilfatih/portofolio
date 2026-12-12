@@ -10,14 +10,23 @@ export type Send = (message: Message) => void;
 interface Input {
   readonly camera: Viewfinder;
   readonly gaze: (x: number, y: number) => void;
+  readonly interrupt: () => void;
   readonly read: () => Model;
   readonly send: Send;
   readonly signal: AbortSignal;
   readonly stage: HTMLElement;
 }
 
-export function controls({ stage, read, send, camera, signal, gaze }: Input) {
-  const touch = pointers(stage, camera, gaze, signal);
+export function controls({
+  stage,
+  read,
+  send,
+  camera,
+  signal,
+  gaze,
+  interrupt,
+}: Input) {
+  const touch = pointers(stage, camera, gaze, signal, interrupt);
 
   // Safari reports trackpad pinches as scale gestures. iOS also dispatches
   // pointer events for the same fingers, so use only one source at a time.
@@ -46,6 +55,7 @@ export function controls({ stage, read, send, camera, signal, gaze }: Input) {
         event instanceof MouseEvent
           ? event
           : { clientX: undefined, clientY: undefined };
+      interrupt();
       camera.zoom(event.scale / previousScale, clientX, clientY);
       previousScale = event.scale;
     },
@@ -102,6 +112,7 @@ export function controls({ stage, read, send, camera, signal, gaze }: Input) {
         return;
       }
       event.preventDefault();
+      interrupt();
       if (event.ctrlKey) {
         camera.zoom(
           Math.exp(-clamp(event.deltaY, -84, 84) * 0.012),
@@ -194,6 +205,7 @@ export function controls({ stage, read, send, camera, signal, gaze }: Input) {
       };
       if (Object.hasOwn(keys, event.key)) {
         event.preventDefault();
+        interrupt();
         keys[event.key]?.();
       }
     },

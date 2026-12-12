@@ -9,7 +9,8 @@ export function pointers(
   stage: HTMLElement,
   camera: Viewfinder,
   gaze: (x: number, y: number) => void,
-  signal: AbortSignal
+  signal: AbortSignal,
+  interrupt: () => void
 ) {
   const fingers = new Map<number, Point>();
   let motion: Motion = "tap";
@@ -29,12 +30,14 @@ export function pointers(
     const point = { x: event.clientX, y: event.clientY };
     speed = { x: 0, y: 0 };
     last = event.timeStamp;
-    camera.grab();
+    camera.catchGlide();
     if (fingers.size === 0) {
       origin = point;
       motion = "tap";
       dragged = false;
     } else {
+      interrupt();
+      camera.grab();
       motion = "pinch";
       dragged = true;
     }
@@ -57,6 +60,8 @@ export function pointers(
     if (Math.hypot(dx, dy) < 5) {
       return false;
     }
+    interrupt();
+    camera.grab();
     motion =
       event.pointerType === "touch" &&
       camera.canTour() &&
@@ -116,6 +121,16 @@ export function pointers(
     motion = "tap";
   }
 
+  window.addEventListener(
+    "blur",
+    () => {
+      fingers.clear();
+      motion = "tap";
+      dragged = false;
+      stage.removeAttribute("data-drag");
+    },
+    { signal }
+  );
   stage.addEventListener("pointerdown", start, { signal });
   stage.addEventListener("pointermove", move, { signal });
   stage.addEventListener("pointerup", end, { signal });

@@ -179,7 +179,7 @@ const details = Effect.fn("art.details")(function* () {
   );
   const icon =
     rect(0, 0, 400, 400, "#ffbf6a", 90) +
-    move(-740, -192, portrait()) +
+    move(-748, -155, portrait()) +
     star(332, 287, 22, "#fff9d9");
   yield* encode("apple", () =>
     image([0, 0, 400, 400], icon)

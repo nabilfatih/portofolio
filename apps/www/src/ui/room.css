@@ -133,12 +133,15 @@
 .p-seat {
   transform-origin: 55% 83%;
 }
+.neck,
 .head {
-  transform-origin: 49.5% 48%;
+  transform-origin: 49.5% 45.45%;
+}
+.head {
   transition: transform 300ms var(--ease-out);
 }
 .hairline {
-  transform-origin: 49.4% 45.7%;
+  transform-origin: 49.4% 41%;
   transition: transform 430ms var(--ease-out);
 }
 .p-strands {
@@ -605,7 +608,7 @@
     animation: asleep 5.54s ease-in-out infinite;
   }
   [data-rest="true"] .head {
-    animation: none;
+    animation-play-state: paused;
   }
   .steam i {
     animation: steam 3.2s ease-out infinite;

@@ -3,12 +3,18 @@ import { Mount } from "effect/ui";
 import { Message, Model } from "#www/src/state";
 import { actor } from "./actor.ts";
 import { atmosphere } from "./air.ts";
-import { pageCamera, viewfinder, weatherCamera } from "./camera.ts";
+import {
+  interpolate,
+  pageCamera,
+  viewfinder,
+  weatherCamera,
+} from "./camera.ts";
 import { develop, find, paint } from "./elements.ts";
 import type { Send } from "./gestures.ts";
 import { controls } from "./gestures.ts";
 import { bedMotion, sleepingCamera } from "./rest.ts";
 import { soundscape } from "./sound.ts";
+import { smooth } from "./weather.ts";
 
 function utilities(root: HTMLElement, send: Send, signal: AbortSignal) {
   const status = find(root, ".status");
@@ -108,13 +114,22 @@ function direct(
   let state = initial;
   let ready = false;
   let following = false;
+  let entry = camera.view();
+  let cursor = 0;
+  let from = 0;
   let reduced = preference.matches;
   let typing = 0;
 
   const sleep = bedMotion(root, (progress) => {
-    character.rest(progress);
+    cursor = progress;
+    character.rest(progress, state.sleeping);
     if (following) {
-      camera.go(sleepingCamera(progress, camera.aspect()), reduced, true);
+      const destination = sleepingCamera(progress, camera.aspect());
+      const amount =
+        progress === 0 || progress === 1
+          ? 1
+          : smooth(Math.abs(progress - from) / 0.186);
+      camera.go(interpolate(entry, destination, amount), reduced, true);
     }
     root.toggleAttribute("data-walking", progress > 0 && progress < 1);
   });
@@ -272,6 +287,9 @@ function direct(
   controls({
     stage,
     read: () => state,
+    interrupt: () => {
+      following = false;
+    },
     send,
     camera,
     signal,
@@ -279,11 +297,6 @@ function direct(
       character.look(x, y);
     },
   });
-  const stopFollowing = () => {
-    following = false;
-  };
-  stage.addEventListener("pointerdown", stopFollowing, { signal });
-  stage.addEventListener("wheel", stopFollowing, { passive: true, signal });
   // Read the state before Effect UI handles this click. Otherwise the click
   // that opened a panel would also be interpreted as a click outside it.
   document.addEventListener(
@@ -380,6 +393,8 @@ function direct(
       respond(model, previous);
       if (model.sleeping !== previous.sleeping) {
         following = true;
+        entry = camera.view();
+        from = cursor;
         if (ready) {
           sleep.move(model.sleeping, reduced);
         }

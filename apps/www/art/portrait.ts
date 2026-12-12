@@ -121,7 +121,6 @@ export function face() {
           "#ffbc6d"
         ) +
         cheeks() +
-        nose() +
         path("M244 247Q227 282 193 305L223 292L243 276L252 256Z", "#ffd188") +
         line("M151 334Q177 333 236 287L255 265", "#f59554", 3) +
         fade(
@@ -274,13 +273,13 @@ export function mouth(pose: Expression) {
   );
 }
 
-export const headAnchor = [804, 259] as const;
-export const headScale = 0.83;
+export const headAnchor = [837, 239] as const;
+export const headScale = 0.71;
 export const faceBase = () => move(...headAnchor, face(), 0, headScale);
 export const fringe = () => move(...headAnchor, hair(), 0, headScale);
 export const strands = () => move(...headAnchor, looseStrands(), 0, headScale);
 export const tuft = () => move(...headAnchor, cowlick(), 0, headScale);
 export const features = (pose: Expression = "Smile", x = 0, y = 0) =>
-  move(...headAnchor, eyes(pose, x, y) + mouth(pose), 0, headScale);
+  move(...headAnchor, nose() + eyes(pose, x, y) + mouth(pose), 0, headScale);
 export const portrait = (pose: Expression = "Smile", gazeX = 0, gazeY = 0) =>
   faceBase() + features(pose, gazeX, gazeY) + tuft() + fringe() + strands();

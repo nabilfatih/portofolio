@@ -71,6 +71,29 @@ test("zooms both ways without dropping either finger or opening the target", asy
   await expect(page).toHaveURL("/");
 });
 
+test("a swipe after a horizontal drag continues from the released view", async ({
+  page,
+}) => {
+  const session = await page.context().newCDPSession(page);
+  await touch(session, "touchStart", [330, 476]);
+  await touch(session, "touchMove", [235, 476]);
+  await touch(session, "touchMove", [150, 475]);
+  await touch(session, "touchEnd");
+  await touch(session, "touchStart", [192, 659]);
+  const start = await camera(page);
+  await touch(session, "touchMove", [192, 641]);
+  const next = await camera(page);
+  expect(Math.abs(next.x - start.x)).toBeLessThan(12);
+  await touch(session, "touchMove", [193, 471]);
+  await touch(session, "touchMove", [193, 259]);
+  const end = await camera(page);
+  expect(
+    Math.abs(end.x - start.x) + 360 * Math.abs(end.zoom - start.zoom)
+  ).toBeGreaterThan(80);
+  await touch(session, "touchEnd");
+  await expect(page).toHaveURL("/");
+});
+
 test("a vertical swipe from the initial framing travels through the room", async ({
   page,
 }) => {

@@ -113,11 +113,22 @@ function fit(view: Camera, span: number): Camera {
   return { ...view, zoom: clamp(span / width, 1, view.zoom) };
 }
 
-export function travel(position: number, span = 2400): Camera {
+interface Departure {
+  readonly stop: number;
+  readonly view: Camera;
+}
+
+export function travel(
+  position: number,
+  span = 2400,
+  departure?: Departure
+): Camera {
   const bounded = clamp(position, 0, tour.length - 1);
   const index = Math.floor(bounded);
-  const from = fit(tour[index] ?? home, span);
-  const to = fit(tour[index + 1] ?? home, span);
+  const at = (i: number) =>
+    i === departure?.stop ? departure.view : fit(tour[i] ?? home, span);
+  const from = at(index);
+  const to = at(index + 1);
   const amount = smooth(bounded - index);
   const view = interpolate(from, to, amount);
   const distance = Math.hypot(to.x - from.x, to.y - from.y);
@@ -192,6 +203,7 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
   let velocity = { x: 0, y: 0, zoom: 0 };
   let coasting = 0;
   let touring = true;
+  let departure: Departure | undefined;
   let fixed = false;
   let driftX = 0;
   let driftY = 0;
@@ -333,6 +345,15 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
   }
 
   function grab() {
+    // When a finger catches a moving camera the measured view is the new
+    // origin. Do not jump ahead to the last wheel or keyboard destination.
+    if (
+      frame &&
+      (Math.abs(current.zoom - actual.zoom) > 0.001 ||
+        Math.hypot(current.x - actual.x, current.y - actual.y) > 0.5)
+    ) {
+      touring = false;
+    }
     stop();
     desired = actual;
     current = actual;
@@ -351,15 +372,26 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
   function scroll(by: number, direct = false) {
     if (!touring) {
       position = nearestStop(actual);
+      departure = { stop: position, view: actual };
     }
     if (position === stops && by > 0) {
       position = 0;
     } else if (position === 0 && by < 0) {
       position = stops;
     }
+    if (
+      departure &&
+      departure.stop !== position &&
+      Math.abs(departure.stop - position) === stops
+    ) {
+      departure = { ...departure, stop: position };
+    }
     position = clamp(position + by, 0, stops);
     touring = true;
-    const view = travel(position, w / base);
+    if (departure && Math.abs(position - departure.stop) >= 1) {
+      departure = undefined;
+    }
+    const view = travel(position, w / base, departure);
     if (direct) {
       place(view);
       actual = current;
@@ -376,7 +408,7 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
       return;
     }
     let previous = performance.now();
-    let vx = clamp(speed.x, -3.3, 3.3);
+    let vx = swipe ? 0 : clamp(speed.x, -3.3, 3.3);
     let vy = clamp(speed.y, -3.3, 3.3);
     const coast = (time: number) => {
       const dt = clamp(time - previous, 0, 40);
@@ -417,12 +449,17 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
   resize();
 
   return {
-    go,
+    go: (destination: Camera, instant = false, follow = false) => {
+      touring = false;
+      go(destination, instant, follow);
+    },
     caption,
     aspect: () => w / h,
+    view: () => actual,
     reset: () => {
       position = 0;
       touring = true;
+      departure = undefined;
       go(home);
     },
     reduce: (value: boolean) => {
@@ -447,7 +484,12 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
     },
     grab,
     release,
-    canTour: () => touring,
+    canTour: () => touring || actual.zoom <= 1.07,
+    catchGlide: () => {
+      if (coasting) {
+        grab();
+      }
+    },
     swipe: (delta: number) => scroll(-delta * swipeScale(), true),
     wheel: (by: number) => scroll(by),
     track: (before: Contact, after: Contact) => {
@@ -482,6 +524,7 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
         const y =
           Number.parseFloat(el.style.top) +
           Number.parseFloat(el.style.height) / 2;
+        touring = false;
         go({ x: x * 24 - 240, y: y * 13.2 - 120, zoom: 1.2 });
       }
     },

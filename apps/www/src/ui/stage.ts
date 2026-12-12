@@ -85,13 +85,21 @@ function Actor(h: H) {
       Layer(h, "body"),
       Layer(h, "cans"),
       h.div
-        .class("plane", "head")
+        .class("plane", "neck")
         .children(
-          Layer(h, "portrait"),
-          Layer(h, "features"),
           h.div
-            .class("plane", "hairline")
-            .children(Layer(h, "tuft"), Layer(h, "hair"), Layer(h, "strands"))
+            .class("plane", "head")
+            .children(
+              Layer(h, "portrait"),
+              Layer(h, "features"),
+              h.div
+                .class("plane", "hairline")
+                .children(
+                  Layer(h, "tuft"),
+                  Layer(h, "hair"),
+                  Layer(h, "strands")
+                )
+            )
         )
     );
 }

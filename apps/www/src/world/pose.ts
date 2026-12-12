@@ -78,13 +78,17 @@ function track(time: number) {
 
 export const toBedMs = 3940;
 export const fromBedMs = 3680;
+export const clearDesk = 0.235;
 
 export function poseAt(t: number) {
   const key = track(t);
   const gait = clamp((t - 0.234) / 0.373);
   const step =
     Math.sin(gait * Math.PI * 3) * smooth(gait * 7) * smooth((1 - gait) * 7);
-  const tilt = key.tilt + step * 1.35;
+  const stride = smooth((t - 0.22) / 0.116) * (1 - smooth((t - 0.57) / 0.105));
+  const sway = Math.sin(gait * Math.PI * 3 - 0.6) * stride;
+  const tilt = key.tilt + step * 1.15;
+  const lift = step * step * 9.2;
   const radians = (tilt * Math.PI) / 180;
   const transfer = smooth((t - 0.66) / 0.072);
   const recline = smooth((t - 0.75) / 0.216);
@@ -100,7 +104,7 @@ export function poseAt(t: number) {
     mix(674, 639 + Math.cos((77 * Math.PI) / 180) * 435 * 0.47, recline) + sink;
   const x = mix(key.x, hipX + Math.sin(radians) * 435 * key.size, transfer);
   const y = mix(
-    key.y - step * step * 6.4,
+    key.y - lift,
     hipY - Math.cos(radians) * 435 * key.size,
     transfer
   );
@@ -115,10 +119,14 @@ export function poseAt(t: number) {
     tilt,
     size: key.size,
     step,
+    sway,
+    lift,
+    stride,
+    width: Math.cos(((stride * 30 + 6 * sway) * Math.PI) / 180),
     hipAngle: (74.5 + 3.5 * settle - tilt) * smooth((t - 0.58) / 0.24),
     legProjection: Math.cos((bend * Math.PI) / 180),
     reach: smooth((t - 0.037) / 0.16),
-    lower: smooth((t - 0.181) / 0.124),
+    lower: smooth((t - clearDesk) / 0.117),
     tuck: smooth((t - 0.61) / 0.16),
     brace,
     turn,

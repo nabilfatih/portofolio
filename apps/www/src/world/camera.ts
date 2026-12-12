@@ -199,7 +199,7 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
   let position = 0;
   let frame = 0;
   let last = 0;
-  let frequency = 0.021;
+  const frequency = 0.021;
   let velocity = { x: 0, y: 0, zoom: 0 };
   let coasting = 0;
   let touring = true;
@@ -280,7 +280,7 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
   }
 
   function tick(time: number) {
-    const elapsed = last ? clamp(time - last, 0, 48) : 12;
+    const elapsed = last ? clamp(time - last, 0, 120) : 12;
     last = time;
     const x = followAxis(actual.x, velocity.x, current.x, elapsed, frequency);
     const y = followAxis(actual.y, velocity.y, current.y, elapsed, frequency);
@@ -330,10 +330,9 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
     }
   }
 
-  function go(destination: Camera, instant = false, follow = false) {
+  function go(destination: Camera, instant = false) {
     cancelAnimationFrame(coasting);
     coasting = 0;
-    frequency = follow ? 0.054 : 0.021;
     place(destination);
     if (instant || fixed) {
       stop();
@@ -411,7 +410,7 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
     let vx = swipe ? 0 : clamp(speed.x, -3.3, 3.3);
     let vy = clamp(speed.y, -3.3, 3.3);
     const coast = (time: number) => {
-      const dt = clamp(time - previous, 0, 40);
+      const dt = clamp(time - previous, 0, 120);
       previous = time;
       const x = glide(vx, dt);
       const y = glide(vy, dt);
@@ -449,9 +448,9 @@ export function viewfinder(parent: HTMLElement, viewport: HTMLElement) {
   resize();
 
   return {
-    go: (destination: Camera, instant = false, follow = false) => {
+    go: (destination: Camera, instant = false) => {
       touring = false;
-      go(destination, instant, follow);
+      go(destination, instant);
     },
     caption,
     aspect: () => w / h,

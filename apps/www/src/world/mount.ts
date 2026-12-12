@@ -126,11 +126,14 @@ function direct(
     character.rest(progress, state.sleeping);
     if (following) {
       const destination = sleepingCamera(progress, camera.aspect());
-      const amount =
-        progress === 0 || progress === 1
-          ? 1
-          : smooth(Math.abs(progress - from) / 0.186);
-      camera.go(interpolate(entry, destination, amount), reduced, true);
+      // Follow the same instant as the body. A second spring here would
+      // lag one frame behind at every step and drift on a busy device.
+      const distance = state.sleeping ? 1 - from : from;
+      const approach = Math.min(0.186, distance);
+      const amount = approach
+        ? smooth(Math.abs(progress - from) / approach)
+        : 1;
+      camera.go(interpolate(entry, destination, amount), true);
     }
     root.toggleAttribute("data-walking", progress > 0 && progress < 1);
   });
@@ -250,6 +253,7 @@ function direct(
     const active = state.route._tag === "Studio" && !document.hidden;
     root.toggleAttribute("data-still", reduced || !active);
     camera.reduce(reduced);
+    sleep.visibility(!document.hidden);
     character.update(state, reduced);
     character.attention(ready && active && !reduced && !state.sleeping);
     air.change(state.climate, ready && !reduced && active);

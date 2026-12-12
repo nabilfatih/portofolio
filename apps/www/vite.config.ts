@@ -1,6 +1,7 @@
 import { plugin as htmlServer } from "effect/ui/html/HtmlServerVite";
 import type { PreviewServer, ViteDevServer } from "vite";
 import { defineConfig } from "vite";
+import { glyphs } from "./art/glyphs.ts";
 import { prepaint } from "./scripts/prepaint.ts";
 
 // Only Cloudflare supplies a region. Use the same no-location response
@@ -19,6 +20,7 @@ export default defineConfig({
     {
       name: "studio-weather",
       transformIndexHtml: () => [
+        glyphs(),
         { tag: "script", children: prepaint, injectTo: "head" },
       ],
       configureServer: localWeather,

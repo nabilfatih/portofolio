@@ -3,6 +3,11 @@
 @import "./ui/pages.css";
 @import "./ui/resume.css";
 
+.glyphs {
+  position: absolute;
+  pointer-events: none;
+}
+
 @font-face {
   font-family: Allo;
   font-weight: 400 780;
